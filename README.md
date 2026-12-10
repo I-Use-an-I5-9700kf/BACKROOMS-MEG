@@ -6,7 +6,9 @@ The game text is German.
 
 ## Play
 
-Open `BACKROOMS_MEG.html` in a browser.
+Live game: https://i-use-an-i5-9700kf.github.io/BACKROOMS-MEG/
+
+Or open `BACKROOMS_MEG.html` in a browser.
 No install, no server, no build step.
 Keep `js/`, `style.css` and `assets/` next to the HTML file.
 It also runs on any static web host, such as GitHub Pages.
