@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>BACKROOMS: M.E.G. &mdash; VERSION 0.17</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header>
+      <h1>BACKROOMS: <span>M.E.G.</span></h1>
+      <div class="header-right">
+        <button type="button" class="sec" id="btnFullscreen">Vollbild</button>
+        <button type="button" class="sec" id="btnMenuTop">Hauptmen&uuml; (Esc)</button>
+        <div class="tag">PROJECT: LIVING WORLD &middot; VERSION 0.17</div>
+      </div>
+    </header>
+
+    <main>
+      <section class="game">
+        <div class="topline">
+          <span id="area">M.E.G. BASIS &middot; WOHNBEREICH</span>
+          <span id="clock">TAG 01 &middot; 08:00 (MORGEN)</span>
+        </div>
+        <div class="canvas-wrap">
+          <div class="meg-sidepanel meg-sidepanel-left" aria-hidden="true">
+            <div class="meg-panel-brand"><span class="meg-live-dot"></span> M.E.G. // FIELD LINK</div>
+            <div class="meg-panel-heading">EXPLORER NETWORK</div>
+            <div class="meg-signal-readout"><span>SIGNAL</span><b>STABLE</b></div>
+            <div class="meg-signal-bars"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="meg-panel-rule"></div>
+            <div class="meg-panel-label">LOCAL FREQUENCY</div>
+            <div class="meg-panel-value">04.27 <small>MHz</small></div>
+            <div class="meg-panel-label">BASE CONNECTION</div>
+            <div class="meg-connection"><i></i> <span id="sideConnection">ENCRYPTED</span></div>
+            <div class="meg-panel-rule"></div>
+            <div class="meg-panel-label">CURRENT SHIFT</div>
+            <div class="meg-panel-value" id="sideDay">TAG 01</div>
+            <div class="meg-panel-label">CURRENT LOCATION</div>
+            <div class="meg-connection" id="sideZone">M.E.G. BASIS</div>
+            <div class="meg-panel-label">MAPPED AREA</div>
+            <div class="meg-connection" id="sideExplored">0 FELDER</div>
+            <div class="meg-panel-bottom">M.E.G. COMMUNICATIONS<br><small>KEEP YOUR RADIO CLOSE</small></div>
+          </div>
+          <div class="meg-sidepanel meg-sidepanel-right" aria-hidden="true">
+            <div class="meg-panel-brand">FIELD OPERATIONS <span class="meg-panel-version">v3.8</span></div>
+            <div class="meg-panel-heading">MISSION SUPPORT</div>
+            <div class="meg-radar"><div class="meg-radar-sweep"></div><i class="radar-dot radar-dot-a"></i><i class="radar-dot radar-dot-b"></i><i class="radar-dot radar-dot-c"></i><span>LOCAL<br>SCAN</span></div>
+            <div class="meg-panel-rule"></div>
+            <div class="meg-panel-label">TEAM LINK</div>
+            <div class="meg-team-row"><span class="meg-team-avatar">J</span><span>JONAS<small>FIELD EXPLORER</small></span><i class="meg-online"></i></div>
+            <div class="meg-team-row"><span class="meg-team-avatar">L</span><span>LEON<small id="sideLeonRole">TEAM PARTNER</small></span><i class="meg-online"></i></div>
+            <div class="meg-panel-rule"></div>
+            <div class="meg-panel-label">PARTNER TRUST</div>
+            <div class="meg-panel-value" id="sideLeonBond">85%</div>
+            <div class="meg-trust-track"><i id="sideLeonTrustBar"></i></div>
+            <div class="meg-panel-label">LEON STATUS</div>
+            <div class="meg-connection" id="sideLeonStatus">IN DER BASIS</div>
+            <div class="meg-panel-label">SHARED MEMORIES</div>
+            <div class="meg-side-note" id="sideLeonNote">Gemeinsames Quartier</div>
+            <div class="meg-panel-bottom">UNKNOWN DOES NOT MEAN EMPTY.<br><small>BACKROOMS // M.E.G.</small></div>
+          </div>
+          <canvas id="game" width="800" height="520" role="img" aria-label="Top-Down-Spielwelt"></canvas>
+          <div id="survivalHud" role="group" aria-label="&Uuml;berlebensstatus">
+            <div class="hud-stat">
+              <span class="hud-icon">&#x2764;</span>
+              <div class="hud-meta"><span>HP</span><b id="hudHealthVal">100</b></div>
+              <div class="hud-bar"><i id="hudHealthBar"></i></div>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-icon">&#x26A1;</span>
+              <div class="hud-meta"><span>Ausdauer</span><b id="hudStaminaVal">100</b></div>
+              <div class="hud-bar"><i id="hudStaminaBar"></i></div>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-icon">&#x1F357;</span>
+              <div class="hud-meta"><span>Hunger</span><b id="hudHungerVal">85</b></div>
+              <div class="hud-bar"><i id="hudHungerBar"></i></div>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-icon">&#x1F4A7;</span>
+              <div class="hud-meta"><span>Durst</span><b id="hudThirstVal">85</b></div>
+              <div class="hud-bar"><i id="hudThirstBar"></i></div>
+            </div>
+            <div class="hud-stat hud-stat-wide">
+              <span class="hud-icon">&#x1F634;</span>
+              <div class="hud-meta"><span>M&uuml;digkeit</span><b id="hudFatigueVal">Wach</b></div>
+              <div class="hud-bar"><i id="hudFatigueBar"></i></div>
+            </div>
+          </div>
+          <div id="msgToast" class="msg-toast" aria-hidden="true"></div>
+        </div>
+        <div class="touch-controls" id="touchControls">
+          <div class="touch-pad">
+            <button type="button" class="t-up" data-key="ArrowUp" aria-label="Hoch">&#x25B2;</button>
+            <button type="button" class="t-left" data-key="ArrowLeft" aria-label="Links">&#x25C0;</button>
+            <button type="button" class="t-right" data-key="ArrowRight" aria-label="Rechts">&#x25B6;</button>
+            <button type="button" class="t-down" data-key="ArrowDown" aria-label="Runter">&#x25BC;</button>
+          </div>
+          <div class="touch-keys">
+            <button type="button" class="t-main" data-key="e">E</button>
+            <button type="button" data-key="i">I</button>
+            <button type="button" data-key="j">J</button>
+            <button type="button" data-key="m">M</button>
+            <button type="button" data-key="v">V</button>
+            <button type="button" data-key="h">H</button>
+            <button type="button" data-key="Tab">Tab</button>
+            <button type="button" data-key="Escape">Esc</button>
+          </div>
+        </div>
+        <div class="bottom">
+          <span>WASD/Pfeile: Laufen &middot; Shift: Sprint &middot; E: Interagieren &middot; I: Inventar &middot; J: Missionen &middot; M: Karte &middot; V: Nachrichten &middot; F3: FPS</span>
+          <span class="bottom-right">
+            <span id="position">SEKTOR A-1</span>
+            <button type="button" class="sec" id="btnInfo" aria-expanded="false" aria-controls="infoPanel">Basis-Info &#x25BE;</button>
+          </span>
+        </div>
+      </section>
+
+      <aside id="infoPanel" class="hidden">
+        <section class="panel panel-mission">
+          <h2>Aktive Mission (J)</h2>
+          <div id="objective">Sprich mit Leon in eurem Quartier.</div>
+        </section>
+
+        <section class="panel panel-log">
+          <h2>Funk / Logbuch</h2>
+          <div id="message">M.E.G.-Netzwerk verbunden. Willkommen in der Basis, Jonas.</div>
+        </section>
+
+        <section class="panel panel-profile">
+          <h2>Explorer-Profil</h2>
+          <div class="stat"><span>Name</span><b>Jonas</b></div>
+          <div class="stat"><span>Rang</span><b id="rankVal">Recruit</b></div>
+          <div class="stat"><span>Anerkennung</span><b id="repVal">0 Pkt.</b></div>
+          <div class="stat"><span>N&auml;chster Rang</span><b id="rankHint">Mission 1&ndash;2</b></div>
+          <div class="stat"><span>Vertrauen &middot; Leon</span><b id="leonBondVal">85 / 100</b></div>
+        </section>
+
+        <section class="panel panel-team">
+          <h2>Team &amp; Aufenthalt</h2>
+          <div class="people" id="teamList">
+            <div class="person"><b>Leon</b><span id="loc_Leon">Quartier</span></div>
+            <div class="person"><b>Elena</b><span id="loc_Elena">Leitstelle</span></div>
+            <div class="person"><b>Miller</b><span id="loc_Miller">Miller-B&uuml;ro</span></div>
+            <div class="person"><b>Darwin</b><span id="loc_Darwin">Werkstatt</span></div>
+            <div class="person"><b>David</b><span id="loc_David">Funkraum</span></div>
+            <div class="person"><b>Dr. Weber</b><span id="loc_Dr_Weber">Labor</span></div>
+            <div class="person"><b>Thomas</b><span id="loc_Thomas">Aufenthaltsraum</span></div>
+            <div class="person"><b>Sara Khan</b><span id="loc_Sara_Khan">Wohnquartier A</span></div>
+            <div class="person"><b>Noah Berger</b><span id="loc_Noah_Berger">Wohnquartier B</span></div>
+            <div class="person"><b>Lena Vogt</b><span id="loc_Lena_Vogt">Medizinstation</span></div>
+            <div class="person"><b>Hayes</b><span id="loc_Hayes">Hayes B&uuml;ro</span></div>
+            <div class="person"><b>Markus</b><span id="loc_Markus">Level 0 (Feld)</span></div>
+            <div class="person"><b>Robert</b><span id="loc_Robert">Fahrzeuggarage</span></div>
+            <div class="person"><b>Maartje</b><span id="loc_Maartje">Bibliothek</span></div>
+          </div>
+        </section>
+
+        <section class="panel controls panel-keys">
+          <h2>Steuerung</h2>
+          <dl class="keys">
+            <div><dt>WASD</dt><dd>Laufen</dd></div>
+            <div><dt>Shift</dt><dd>Sprinten</dd></div>
+            <div><dt>E</dt><dd>Benutzen</dd></div>
+            <div><dt>H</dt><dd>Schreien / Hupe</dd></div>
+            <div><dt>I</dt><dd>Inventar</dd></div>
+            <div><dt>J</dt><dd>Missionen</dd></div>
+            <div><dt>K</dt><dd>Protokoll</dd></div>
+            <div><dt>M</dt><dd>Karte</dd></div>
+            <div><dt>V</dt><dd>Nachrichten</dd></div>
+            <div><dt>F3</dt><dd>FPS</dd></div>
+            <div><dt>F11</dt><dd>Vollbild</dd></div>
+            <div><dt>Esc</dt><dd>Men&uuml;</dd></div>
+          </dl>
+        </section>
+      </aside>
+    </main>
+
+    <!-- HAUPTMENUE -->
+    <div class="overlay" id="mainMenu">
+      <div class="modal">
+        <div class="tag">MAJOR EXPLORER GROUP &middot; TERMINAL 0.17</div>
+        <h2 class="menu-title">BACKROOMS: <span class="accent">M.E.G.</span></h2>
+        <p id="menuStatus">Project: Living World, Survival HUD, t&auml;gliche Versorgung &amp; Textur-Overhaul. W&auml;hle einen Einsatzmodus.</p>
+        <div class="menu-btns" id="menuMainBtns">
+          <button type="button" id="btnContinue">
+            <span><b>Fortsetzen</b></span>
+            <span class="btn-sub" id="continueSub">Kein Spielstand</span>
+          </button>
+          <button type="button" id="btnNewGame">
+            <span><b>Neues Spiel</b></span>
+            <span class="btn-sub">Als Recruit starten</span>
+          </button>
+          <button type="button" class="sec hidden" id="btnRestoreBackup">
+            <span><b>Letzten Spielstand wiederherstellen</b></span>
+            <span class="btn-sub">Sicherheitskopie vor dem letzten Neustart</span>
+          </button>
+          <button type="button" class="sec" id="reset">
+            <span><b>Spielstand zur&uuml;cksetzen</b></span>
+            <span class="btn-sub">Neue Welt, ohne Einf&uuml;hrung</span>
+          </button>
+          <button type="button" class="sec" id="btnSettings">
+            <span><b>Einstellungen</b></span>
+            <span class="btn-sub">Audio &amp; Atmosph&auml;re</span>
+          </button>
+          <button type="button" class="sec" id="btnQuit">
+            <span><b>Spiel verlassen</b></span>
+            <span class="btn-sub">Sitzung beenden</span>
+          </button>
+        </div>
+        <div class="hidden" id="menuSettingsBox">
+          <div class="set-row"><span>Soundeffekte &amp; Atmosph&auml;re</span><button type="button" id="btnToggleSound">AN</button></div>
+          <div class="set-row"><span>Hintergrundmusik</span><button type="button" id="btnToggleMusic">AN</button></div>
+          <div class="set-row"><span>Musik-Lautst&auml;rke</span><button type="button" id="btnMusicVol">70%</button></div>
+          <div class="set-row"><span>Zufallsereignisse &amp; Funk</span><button type="button" id="btnToggleEvents">AN</button></div>
+          <div class="set-row"><span>Sichtfeld-Nebel <small id="fovNote"></small></span><button type="button" id="btnToggleFov">AN</button></div>
+          <div class="set-row"><span>64-bit Grafik-Rehaul</span><button type="button" id="btnToggleHD">AN</button></div>
+          <div class="set-row"><span>FPS-Anzeige (F3)</span><button type="button" id="btnToggleFps">AUS</button></div>
+          <div class="settings-back"><button type="button" class="sec" id="btnBackMenu">Zur&uuml;ck zum Hauptmen&uuml;</button></div>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="overlay hidden" id="newGameConfirm" role="dialog" aria-modal="true" aria-labelledby="newGameConfirmTitle">
+      <div class="modal danger-modal">
+        <div class="tag">SPIELSTAND-SCHUTZ</div>
+        <h2 id="newGameConfirmTitle">NEUES SPIEL STARTEN?</h2>
+        <p>Ein neues Spiel beginnt von vorne. Dein bisheriger Fortschritt wird vorher als Sicherheitskopie gespeichert.</p>
+        <p><b>Wirklich ein neues Spiel starten?</b> Wenn du nur weiterspielen m&ouml;chtest, w&auml;hle Abbrechen.</p>
+        <div class="modal-actions">
+          <button type="button" id="confirmNewGameYes">Ja, neues Spiel starten</button>
+          <button type="button" class="sec" id="confirmNewGameNo">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EINFUEHRUNG BEI NEUEM SPIEL -->
+    <div class="overlay hidden" id="intro">
+      <div class="modal">
+        <div class="tag">M.E.G. RECRUIT BRIEFING</div>
+        <h2>WILLKOMMEN BEI DER M.E.G., JONAS.</h2>
+        <p>
+          <b>Standort:</b> Du befindest dich in der gesicherten <b>M.E.G.-Basis</b>.
+          Die <i>Major Explorer Group</i> kartiert Level 0 und erforscht nun auch den neu entdeckten &Uuml;bergang nach <b>Level 37 (Poolrooms)</b>.
+        </p>
+        <p>
+          <b>Steuerung &amp; &Uuml;berleben:</b> Bewege dich mit <b>WASD/Pfeilen</b> (<b>Shift</b> zum Sprinten) und interagiere mit <b>E</b> (T&uuml;ren, Personen, Gegenst&auml;nde, Betten).
+          Mit <b>H</b> kannst du schreien, um Smiler in dunklen Zonen zu vertreiben.
+          <b>I</b> &ouml;ffnet das Inventar, <b>J</b> das Missionslogbuch und <b>V</b> deine Funknachrichten.
+        </p>
+        <p>
+          <b>Gefahren &amp; Neue Welten:</b> Achte auf gruppenweise <b>Pitfalls</b>, dunkle Zonen mit <b>Smilern</b>, die <b>Bacteria</b> (gegen die Markus im Notfall einen begrenzten Bet&auml;ubungspfeil nutzt) und tiefes Wasser in den <b>Poolrooms</b>.
+        </p>
+        <div class="modal-actions">
+          <button type="button" id="startIntro">Einsatz beginnen</button>
+          <button type="button" class="sec" id="skipIntro">Einf&uuml;hrung &uuml;berspringen</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="canteenModal">
+      <div class="modal">
+        <div class="tag">M.E.G. VERSORGUNG</div>
+        <h2>KANTINE &middot; TAGESLIEFERUNG</h2>
+        <p id="canteenIntro">Die heutige Lieferung ist eingetroffen. Nimm dir deine Rationen f&uuml;r den Einsatz.</p>
+        <div class="canteen-list" id="canteenList"></div>
+        <div class="canteen-footer">
+          <small id="canteenDayLabel">Lieferung &middot; Tag 01</small>
+          <button type="button" class="sec" id="btnCloseCanteen">Schlie&szlig;en (Esc)</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/game-engine.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/characters.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/story.js"></script>
+    <script src="js/graphics-render.js"></script>
+    <script src="js/interface.js"></script>
+  </body>
+</html>
