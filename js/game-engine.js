@@ -628,7 +628,7 @@ return true;
 function resetGameState(keepMenu=false,newSeed=null,rngSeed=null){
 safeRemoveItem(SAVE_KEY);LEGACY_KEYS.forEach(k=>safeRemoveItem(k));
 kartMode=false;parkedGolfKart=null;kartHeading=0;kartDistance=0;kartV=0;kartMX=0;kartMY=0;
-poolBoat={x:18.5,y:7.5,heading:-Math.PI/2};poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
+poolBoat=defaultPoolBoat();poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
 Object.assign(funPartygoer,FUN_PARTYGOER_START);
 playerHidden=false;hiddenVent=null;ventHatches={};
 leonFollowing=false;radioPlaying=false;radioNoteIndex=0;garageReturnPending=false;garageBlinkStarted=0;
@@ -654,13 +654,11 @@ player={x:SPAWN.x,y:SPAWN.y};talked.clear();megSurveyReports.clear();surveyTeams
 health=100;stamina=100;hunger=85;thirst=85;reputation=0;rank='Recruit';worldMinutes=8*60;
  roomRationDay=1;roomRationPending=0;roomWaterPending=0;
  leonBond=85;leonMemoryFlags={firstMeeting:true,mapTraining:false};restockCanteen(1);
-equipment={head:null,body:null,back:null,hands:null,accessory:null};
+equipment=defaultEquipment();
 invSlots=slotsFromList(['taschenlampe','funkgeraet'],MAX_INV);rebuildInventory();
 droppedItems=[];storageContents=defaultStorageContents();torchCharge=100;
 injuries=[];fitness=0;dailyFlags={};sideQuests={};defaultMessages();
-stats={
- distance:0,playSeconds:0,itemsFound:0,enemiesDefeated:0,roomsVisited:[],levelsVisited:['base'],gamesPlayed:0,repairs:0
-};
+stats=defaultStats();
 markus.hp=100;markus.attackCd=0;markus.swingT=0;markus.retreatT=0;markusAtBase=false;
 medWakeT=0;deathBlinkStarted=0;
 bacteria.hp=bacteria.maxHp;bacteria.hurtT=0;bacteria.defeatT=0;
@@ -675,23 +673,8 @@ chapter2SurveyMissionId=null;chapter2SurveyStartCount=0;chapter2KartStartDistanc
 chapter3PoolStartCount=null;chapter3FunStartCount=null;chapter3Level0StartCount=null;
 chapter4PoolStartCount=null;chapter4FunStartCount=null;
 hotbar=['taschenlampe','wasserflasche',null];hotbarSel=0;
-mState={
- visited:{med:false,train:false,kantine:false,armory:false},
- gotMedkit:false,gotWater:false,gotBar:false,
- reportedElenaM1:false,talkedThomasM2:false,deliveredWeberM3:false,reportedElenaM4:false,
- rankApprovedJR:false,rankApprovedJE:false,rankApprovedSE:false,rankApprovedFS:false,
- expeditionBriefed:false,expStarted:false,talkedMarkus:false,foundMegDoc:false,
- expReturned:false,expeditionDebriefed:false,
- reportedWeberM7:false,visitedPoolrooms:false,reportedPoolElena:false,
-chapter3Briefed:false,chapter3MiaInterview:false,chapter3WeberReport:false,chapter3PipDebrief:false,
-chapter3FinalReport:false,
-chapter3DavidDebrief:false,chapter3ElenaDebrief:false,chapter3MillerReport:false,
-chapter4HayesBriefing:false,chapter4MiaReport:false,chapter4PipReport:false,
-chapter5MiaContact:false,chapter5BoatBoarded:false,chapter5BoatRadio:false,chapter5MiaReport:false,
-chapter5PoolReturned:false,
-chapter5PipBriefing:false,chapter5PartySignal:false,chapter5PipDebrief:false,chapter5FunReturned:false
-};
-expStats={active:false,startMinutes:0,itemsFound:[],suppliesUsed:0};
+mState=defaultMState();
+expStats=defaultExpStats();
 lastExpeditionReport=null;
 markus.tranqAmmo=2;markus.tranqCooldown=0;markus.alertedTimer=0;markus.fleeingBacteria=false;
 bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=12;

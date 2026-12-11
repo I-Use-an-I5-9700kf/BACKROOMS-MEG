@@ -22,7 +22,8 @@ let worldZone='base'; // 'base' | 'level0' | 'poolrooms' | 'fun'
 const FIELD_ZONES=['level0','poolrooms','fun'];
 let leonFollowing=false,kartMode=false;
 let parkedGolfKart=null;
-let poolBoat={x:18.5,y:7.5,heading:-Math.PI/2};
+function defaultPoolBoat(){return {x:18.5,y:7.5,heading:-Math.PI/2};}
+let poolBoat=defaultPoolBoat();
 let poolBoatMode=false,boatV=0,boatMX=0,boatMY=0;
 let kartHeading=0,kartDistance=0,kartV=0,kartMX=0,kartMY=0;
 let level0=false; // Kompatibilitaets-Flag fuer Level 0

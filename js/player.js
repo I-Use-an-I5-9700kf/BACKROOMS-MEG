@@ -10,10 +10,11 @@ let leonMemoryFlags={firstMeeting:true,mapTraining:false};
 let invOpen=false,invSel=0,missionOpen=false,missionSel=0,missionScroll=0,reportModalData=null;
 let injuries=[];
 let fitness=0;
-let stats={
+function defaultStats(){return {
  distance:0,playSeconds:0,itemsFound:0,enemiesDefeated:0,
  roomsVisited:[],levelsVisited:['base'],gamesPlayed:0,repairs:0
-};
+};}
+let stats=defaultStats();
 let storageOpen=null,termOpen=null,statsOpen=false,readerOpen=null;
 let invDrag=null,invGrab=-1,invInspect=false,npcBubbles={},missionTab=0;
 const INJURY_TYPES={

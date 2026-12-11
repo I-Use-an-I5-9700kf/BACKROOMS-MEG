@@ -241,7 +241,8 @@ let inventory=['taschenlampe','funkgeraet'],collected=new Set();
 let hotbar=['taschenlampe','wasserflasche',null]; // Schnellzugriff: Plaetze 1-3
 let hotbarSel=0;
 let invSlots=[];
-let equipment={head:null,body:null,back:null,hands:null,accessory:null};
+function defaultEquipment(){return {head:null,body:null,back:null,hands:null,accessory:null};}
+let equipment=defaultEquipment();
 let droppedItems=[];
 let storageContents={};
 let torchCharge=100;

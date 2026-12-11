@@ -536,7 +536,7 @@ let expeditionConfig={
  loadKit:'Standard-Kit'
 };
 
-let mState={
+function defaultMState(){return {
  visited:{med:false,train:false,kantine:false,armory:false},
  gotMedkit:false,gotWater:false,gotBar:false,
  reportedElenaM1:false,talkedThomasM2:false,deliveredWeberM3:false,reportedElenaM4:false,
@@ -552,9 +552,11 @@ chapter4HayesBriefing:false,chapter4MiaReport:false,chapter4PipReport:false,
 chapter5MiaContact:false,chapter5BoatBoarded:false,chapter5BoatRadio:false,
 chapter5MiaReport:false,chapter5PoolReturned:false,
 chapter5PipBriefing:false,chapter5PartySignal:false,chapter5PipDebrief:false,chapter5FunReturned:false
-};
+};}
+let mState=defaultMState();
 
-let expStats={active:false,startMinutes:0,itemsFound:[],suppliesUsed:0};
+function defaultExpStats(){return {active:false,startMinutes:0,itemsFound:[],suppliesUsed:0};}
+let expStats=defaultExpStats();
 let lastExpeditionReport=null;
 
 /* NEBENAUFGABEN & M.E.G.-NACHRICHTEN */
