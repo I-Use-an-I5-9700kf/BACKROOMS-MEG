@@ -518,12 +518,15 @@ if(g.rows!==simpleRows||g.w!==simpleW||g.h!==simpleH){
 // Rand wie beim Zeichnen der Moebel: lange Stuecke ragen bis 6 Felder links und 2 oben ins Bild.
 const x0=Math.max(0,Math.floor(camX/tile)-7),x1=Math.min(g.w-1,Math.floor((camX+800)/tile)+2);
 const y0=Math.max(0,Math.floor(camY/tile)-3),y1=Math.min(g.h-1,Math.floor((camY+520)/tile)+2);
+// Fast alle Felder haben dasselbe dt: die Faktoren werden nur fuer ein anderes dt neu berechnet.
+let kdt=NaN,kin=0,kout=0;
 for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
  const i=y*g.w+x,k=x+','+y,e=set.has(k)?1:0,s=fovVisible.has(k)?1:0,dt=now-simpleT[i];
  simpleT[i]=now;
  // Zu lange nicht im Bild: ohne Ueberblendung uebernehmen.
  if(dt>SIMPLE_STALE_MS||dt<0){simpleExp[i]=e;simpleSeen[i]=s;continue;}
- const kin=1-Math.exp(-dt/SIMPLE_TAU_IN),kout=1-Math.exp(-dt/SIMPLE_TAU_OUT),sv=simpleSeen[i];
+ if(dt!==kdt){kdt=dt;kin=1-Math.exp(-dt/SIMPLE_TAU_IN);kout=1-Math.exp(-dt/SIMPLE_TAU_OUT);}
+ const sv=simpleSeen[i];
  simpleExp[i]+=(e-simpleExp[i])*kin;
  simpleSeen[i]=sv+(s-sv)*(s>sv?kin:kout);
 }
