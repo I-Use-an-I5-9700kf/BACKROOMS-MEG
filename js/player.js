@@ -772,9 +772,11 @@ else if(nearNorthGate()){
 else updateObjectivePanel();
 }
 let lastSector='';
+// Sektor wie in der Anzeige unten rechts: Buchstabe je 4 Felder nach Osten, Zahl je 4 Felder nach Sueden.
+function sectorName(x,y){return 'SEKTOR '+String.fromCharCode(65+Math.min(17,Math.floor(x/4)))+'-'+(Math.floor(y/4)+1);}
 function updatePositionHud(){
 updateArea();
-const sector='SEKTOR '+String.fromCharCode(65+Math.min(17,Math.floor(player.x/4)))+'-'+(Math.floor(player.y/4)+1);
+const sector=sectorName(player.x,player.y);
 if(sector!==lastSector){lastSector=sector;positionEl.textContent=sector;}
 }
 function injure(type){

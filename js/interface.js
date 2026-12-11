@@ -599,7 +599,7 @@ function termLines(tab){
   L.push('','BEKANNTE NOTRATIONS-PUNKTE:');
   WORLD_PICKUPS.filter(p=>p.crate).forEach(p=>{
    const zone=p.zone==='level0'?'Level 0':p.zone==='poolrooms'?'Level 37':'Level Fun';
-   L.push(zone+' \u00b7 '+Math.floor(p.x)+', '+Math.floor(p.y));
+   L.push(zone+' \u00b7 '+sectorName(p.x,p.y)+(collected.has(p.uid)?' \u00b7 geleert':''));
   });
   L.push('','Hinweis: Versorgungspunkte sind begrenzt. Bereits gepl\u00fcnderte Kisten bleiben leer.');
  }
@@ -656,7 +656,7 @@ function drawTerminal(){
   wrapText(l,cw).forEach(w=>lines.push(w));
  });
  lines.slice(0,19).forEach((l,i)=>{
-  ctx.fillStyle=/^[A-Z\u00c4\u00d6\u00dc .&:]+:/.test(l)?'#c8ffd0':'#9ee6a6';
+  ctx.fillStyle=/^[A-Z\u00c4\u00d6\u00dc .&:-]+:/.test(l)?'#c8ffd0':'#9ee6a6';
   ctx.fillText(l,cx,cy+10+i*19);
  });
 }
