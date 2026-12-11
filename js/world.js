@@ -568,7 +568,7 @@ fillArea(p.x0,p.y0,p.x1,p.y1,p.d);
 if(p.d===2){
  // Flacherer Randbereich in grossen Becken
  for(let x=p.x0;x<=p.x1;x++){set(x,p.y0,'.',1);set(x,p.y1,'.',1);}
- for(let y=p.y0;y<=p.y1;y++){set(p.x0,'.',1);set(p.x1,'.',1);}
+ for(let y=p.y0;y<=p.y1;y++){set(p.x0,y,'.',1);set(p.x1,y,'.',1);}
 }
 // Trennwaende / Pfeiler mit Durchgaengen
 if(rng()<0.65){
