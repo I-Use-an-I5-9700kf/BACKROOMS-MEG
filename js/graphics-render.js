@@ -2246,10 +2246,6 @@ if(fovActive())updateFovLight(now);else if(fogZone())updateSimpleSight(now);
 const cxr=Math.round(camX),cyr=Math.round(camY);
 ctx.save();ctx.translate(-cxr,-cyr);
 
-const yStart=Math.max(0,Math.floor(cyr/tile));
-const yEnd=Math.min(g.h,Math.ceil((cyr+520)/tile));
-const xStart=Math.max(0,Math.floor(cxr/tile));
-const xEnd=Math.min(g.w,Math.ceil((cxr+800)/tile));
 if(worldZone==='base'){
  ctx.imageSmoothingEnabled=false;ctx.drawImage(baseFloorLayer(),cxr,cyr,800,520,cxr,cyr,800,520);
  ctx.imageSmoothingEnabled=true;
@@ -2257,6 +2253,29 @@ if(worldZone==='base'){
 
 if(worldZone!=='base')drawZoneTileLayer(g,cxr,cyr);
 
+drawZoneDecor(now);
+drawVentHatches(now);
+drawPickups(now);
+
+const {ents,jlb,jonasShares}=collectWorldEntities();
+ents.forEach(e=>drawWorldEntity(e,now,jlb,jonasShares));
+ctx.textAlign='left';
+drawMegSurveyTeam(now);
+
+// Bacteria wird im Hauptfeld gezeichnet, aber NICHT auf der Minimap/Erkundungskarte angezeigt
+if(worldZone==='level0'&&bacteria.active)drawAlpha(bacteriaAlpha(now),()=>drawBacteriaSprite(now));
+drawMarkusSwing();
+drawNeonFlicker(now);
+drawFovShade();
+drawSimpleFog();
+drawSoundMarks(now);
+
+drawTargetPrompt(jlb);
+ctx.restore();
+drawScreenTints();
+}
+// Teile von drawWorld, in Zeichenreihenfolge. Alle ausser drawScreenTints zeichnen mit verschobener Kamera.
+function drawZoneDecor(now){
 if(worldZone==='level0'){
 drawLevel0Extras(now);
 if(parkedGolfKart&&!kartMode)drawSeen(parkedGolfKart.x,parkedGolfKart.y,()=>drawGolfKartWorld(
@@ -2297,9 +2316,8 @@ rooms.forEach(r=>{
 });
 ctx.lineWidth=1;
 }
-
-drawVentHatches(now);
-
+}
+function drawPickups(now){
 activePickups().forEach(p=>{
 const px=p.x*tile,py=p.y*tile+Math.sin(now/360+px)*2;
 if(px+20<camX||py+20<camY||px-20>camX+800||py-20>camY+520)return;
@@ -2315,7 +2333,8 @@ const draw=()=>{
 };
 if(worldZone==='base')draw();else drawSeen(p.x,p.y,draw);
 });
-
+}
+function collectWorldEntities(){
 const ents=[];
 const jlb=jonasLyingBed(),jonasBed=jlb?restPropAt(jlb.x,jlb.y):null;
 let jonasShares=false;
@@ -2369,7 +2388,9 @@ ents.push({n:'JONAS',x:player.x,y:player.y,shirt:'#253b52',me:1,seated:Boolean(s
 }else if(jlb)ents.push({n:'JONAS',x:jlb.x,y:jlb.y,me:1,lyingJonas:true});
 if(updateIvStand())ents.push({x:IV_STAND.x,y:IV_STAND.y,ivStand:true});
 ents.sort((p,q)=>p.y-q.y);
-ents.forEach(e=>{
+return {ents,jlb,jonasShares};
+}
+function drawWorldEntity(e,now,jlb,jonasShares){
 if(e.x*tile<camX-200||e.x*tile>camX+1000||e.y*tile<camY-120||e.y*tile>camY+640)return;
 if(e.lyingJonas){drawSleepingJonas(jonasShares);return;}
 if(e.ivStand){
@@ -2402,7 +2423,7 @@ else if(e.me&&kartMode)drawGolfKartWorld(e.x*tile,e.y*tile,kartHeading,Boolean(l
 else if(e.isLeonFollower&&kartMode&&worldZone==='level0'){}
 else if(e.seated)drawSeatedFigure(e.x*tile,e.y*tile,dir,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt);
 else sprite(e.x*tile,e.y*tile,dir,frame,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt,bob,writing);
-if(e.isLeonFollower&&!kartMode&&!e.isBoatPassenger){
+if(e.isLeonFollower&&!kartMode){
  ctx.fillStyle='#cfe3a8';ctx.font='10px system-ui';ctx.textAlign='center';
  ctx.fillText('Leon \u00b7 Team',e.x*tile,e.y*tile-41);
 }
@@ -2421,19 +2442,9 @@ const labelTxt=e.me?'JONAS':
 if(!(e.isLeonFollower&&kartMode))ctx.fillText(labelTxt,e.x*tile,e.y*tile+(e.lying?31:-29));
 drawNpcBubble(e,now);
 if(fa<1)ctx.restore();
-});
-ctx.textAlign='left';
-drawMegSurveyTeam(now);
-
-// Bacteria wird im Hauptfeld gezeichnet, aber NICHT auf der Minimap/Erkundungskarte angezeigt
-if(worldZone==='level0'&&bacteria.active)drawAlpha(bacteriaAlpha(now),()=>drawBacteriaSprite(now));
-drawMarkusSwing();
-drawNeonFlicker(now);
-drawFovShade();
-drawSimpleFog();
-drawSoundMarks(now);
-
-let t=dlg?{kind:'person',obj:dlg.npc}:(jlb?null:target());
+}
+function drawTargetPrompt(jlb){
+const t=dlg?{kind:'person',obj:dlg.npc}:(jlb?null:target());
 if(t&&t.kind==='person'){
  ctx.strokeStyle='#f0e9b2';ctx.lineWidth=2;
  ctx.beginPath();ctx.arc(t.obj.x*tile,t.obj.y*tile-5,19,0,Math.PI*2);ctx.stroke();
@@ -2469,8 +2480,8 @@ else if(t&&t.kind==='rest'){
 }
 else if(t&&t.kind==='prop')drawPropPrompt(t.obj);
 ctx.lineWidth=1;
-ctx.restore();
-
+}
+function drawScreenTints(){
 // Tentakelhieb der Bacteria: kurz roter Rand.
 if(worldZone==='level0'&&bacteria.lashT>0){
 const g=ctx.createRadialGradient(400,260,150,400,260,480);
