@@ -118,11 +118,21 @@ const people=[
  path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
 {id:'robert',name:"Robert",x:52.5,y:20.5,color:"#b8794e",role:"M.E.G.-Fahrzeugtechniker \u00b7 Garagenmeister",
  text:"Robert: Hey, Jonas! Ich k\u00fcmmere mich um unsere Fahrzeuge. Das Golfkart ist einsatzbereit \u2013 ich pr\u00fcfe regelm\u00e4\u00dfig Akku, Reifen und Lenkung. Wenn du Sch\u00e4den bemerkst, komm direkt zu mir.",
- schedule:{morning:{x:52.5,y:20.5,loc:"Fahrzeuggarage",act:"Golfkart und Fahrzeuge pr\u00fcfen"},day:{x:50.5,y:20.5,loc:"Fahrzeuggarage",act:"Wartung und Reparaturen"},evening:{x:53.5,y:21.5,loc:"Fahrzeuggarage",act:"Werkzeug sortieren"},night:{x:52.5,y:20.5,loc:"Fahrzeuggarage",act:"Bereitschaft"}},
+ schedule:{
+  morning:{x:52.5,y:20.5,loc:"Fahrzeuggarage",act:"Golfkart und Fahrzeuge pr\u00fcfen"},
+  day:{x:50.5,y:20.5,loc:"Fahrzeuggarage",act:"Wartung und Reparaturen"},
+  evening:{x:53.5,y:21.5,loc:"Fahrzeuggarage",act:"Werkzeug sortieren"},
+  night:{x:52.5,y:20.5,loc:"Fahrzeuggarage",act:"Bereitschaft"}
+ },
  path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
 {id:'maartje',name:'Maartje',x:52.5,y:14.5,color:'#9b83a8',role:'Bibliothekarin \u00b7 Archiv und Lesesaal',
  text:'Maartje: Hallo! Willkommen in der M.E.G.-Bibliothek. Hier findest du Karten, Expeditionsberichte und Hintergrundwissen zu den Levels. Wenn du etwas suchst, helfe ich dir gern weiter.',
- schedule:{morning:{x:54.5,y:12.5,loc:'Bibliothek',act:'Am Empfangspult arbeiten'},day:{x:54.5,y:12.5,loc:'Bibliothek',act:'B\u00fccher ausgeben und Archiv verwalten'},evening:{x:54.5,y:12.5,loc:'Bibliothek',act:'R\u00fcckgaben sortieren'},night:{x:55.5,y:12.5,loc:'Bibliothek',act:'Lesen und Archiv abschlie\u00dfen'}},
+ schedule:{
+  morning:{x:54.5,y:12.5,loc:'Bibliothek',act:'Am Empfangspult arbeiten'},
+  day:{x:54.5,y:12.5,loc:'Bibliothek',act:'B\u00fccher ausgeben und Archiv verwalten'},
+  evening:{x:54.5,y:12.5,loc:'Bibliothek',act:'R\u00fcckgaben sortieren'},
+  night:{x:55.5,y:12.5,loc:'Bibliothek',act:'Lesen und Archiv abschlie\u00dfen'}
+ },
  path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false}
 ];
 
@@ -143,28 +153,98 @@ return npc;
 people.forEach(sanitizeNpcIdentity);
 
 /* NPC-TAGESAKTIVITAETEN: Pro Phase rotiert jede Person zwischen ihrem Tagesablauf (schedule)
-   und bis zu zwei Zusatzaktivitaeten. Alle wechseln gemeinsam alle 100 Spielminuten, so treffen sich Gespraechspartner. */
-const RING=[{x:3.5,y:7.5},{x:23.5,y:8.5},{x:44.5,y:7.5},{x:45.5,y:12.5},{x:44.5,y:15.5},{x:23.5,y:16.5},{x:3.5,y:15.5},{x:1.5,y:11.5}];
+   und bis zu zwei Zusatzaktivitaeten. Alle wechseln gemeinsam alle 100 Spielminuten,
+   so treffen sich Gespraechspartner. */
+const RING=[
+ {x:3.5,y:7.5},{x:23.5,y:8.5},{x:44.5,y:7.5},{x:45.5,y:12.5},
+ {x:44.5,y:15.5},{x:23.5,y:16.5},{x:3.5,y:15.5},{x:1.5,y:11.5}
+];
 const NPC_ROUTINES={
- leon:{morning:[{x:37.5,y:3.5,loc:'Kantine',act:'Fr\u00fchst\u00fcck'}],day:[{x:21.5,y:20.5,loc:'Gemeinschaftsraum',act:'Mit Noah reden',kind:'talk'},{x:28.5,y:20.5,loc:'Ausr\u00fcstungskammer',act:'Ausr\u00fcstung sortieren'}],evening:[{x:39.5,y:3.5,loc:'Kantine',act:'Abendessen'}]},
- elena:{morning:[{x:26.5,y:3.5,loc:'Leitstelle',act:'Karten pr\u00fcfen'}],day:[{x:35.5,y:20.5,loc:'Trainingshalle',act:'Training leiten'}],evening:[{x:16.5,y:3.5,loc:'Aufenthaltsraum',act:'Gespr\u00e4ch mit Thomas',kind:'talk'}]},
- miller:{morning:[{x:23.5,y:4.5,loc:'Leitstelle',act:'Lagebesprechung',kind:'talk'}],day:[{walk:true,loc:'Basis',act:'Inspektionsrundgang'}],evening:[{x:31.5,y:3.5,loc:'Miller-B\u00fcro',act:'Berichte unterschreiben'}]},
- darwin:{morning:[{x:7.5,y:12.5,loc:'Funkraum',act:'Leitungen pr\u00fcfen'}],day:[{x:15.5,y:12.5,loc:'Labor',act:'Messger\u00e4te kalibrieren'}],evening:[{x:40.5,y:3.5,loc:'Kantine',act:'Abendessen'}]},
- david:{morning:[{x:38.5,y:3.5,loc:'Kantine',act:'Fr\u00fchst\u00fcck'}],day:[{x:6.5,y:11.5,loc:'Funkraum',act:'Funkprotokolle am Computer'}],evening:[{x:15.5,y:3.5,loc:'Aufenthaltsraum',act:'Pause'}]},
- weber:{morning:[{x:36.5,y:11.5,loc:'Medizinstation',act:'Visite'}],day:[{x:14.5,y:11.5,loc:'Labor',act:'Auswertung am Laborrechner'}],evening:[{x:41.5,y:2.5,loc:'Kantine',act:'Abendessen'}]},
- thomas:{morning:[{x:17.5,y:3.5,loc:'Aufenthaltsraum',act:'Zeitung lesen'}],day:[{walk:true,loc:'Basis',act:'Spaziergang'},{x:22.5,y:19.5,loc:'Gemeinschaftsraum',act:'Kochen'}],evening:[{x:17.5,y:3.5,loc:'Aufenthaltsraum',act:'Gespr\u00e4ch mit Elena',kind:'talk'}]},
- sara:{morning:[{x:37.5,y:2.5,loc:'Kantine',act:'Fr\u00fchst\u00fcck'},{x:4.5,y:22.5,loc:'Wohnquartier A',act:'Karten zeichnen'}],day:[{x:26.5,y:4.5,loc:'Leitstelle',act:'Karten digitalisieren'}],evening:[{x:21.5,y:22.5,loc:'Gemeinschaftsraum',act:'Mit Lena quatschen',kind:'talk'}]},
- noah:{morning:[{x:8.5,y:21.5,loc:'Wohnquartier B',act:'Hanteltraining'}],day:[{x:22.5,y:20.5,loc:'Gemeinschaftsraum',act:'Mit Leon reden',kind:'talk'},{walk:true,loc:'Basis',act:'Patrouille'}],evening:[{walk:true,loc:'Basis',act:'Abendrunde'}]},
- lena:{morning:[{x:36.5,y:12.5,loc:'Medizinstation',act:'Verb\u00e4nde sortieren'}],day:[{x:37.5,y:2.5,loc:'Kantine',act:'Mittagspause'}],evening:[{x:22.5,y:22.5,loc:'Gemeinschaftsraum',act:'Mit Sara quatschen',kind:'talk'}]},
- hayes:{morning:[{x:24.5,y:4.5,loc:'Leitstelle',act:'Lagebericht',kind:'talk'}],day:[{x:13.5,y:12.5,loc:'Labor',act:'Daten abgleichen'}],evening:[{x:21.5,y:11.5,loc:'Hayes-B\u00fcro',act:'Sp\u00e4te Analyse am Computer'}]},
- robert:{morning:[{x:52.5,y:20.5,loc:'Fahrzeuggarage',act:'Golfkart-Check'}],day:[{x:50.5,y:20.5,loc:'Fahrzeuggarage',act:'Fahrzeug warten'}],evening:[{x:53.5,y:21.5,loc:'Fahrzeuggarage',act:'Werkzeug sortieren'}]},
- maartje:{morning:[{x:54.5,y:12.5,loc:'Bibliothek',act:'Am Empfangspult arbeiten'}],day:[{x:54.5,y:12.5,loc:'Bibliothek',act:'B\u00fccher ausgeben'}],evening:[{x:54.5,y:12.5,loc:'Bibliothek',act:'R\u00fcckgaben sortieren'}]}
+ leon:{
+  morning:[{x:37.5,y:3.5,loc:'Kantine',act:'Fr\u00fchst\u00fcck'}],
+  day:[
+   {x:21.5,y:20.5,loc:'Gemeinschaftsraum',act:'Mit Noah reden',kind:'talk'},
+   {x:28.5,y:20.5,loc:'Ausr\u00fcstungskammer',act:'Ausr\u00fcstung sortieren'}
+  ],
+  evening:[{x:39.5,y:3.5,loc:'Kantine',act:'Abendessen'}]
+ },
+ elena:{
+  morning:[{x:26.5,y:3.5,loc:'Leitstelle',act:'Karten pr\u00fcfen'}],
+  day:[{x:35.5,y:20.5,loc:'Trainingshalle',act:'Training leiten'}],
+  evening:[{x:16.5,y:3.5,loc:'Aufenthaltsraum',act:'Gespr\u00e4ch mit Thomas',kind:'talk'}]
+ },
+ miller:{
+  morning:[{x:23.5,y:4.5,loc:'Leitstelle',act:'Lagebesprechung',kind:'talk'}],
+  day:[{walk:true,loc:'Basis',act:'Inspektionsrundgang'}],
+  evening:[{x:31.5,y:3.5,loc:'Miller-B\u00fcro',act:'Berichte unterschreiben'}]
+ },
+ darwin:{
+  morning:[{x:7.5,y:12.5,loc:'Funkraum',act:'Leitungen pr\u00fcfen'}],
+  day:[{x:15.5,y:12.5,loc:'Labor',act:'Messger\u00e4te kalibrieren'}],
+  evening:[{x:40.5,y:3.5,loc:'Kantine',act:'Abendessen'}]
+ },
+ david:{
+  morning:[{x:38.5,y:3.5,loc:'Kantine',act:'Fr\u00fchst\u00fcck'}],
+  day:[{x:6.5,y:11.5,loc:'Funkraum',act:'Funkprotokolle am Computer'}],
+  evening:[{x:15.5,y:3.5,loc:'Aufenthaltsraum',act:'Pause'}]
+ },
+ weber:{
+  morning:[{x:36.5,y:11.5,loc:'Medizinstation',act:'Visite'}],
+  day:[{x:14.5,y:11.5,loc:'Labor',act:'Auswertung am Laborrechner'}],
+  evening:[{x:41.5,y:2.5,loc:'Kantine',act:'Abendessen'}]
+ },
+ thomas:{
+  morning:[{x:17.5,y:3.5,loc:'Aufenthaltsraum',act:'Zeitung lesen'}],
+  day:[
+   {walk:true,loc:'Basis',act:'Spaziergang'},
+   {x:22.5,y:19.5,loc:'Gemeinschaftsraum',act:'Kochen'}
+  ],
+  evening:[{x:17.5,y:3.5,loc:'Aufenthaltsraum',act:'Gespr\u00e4ch mit Elena',kind:'talk'}]
+ },
+ sara:{
+  morning:[
+   {x:37.5,y:2.5,loc:'Kantine',act:'Fr\u00fchst\u00fcck'},
+   {x:4.5,y:22.5,loc:'Wohnquartier A',act:'Karten zeichnen'}
+  ],
+  day:[{x:26.5,y:4.5,loc:'Leitstelle',act:'Karten digitalisieren'}],
+  evening:[{x:21.5,y:22.5,loc:'Gemeinschaftsraum',act:'Mit Lena quatschen',kind:'talk'}]
+ },
+ noah:{
+  morning:[{x:8.5,y:21.5,loc:'Wohnquartier B',act:'Hanteltraining'}],
+  day:[
+   {x:22.5,y:20.5,loc:'Gemeinschaftsraum',act:'Mit Leon reden',kind:'talk'},
+   {walk:true,loc:'Basis',act:'Patrouille'}
+  ],
+  evening:[{walk:true,loc:'Basis',act:'Abendrunde'}]
+ },
+ lena:{
+  morning:[{x:36.5,y:12.5,loc:'Medizinstation',act:'Verb\u00e4nde sortieren'}],
+  day:[{x:37.5,y:2.5,loc:'Kantine',act:'Mittagspause'}],
+  evening:[{x:22.5,y:22.5,loc:'Gemeinschaftsraum',act:'Mit Sara quatschen',kind:'talk'}]
+ },
+ hayes:{
+  morning:[{x:24.5,y:4.5,loc:'Leitstelle',act:'Lagebericht',kind:'talk'}],
+  day:[{x:13.5,y:12.5,loc:'Labor',act:'Daten abgleichen'}],
+  evening:[{x:21.5,y:11.5,loc:'Hayes-B\u00fcro',act:'Sp\u00e4te Analyse am Computer'}]
+ },
+ robert:{
+  morning:[{x:52.5,y:20.5,loc:'Fahrzeuggarage',act:'Golfkart-Check'}],
+  day:[{x:50.5,y:20.5,loc:'Fahrzeuggarage',act:'Fahrzeug warten'}],
+  evening:[{x:53.5,y:21.5,loc:'Fahrzeuggarage',act:'Werkzeug sortieren'}]
+ },
+ maartje:{
+  morning:[{x:54.5,y:12.5,loc:'Bibliothek',act:'Am Empfangspult arbeiten'}],
+  day:[{x:54.5,y:12.5,loc:'Bibliothek',act:'B\u00fccher ausgeben'}],
+  evening:[{x:54.5,y:12.5,loc:'Bibliothek',act:'R\u00fcckgaben sortieren'}]
+ }
 };
 function actKindOf(act){
  if(/Schlaf/.test(act))return 'sleep';
  return /Gespr\u00e4ch|Lagebesprechung/.test(act)?'talk':'';
 }
-Object.values(NPC_ROUTINES).forEach(r=>Object.values(r).forEach(list=>list.forEach(a=>{if(!a.walk)snapPoint(a,'routine');})));
+Object.values(NPC_ROUTINES).forEach(r=>Object.values(r).forEach(list=>list.forEach(a=>{
+ if(!a.walk)snapPoint(a,'routine');
+})));
 RING.forEach(pt=>snapPoint(pt,'ring'));
 // Jede Person bekommt ein eigenes Zielfeld. Ist das Feld schon vergeben, nimmt sie das naechste freie
 // Bodenfeld daneben (keine Tuer, keine Moebel). claimed wird je Schritt neu in fester Reihenfolge gefuellt.
@@ -185,7 +265,10 @@ function npcGoal(p,ph){
  const list=[main,extra[0]||main,extra[1]||main];
  const mins=((worldMinutes%1440)+1440-360)%1440;
  const a=ph==='night'?main:list[Math.floor(mins/100)%3];
- if(a.walk){const pt=RING[(Math.floor(worldMinutes/12)+p.name.length)%RING.length];return {x:pt.x,y:pt.y,loc:a.loc,act:a.act,kind:''};}
+ if(a.walk){
+  const pt=RING[(Math.floor(worldMinutes/12)+p.name.length)%RING.length];
+  return {x:pt.x,y:pt.y,loc:a.loc,act:a.act,kind:''};
+ }
  return {x:a.x,y:a.y,loc:a.loc,act:a.act,kind:a.kind||actKindOf(a.act)};
 }
 
@@ -338,7 +421,8 @@ let ny=ent.y+(dy/dist)*moveStep;
 // Nur wer naeher an jemanden heranlaeuft, wird gebremst; wegdrehen und auseinandergehen ist immer frei.
 const closer=(x,y,o)=>{const d=hyp(x-o.x,y-o.y);return d<0.65&&d<hyp(ent.x-o.x,ent.y-o.y);};
 const blockedByOther=avoidEntities.some(o=>o!==ent&&closer(nx,ny,o));
-// Steht jemand im Weg, erst seitlich ausweichen. Nach einer Sekunde Blockade auf dem Weg zum selben Wegpunkt geht man vorbei,
+// Steht jemand im Weg, erst seitlich ausweichen.
+// Nach einer Sekunde Blockade auf dem Weg zum selben Wegpunkt geht man vorbei,
 // sonst pendelt man in engen Gaengen zwischen den Moebeln endlos hin und her.
 if(blockedByOther){
 ent.blockedT=(ent.blockedT||0)+sec;
@@ -417,9 +501,13 @@ function closeDoorBehind(d,cx,cy){
  if(!pass||dist(pass)>DOOR_REACH)d.passer='';
  if(!d.open||inDoorway(d,player))return;
  let closer=null;
- if(d.passer&&!throughDoor(d,cx,cy,pass)&&(isOwner(pass)||(dist(player)>=3&&!people.some(q=>q!==pass&&dist(q)<3))))closer=pass;
+ if(d.passer&&!throughDoor(d,cx,cy,pass)&&
+   (isOwner(pass)||(dist(player)>=3&&!people.some(q=>q!==pass&&dist(q)<3))))
+  closer=pass;
  else if(!throughDoor(d,cx,cy)){const ix=d.x+.5,iy=d.y+.5+(d.sw===-1?-1:1);
-  closer=people.find(q=>isOwner(q)&&(dist(q)<DOOR_REACH||hyp(q.x-ix,q.y-iy)<0.4)&&ownerHome(d,r,q,npcGoal(q,getDayPhase().key),1.5))||null;}
+  closer=people.find(q=>isOwner(q)&&(dist(q)<DOOR_REACH||hyp(q.x-ix,q.y-iy)<0.4)&&
+   ownerHome(d,r,q,npcGoal(q,getDayPhase().key),1.5))||null;
+ }
  if(!closer)return;
  d.open=false;d.autoOpen=false;d.idle=0;d.passer='';
  const dx=cx-closer.x,dy=cy-closer.y;
@@ -457,9 +545,14 @@ for(const {x,y} of level0DoorTiles()){
  const pl=hyp(player.x-cx,player.y-cy);
  if(passing&&!cur.open){const d=level0DoorFor(x,y);d.open=true;d.autoOpen=true;d.idle=0;if(pl<6)playSfx('door');}
  else if(cur.open&&cur.autoOpen){
-  if(passing||near||pl<1.7)cur.idle=0;else{cur.idle+=sec;if(cur.idle>2.5){cur.open=false;cur.autoOpen=false;cur.idle=0;}}
+  if(passing||near||pl<1.7)cur.idle=0;
+  else{
+   cur.idle+=sec;
+   if(cur.idle>2.5){cur.open=false;cur.autoOpen=false;cur.idle=0;}
+  }
  }
- // Eine offen gelassene Tuer knallt selten von selbst zu, im Schnitt nach LEVEL0_DOOR_SLAM_S Sekunden, nie auf jemanden.
+ // Eine offen gelassene Tuer knallt selten von selbst zu,
+ // im Schnitt nach LEVEL0_DOOR_SLAM_S Sekunden, nie auf jemanden.
  // Ist Jonas gerade hindurchgegangen, knallt sie mit LEVEL0_DOOR_BEHIND_P 0,6 bis 2,5 s spaeter hinter ihm zu.
  else if(cur.open){
   const inFrame=e=>e.x>x-.15&&e.x<x+1.15&&e.y>y-.15&&e.y<y+1.15,pIn=inFrame(player);
@@ -472,7 +565,10 @@ for(const {x,y} of level0DoorTiles()){
   else if(cur.t>=1&&simRand()<sec/LEVEL0_DOOR_SLAM_S)slam=true;
   if(slam&&!pIn&&!walkers.some(inFrame)){
    cur.open=false;
-   if(pl<10){playSfx('doorSlam');msg.textContent=pl<2.5?'Hinter dir knallt die T\u00fcr zu.':'Eine T\u00fcr knallt von selbst zu.';}
+   if(pl<10){
+    playSfx('doorSlam');
+    msg.textContent=pl<2.5?'Hinter dir knallt die T\u00fcr zu.':'Eine T\u00fcr knallt von selbst zu.';
+   }
   }
  }
 }
@@ -482,10 +578,15 @@ function leonGreeting(){
  const ph=getDayPhase().key;
  if(injuries.length)return 'Du bist verletzt! Geh zu Dr. Weber.';
  if(hunger<30||thirst<30)return 'Iss und trink was, J. Ernsthaft.';
- if(mState.expReturned&&!leonMemoryFlags.welcomedBack){leonMemoryFlags.welcomedBack=true;return 'Du bist zur\u00fcck! Ich hab am Tor gewartet.';}
+ if(mState.expReturned&&!leonMemoryFlags.welcomedBack){
+  leonMemoryFlags.welcomedBack=true;
+  return 'Du bist zur\u00fcck! Ich hab am Tor gewartet.';
+ }
  if(ph==='evening'&&player.x<8&&player.y<6)return 'Lust auf eine Runde Xbox?';
  if(ph==='night')return 'Schlaf gut, Jonas \u2026';
- const pool=['Hey, J!','Alles klar bei dir?','Ich hab die Karten nochmal angeschaut.','Pass auf dich auf da drau\u00dfen.'];
+ const pool=[
+  'Hey, J!','Alles klar bei dir?','Ich hab die Karten nochmal angeschaut.','Pass auf dich auf da drau\u00dfen.'
+ ];
  if(leonBond>=90)pool.push('Gut, dass du da bist.');
  if(leonMemoryFlags.playedTogether)pool.push('Revanche heute Abend?');
  return pool[Math.floor(simRand()*pool.length)];
@@ -516,7 +617,8 @@ function updateMarkusShift(ph){
   markusAtBase=true;markus.moving=false;markus.path=[];
   const loc=document.getElementById('loc_Markus');
   if(loc)loc.textContent='Basis \u00b7 Quartier C (schl\u00e4ft)';
-  if(worldZone==='level0')msg.textContent='Markus meldet sich ab: Er kehrt f\u00fcr die Nachtruhe zur M.E.G.-Basis zur\u00fcck.';
+  if(worldZone==='level0')
+   msg.textContent='Markus meldet sich ab: Er kehrt f\u00fcr die Nachtruhe zur M.E.G.-Basis zur\u00fcck.';
   save();
  }else if(ph==='morning'&&markusAtBase){
   markusAtBase=false;markus.x=11.5;markus.y=6.5;markus.wpIdx=0;markus.path=[];markus.moving=false;
@@ -544,7 +646,8 @@ function updateRobertOilChange(sec){
   if(robertOilChangeEventTimer===0){
    const r=people.find(p=>p.id==='robert');
    if(r){r.path=[];r.repathTimer=0;}
-   setBubble('Robert','\u00d6lwechsel abgeschlossen. Das Golfkart ist wieder bereit f\u00fcr den n\u00e4chsten Einsatz.',7);
+   setBubble('Robert',
+    '\u00d6lwechsel abgeschlossen. Das Golfkart ist wieder bereit f\u00fcr den n\u00e4chsten Einsatz.',7);
    msg.textContent='Robert hat den \u00d6lwechsel abgeschlossen und r\u00e4umt sein Werkzeug weg.';
   }
  }
@@ -681,7 +784,8 @@ function markusFight(distB,dt){
    bacteria.targetKind=null;
    bacteria.path=[];
    playSfx('dart');
-   msg.textContent='MARKUS SCHIESST EINEN BET\u00c4UBUNGSPFEIL! Bacteria sackt bet\u00e4ubt zusammen \u2014 Markus flieht in Sicherheit (Rest: '+markus.tranqAmmo+').';
+   msg.textContent='MARKUS SCHIESST EINEN BET\u00c4UBUNGSPFEIL! Bacteria sackt bet\u00e4ubt zusammen \u2014 Markus flieht in Sicherheit (Rest: '+
+    markus.tranqAmmo+').';
   }else{
    const awayX=Math.max(2,Math.min(W0-3,markus.x+(markus.x-bacteria.x)*2.4));
    const awayY=Math.max(2,Math.min(H0-3,markus.y+(markus.y-bacteria.y)*2.4));
@@ -863,7 +967,8 @@ function bacteriaChase(dt,dPlayer,dMarkus){
   bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=25;
   player={x:9.5,y:6.2};camSnap=true;revealFogAroundPlayer();
   syncProfileUI();playSfx('bacteria');
-  msg.textContent='ANGRIFF DER BACTERIA! Du wurdest zum sicheren Startbereich von Level 0 zur\u00fcckgedr\u00e4ngt (-'+bDmg+' Gesundheit).'+inj;
+  msg.textContent='ANGRIFF DER BACTERIA! Du wurdest zum sicheren Startbereich von Level 0 zur\u00fcckgedr\u00e4ngt (-'+
+   bDmg+' Gesundheit).'+inj;
   save();
  }
 }
@@ -876,7 +981,8 @@ function updateSmiler(dt){
  if(!smiler.active){
   smiler.spawnCooldown-=sec;
   if(smiler.spawnCooldown<=0&&smiler.scareTimer<=0){
-   const okSpots=SMILER_DARK_SPOTS.filter(pt=>isDarkTile(Math.floor(pt.x),Math.floor(pt.y))&&hyp(pt.x-player.x,pt.y-player.y)>4.5);
+   const okSpots=SMILER_DARK_SPOTS.filter(pt=>isDarkTile(Math.floor(pt.x),Math.floor(pt.y))&&
+    hyp(pt.x-player.x,pt.y-player.y)>4.5);
    if(okSpots.length>0){
     const chosen=okSpots[Math.floor(simRand()*okSpots.length)];
     smiler.x=chosen.x;smiler.y=chosen.y;smiler.active=true;
@@ -898,7 +1004,8 @@ function updateSmiler(dt){
   health=Math.max(12,health-smDmg);
   smiler.active=false;smiler.spawnCooldown=18;
   syncProfileUI();playSfx('spook');
-  msg.textContent='Der Smiler hat dich im Dunkeln erwischt (-'+smDmg+' Gesundheit)! Mit H kannst du ihn rechtzeitig verscheuchen.'+smInj;
+  msg.textContent='Der Smiler hat dich im Dunkeln erwischt (-'+smDmg+
+   ' Gesundheit)! Mit H kannst du ihn rechtzeitig verscheuchen.'+smInj;
  }
 }
 
@@ -931,7 +1038,8 @@ function updatePoolEntity(dt){
   health=Math.max(15,health-cuDmg);
   poolEntity.active=false;poolEntity.spawnCooldown=20;
   syncProfileUI();playSfx('splash');
-  msg.textContent='Der Str\u00f6mungsschatten zieht dich kurz unter Wasser (-'+cuSta+' Ausdauer, -'+cuDmg+' Gesundheit)!';
+  msg.textContent='Der Str\u00f6mungsschatten zieht dich kurz unter Wasser (-'+cuSta+
+   ' Ausdauer, -'+cuDmg+' Gesundheit)!';
  }
 }
 
@@ -940,13 +1048,34 @@ function setBubble(name,text,sec){npcBubbles[name]={text,t:sec};}
 let npcSocialScan=0;
 const npcSocialCooldowns={};
 const NPC_SOCIAL_LINES={
- 'leon|noah':[['Leon','Hast du die neue Karte vom Nordkorridor gesehen?'],['Noah Berger','Ja. Ich habe die Engstelle f\u00fcr die n\u00e4chste Patrouille markiert.']],
- 'elena|thomas':[['Elena','Die letzte Expedition war anstrengend. Wie geht es deinem Team?'],['Thomas','Besser. Ein ruhiger Abend im Aufenthaltsraum hilft schon.']],
- 'lena|sara':[['Lena Vogt','Ich habe dir ein paar freie Seiten f\u00fcr deine Karten hingelegt.'],['Sara Khan','Perfekt. Ich wollte die neuen Poolrooms-Sektoren einzeichnen.']],
- 'darwin|weber':[['Darwin','Die Messger\u00e4te laufen wieder stabil.'],['Dr. Weber','Gut. Ich vergleiche die Werte morgen mit den Proben aus Level 37.']],
- 'david|miller':[['David','Kanal 3 ist sauber. Keine St\u00f6rungen im Basisnetz.'],['Miller','Gut. Halte die Verbindung f\u00fcr die n\u00e4chste Expedition bereit.']],
- 'maartje|sara':[['Maartje','Ich habe die neuesten Karten ins Archiv einsortiert.'],['Sara Khan','Dann schaue ich sp\u00e4ter vorbei. Danke!']],
- 'robert|thomas':[['Robert','Das Golfkart l\u00e4uft wieder rund.'],['Thomas','Dann hoffe ich, dass du es nicht gleich wieder auseinanderbaust.']]
+ 'leon|noah':[
+  ['Leon','Hast du die neue Karte vom Nordkorridor gesehen?'],
+  ['Noah Berger','Ja. Ich habe die Engstelle f\u00fcr die n\u00e4chste Patrouille markiert.']
+ ],
+ 'elena|thomas':[
+  ['Elena','Die letzte Expedition war anstrengend. Wie geht es deinem Team?'],
+  ['Thomas','Besser. Ein ruhiger Abend im Aufenthaltsraum hilft schon.']
+ ],
+ 'lena|sara':[
+  ['Lena Vogt','Ich habe dir ein paar freie Seiten f\u00fcr deine Karten hingelegt.'],
+  ['Sara Khan','Perfekt. Ich wollte die neuen Poolrooms-Sektoren einzeichnen.']
+ ],
+ 'darwin|weber':[
+  ['Darwin','Die Messger\u00e4te laufen wieder stabil.'],
+  ['Dr. Weber','Gut. Ich vergleiche die Werte morgen mit den Proben aus Level 37.']
+ ],
+ 'david|miller':[
+  ['David','Kanal 3 ist sauber. Keine St\u00f6rungen im Basisnetz.'],
+  ['Miller','Gut. Halte die Verbindung f\u00fcr die n\u00e4chste Expedition bereit.']
+ ],
+ 'maartje|sara':[
+  ['Maartje','Ich habe die neuesten Karten ins Archiv einsortiert.'],
+  ['Sara Khan','Dann schaue ich sp\u00e4ter vorbei. Danke!']
+ ],
+ 'robert|thomas':[
+  ['Robert','Das Golfkart l\u00e4uft wieder rund.'],
+  ['Thomas','Dann hoffe ich, dass du es nicht gleich wieder auseinanderbaust.']
+ ]
 };
 function updateNpcSocial(dt){
  if(worldZone!=='base'||!started||dlg||sleepAnim||uiOpen())return;
@@ -995,7 +1124,9 @@ function spawnBacteria(){
  bacteria.hp=bacteria.maxHp;bacteria.hurtT=0;bacteria.despawnTimer=42;bacteria.path=[];bacteria.soundCooldown=4;
  playSfx('bacteriaSpawn');
  triggerRadioMessage('M.E.G.-Sensor: Unbekannte Bewegung in Level 0 gemeldet.');
- if(equipEffect().radioWarn)msg.textContent='Funkger\u00e4t am Gurt: Bewegung etwa '+Math.round(hyp(chosen.x-player.x,chosen.y-player.y))+' Felder entfernt!';
+ if(equipEffect().radioWarn)
+  msg.textContent='Funkger\u00e4t am Gurt: Bewegung etwa '+
+   Math.round(hyp(chosen.x-player.x,chosen.y-player.y))+' Felder entfernt!';
 }
 function pushBacteria(fromX,fromY,d){
  const dx=bacteria.x-fromX,dy=bacteria.y-fromY,len=Math.max(0.01,hyp(dx,dy));
@@ -1012,7 +1143,9 @@ function markusAttack(){
  pushBacteria(markus.x,markus.y,0.5);
  playSfx('zap');
  if(bacteria.hp<=0){defeatBacteria();return;}
- if(hyp(markus.x-player.x,markus.y-player.y)<10)msg.textContent='Markus trifft die Bacteria mit seinem Schockstab! ('+Math.round(bacteria.hp)+' / '+bacteria.maxHp+')';
+ if(hyp(markus.x-player.x,markus.y-player.y)<10)
+  msg.textContent='Markus trifft die Bacteria mit seinem Schockstab! ('+
+   Math.round(bacteria.hp)+' / '+bacteria.maxHp+')';
 }
 function defeatBacteria(){
  bacteria.state='defeated';bacteria.defeatT=1.4;bacteria.targetKind=null;bacteria.path=[];bacteria.moving=false;
@@ -1021,15 +1154,59 @@ function defeatBacteria(){
  leonMemoryFlags.bacteriaWin=true;
  msg.textContent='Markus hat die Bacteria zur\u00fcckgeschlagen! Sie zerf\u00e4llt in den Schatten \u2013 f\u00fcr eine Weile ist es ruhig.';
  playSfx('bacteriaDefeat');
- addMessage('Markus','Bacteria zur\u00fcckgeschlagen','Feldbericht: Die Bacteria wurde zur\u00fcckgeschlagen. Erfahrungsgem\u00e4\u00df taucht sie nach ein bis zwei Minuten wieder auf. Bleib wachsam.',true);
+ addMessage('Markus','Bacteria zur\u00fcckgeschlagen',
+  'Feldbericht: Die Bacteria wurde zur\u00fcckgeschlagen. Erfahrungsgem\u00e4\u00df taucht sie nach ein bis zwei Minuten wieder auf. Bleib wachsam.',
+  true);
  save();
 }
 
 /* NPCS IN LEVEL FUN UND IM POOLROOMS-AUSSENPOSTEN */
-const funGuideNPC={id:'pip_fun',name:'Pip',x:35.5,y:7.5,color:'#e6b45f',role:'M.E.G.-Scout \u00b7 Level-Fun-Kontakt',text:'Pip: Willkommen in Level Fun. Ich habe hier einen kleinen Au\u00dfenposten eingerichtet. Die Partydekoration war schon da, als ich ankam.'};
-const poolOutpostNPC={id:'mia_beta',name:'Mia',x:48.5,y:7.5,color:'#6d8d91',role:'Leiterin von Outpost Beta \u00b7 Poolrooms-Forschung',text:'Mia: Willkommen in Outpost Beta. Wir sichern diesen trockenen Raum als Zwischenstation. Hier kannst du dich orientieren, Funkkontakt halten und deine n\u00e4chste Erkundung vorbereiten.',path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false};
+const funGuideNPC={
+ id:'pip_fun',name:'Pip',x:35.5,y:7.5,color:'#e6b45f',
+ role:'M.E.G.-Scout \u00b7 Level-Fun-Kontakt',
+ text:'Pip: Willkommen in Level Fun. Ich habe hier einen kleinen Au\u00dfenposten eingerichtet. Die Partydekoration war schon da, als ich ankam.'
+};
+const poolOutpostNPC={
+ id:'mia_beta',name:'Mia',x:48.5,y:7.5,color:'#6d8d91',
+ role:'Leiterin von Outpost Beta \u00b7 Poolrooms-Forschung',
+ text:'Mia: Willkommen in Outpost Beta. Wir sichern diesen trockenen Raum als Zwischenstation. Hier kannst du dich orientieren, Funkkontakt halten und deine n\u00e4chste Erkundung vorbereiten.',
+ path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false
+};
 
 /* LEVEL FUN: PARTYGOER */
 const FUN_PARTYGOER_START={x:25.5,y:8.5,dir:'down',walkT:0,targetX:25.5,targetY:8.5,alertT:0,scaredT:0,wanderT:0};
 const funPartygoer={...FUN_PARTYGOER_START};
-function updatePartygoer(dt){if(worldZone!=='fun'||!started||sleepAnim||missionOpen||invOpen||dlg||reportModalData)return;const sec=Math.min(.1,dt/1000),dist=playerHidden?999:hyp(player.x-funPartygoer.x,player.y-funPartygoer.y);funPartygoer.alertT=Math.max(0,funPartygoer.alertT-sec);funPartygoer.scaredT=Math.max(0,(funPartygoer.scaredT||0)-sec);if(funPartygoer.scaredT>0){const ax=funPartygoer.x-player.x,ay=funPartygoer.y-player.y,len=Math.max(.1,hyp(ax,ay));funPartygoer.targetX=funPartygoer.x+ax/len*5;funPartygoer.targetY=funPartygoer.y+ay/len*4;}else if(dist<7.5){funPartygoer.targetX=player.x;funPartygoer.targetY=player.y;}else if(hyp(funPartygoer.targetX-funPartygoer.x,funPartygoer.targetY-funPartygoer.y)<.45||(funPartygoer.wanderT=(funPartygoer.wanderT||0)-sec)<=0){for(let i=0;i<8;i++){funPartygoer.targetX=18.5+simRand()*9;funPartygoer.targetY=5+simRand()*5;if(!isTileBlocked(Math.floor(funPartygoer.targetX),Math.floor(funPartygoer.targetY),'fun'))break;}funPartygoer.wanderT=6;}const dx=funPartygoer.targetX-funPartygoer.x,dy=funPartygoer.targetY-funPartygoer.y,len=hyp(dx,dy);if(len>.18){const nx=funPartygoer.x+dx/len*.32*sec,ny=funPartygoer.y+dy/len*.32*sec;moveBody(funPartygoer,nx,ny,'fun');funPartygoer.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');funPartygoer.walkT+=dt;}if(dist<1.15&&funPartygoer.alertT<=0){funPartygoer.alertT=2.8;msg.textContent='Ein Partygoer hat dich bemerkt. Sein Grinsen wirkt irgendwie falsch\u2026';playSfx('alert');}}
+function updatePartygoer(dt){
+ if(worldZone!=='fun'||!started||sleepAnim||missionOpen||invOpen||dlg||reportModalData)return;
+ const sec=Math.min(.1,dt/1000),dist=playerHidden?999:hyp(player.x-funPartygoer.x,player.y-funPartygoer.y);
+ funPartygoer.alertT=Math.max(0,funPartygoer.alertT-sec);
+ funPartygoer.scaredT=Math.max(0,(funPartygoer.scaredT||0)-sec);
+ if(funPartygoer.scaredT>0){
+  const ax=funPartygoer.x-player.x,ay=funPartygoer.y-player.y,len=Math.max(.1,hyp(ax,ay));
+  funPartygoer.targetX=funPartygoer.x+ax/len*5;
+  funPartygoer.targetY=funPartygoer.y+ay/len*4;
+ }else if(dist<7.5){
+  funPartygoer.targetX=player.x;
+  funPartygoer.targetY=player.y;
+ }else if(hyp(funPartygoer.targetX-funPartygoer.x,funPartygoer.targetY-funPartygoer.y)<.45||
+   (funPartygoer.wanderT=(funPartygoer.wanderT||0)-sec)<=0){
+  for(let i=0;i<8;i++){
+   funPartygoer.targetX=18.5+simRand()*9;
+   funPartygoer.targetY=5+simRand()*5;
+   if(!isTileBlocked(Math.floor(funPartygoer.targetX),Math.floor(funPartygoer.targetY),'fun'))break;
+  }
+  funPartygoer.wanderT=6;
+ }
+ const dx=funPartygoer.targetX-funPartygoer.x,dy=funPartygoer.targetY-funPartygoer.y,len=hyp(dx,dy);
+ if(len>.18){
+  const nx=funPartygoer.x+dx/len*.32*sec,ny=funPartygoer.y+dy/len*.32*sec;
+  moveBody(funPartygoer,nx,ny,'fun');
+  funPartygoer.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+  funPartygoer.walkT+=dt;
+ }
+ if(dist<1.15&&funPartygoer.alertT<=0){
+  funPartygoer.alertT=2.8;
+  msg.textContent='Ein Partygoer hat dich bemerkt. Sein Grinsen wirkt irgendwie falsch\u2026';
+  playSfx('alert');
+ }
+}

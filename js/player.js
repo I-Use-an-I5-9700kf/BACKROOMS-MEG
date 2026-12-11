@@ -10,7 +10,10 @@ let leonMemoryFlags={firstMeeting:true,mapTraining:false};
 let invOpen=false,invSel=0,missionOpen=false,missionSel=0,missionScroll=0,reportModalData=null;
 let injuries=[];
 let fitness=0;
-let stats={distance:0,playSeconds:0,itemsFound:0,enemiesDefeated:0,roomsVisited:[],levelsVisited:['base'],gamesPlayed:0,repairs:0};
+let stats={
+ distance:0,playSeconds:0,itemsFound:0,enemiesDefeated:0,
+ roomsVisited:[],levelsVisited:['base'],gamesPlayed:0,repairs:0
+};
 let storageOpen=null,termOpen=null,statsOpen=false,readerOpen=null;
 let invDrag=null,invGrab=-1,invInspect=false,npcBubbles={},missionTab=0;
 const INJURY_TYPES={
@@ -18,7 +21,10 @@ const INJURY_TYPES={
  kratzwunde:{label:'Kratzwunde',speed:0.97},
  schock:{label:'Schreckstarre',speed:0.97}
 };
-function uiOpen(){return !!(dlg||invOpen||missionOpen||reportModalData||canteenOpen||storageOpen||termOpen||statsOpen||readerOpen||mapOpen)}
+function uiOpen(){
+ return !!(dlg||invOpen||missionOpen||reportModalData||canteenOpen||storageOpen||termOpen||statsOpen||
+  readerOpen||mapOpen)
+}
 
 /* SCHREIEN, HUPE & SCHLAF IM BETT (+6 STUNDEN SPIELZEIT, JONAS LIEGT SICHTBAR IM BETT) */
 let shoutCooldown=0;
@@ -41,7 +47,10 @@ msg.textContent='Jonas legt sich auf \u201e'+spot.name+'\u201c und schl\u00e4ft 
 }
 function startNap(spot,minutes){
 if(sleepAnim)return;
-sleepAnim={timer:1.4,duration:1.4,minutes,nap:true,targetMinutes:worldMinutes+minutes,bedName:spot.name,bedX:spot.x,bedY:spot.y};
+sleepAnim={
+ timer:1.4,duration:1.4,minutes,nap:true,targetMinutes:worldMinutes+minutes,
+ bedName:spot.name,bedX:spot.x,bedY:spot.y
+};
 keys={};moving=false;walkT=0;
 playSfx('interact');
 msg.textContent='Jonas macht auf \u201e'+spot.name+'\u201c einen Power-Nap (+'+minutes+' Minuten)\u2026';
@@ -78,7 +87,8 @@ sleepAnim=null;
 syncProfileUI();
 updateObjectivePanel();
 playSfx('pickup');
-msg.textContent='Jonas steht nach 6 Stunden Schlaf von \u201e'+finishedName+'\u201c auf. Ausdauer und M\u00fcdigkeit erholt.';
+msg.textContent='Jonas steht nach 6 Stunden Schlaf von \u201e'+finishedName+
+ '\u201c auf. Ausdauer und M\u00fcdigkeit erholt.';
 save();
 }
 }
@@ -90,7 +100,10 @@ if(medWakeT<=0)return;
 medWakeT=Math.max(0,medWakeT-dt/1000);
 if(medWakeT===0)msg.textContent='Dr. Weber nimmt dir die Infusion ab. Du kannst wieder aufstehen.';
 }
-function faceTo(fx,fy,tx,ty){const dx=tx-fx,dy=ty-fy;return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}
+function faceTo(fx,fy,tx,ty){
+ const dx=tx-fx,dy=ty-fy;
+ return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')
+}
 
 /* INTERAKTION: ZIEL IN DER NAEHE, TUEREN, HUPE & SCHREI */
 function nearest(){
@@ -104,8 +117,26 @@ for(const p of people){const d=hyp(p.x-player.x,p.y-player.y);if(d<bd){bd=d;best
 return best?{...best,type:'person',dist:bd}:null;
 }
 function nearestDoor(){
-if(worldZone==='level0'){let best=null,bd=1.35;for(const {x,y} of level0DoorTiles()){const dist=hyp(x+.5-player.x,y+.5-player.y);if(dist<bd){bd=dist;const s=level0DoorState(x,y);best=s.l0?s:{x,y,name:'T\u00fcr',l0:true,open:false,t:0};}}return best?{door:best,dist:bd}:null;}
-if(worldZone!=='base')return null;let best=null,bd=1.35;doors.forEach(d=>{const dist=hyp(doorCX(d)-player.x,d.y+.5-player.y);if(dist<bd){bd=dist;best=d}});return best?{door:best,dist:bd}:null}
+if(worldZone==='level0'){
+ let best=null,bd=1.35;
+ for(const {x,y} of level0DoorTiles()){
+  const dist=hyp(x+.5-player.x,y+.5-player.y);
+  if(dist<bd){
+   bd=dist;
+   const s=level0DoorState(x,y);
+   best=s.l0?s:{x,y,name:'T\u00fcr',l0:true,open:false,t:0};
+  }
+ }
+ return best?{door:best,dist:bd}:null;
+}
+if(worldZone!=='base')return null;
+let best=null,bd=1.35;
+doors.forEach(d=>{
+ const dist=hyp(doorCX(d)-player.x,d.y+.5-player.y);
+ if(dist<bd){bd=dist;best=d}
+});
+return best?{door:best,dist:bd}:null
+}
 function nearestSurveyTeam(){
  const team=surveyTeams[worldZone];if(!team)return null;
  const dist=hyp(team.x-player.x,team.y-player.y);
@@ -152,8 +183,18 @@ d.autoOpen=false;d.idle=0;
 if(d.kind==='rolltor'&&!d.open){mState.garageGateOpened=true;}
 if(d.open){
  const inFrame=e=>e.x>d.x-.15&&e.x<d.x+(d.w||1)+.15&&e.y>d.y-.15&&e.y<d.y+1.15;
- if(inFrame(player)){msg.textContent='Die '+d.name+' kann nicht geschlossen werden, solange du im T\u00fcrrahmen stehst.';return}
- if(d.l0?((!markusAtBase&&inFrame(markus))||(bacteria.active&&inFrame(bacteria))||people.some(p=>p.id==='leon'&&leonFollowing&&inFrame(p))):people.some(inFrame)){msg.textContent='Jemand steht im T\u00fcrrahmen.';return}
+ if(inFrame(player)){
+  msg.textContent='Die '+d.name+' kann nicht geschlossen werden, solange du im T\u00fcrrahmen stehst.';
+  return
+ }
+ if(d.l0?
+  ((!markusAtBase&&inFrame(markus))||(bacteria.active&&inFrame(bacteria))||
+   people.some(p=>p.id==='leon'&&leonFollowing&&inFrame(p))):
+  people.some(inFrame)
+ ){
+  msg.textContent='Jemand steht im T\u00fcrrahmen.';
+  return
+ }
  d.open=false;msg.textContent=d.name+' geschlossen.';
 }else{d.open=true;msg.textContent=d.name+' ge\u00f6ffnet.';}
 if(!d.l0)people.forEach(p=>{p.path=[];p.repathTimer=0;});
@@ -173,17 +214,27 @@ if(!started||worldZone!=='level0'||!kartMode||sleepAnim||uiOpen())return;
 if(hornCooldown>0){msg.textContent='Die Hupe braucht noch einen Moment.';return;}
 hornCooldown=6;hornEffectTimer=0.85;
 playTone(520,0.22,'square',0.075,-90);playTone(390,0.28,'triangle',0.055,-70);
-if(smiler.active&&hyp(smiler.x-player.x,smiler.y-player.y)<=9){smiler.active=false;smiler.scareTimer=9;smiler.spawnCooldown=18;msg.textContent='HUUUP! Der Smiler schreckt vor dem lauten Hupen zurueck und verschwindet in den Schatten!';}
+if(smiler.active&&hyp(smiler.x-player.x,smiler.y-player.y)<=9){
+ smiler.active=false;smiler.scareTimer=9;smiler.spawnCooldown=18;
+ msg.textContent='HUUUP! Der Smiler schreckt vor dem lauten Hupen zurueck und verschwindet in den Schatten!';
+}
 else if(bacteria.active&&bacteria.state!=='defeated'){
  const h=hornReach(bacteria.x,bacteria.y),d=h.d;
- if(d>h.reach)msg.textContent='HUUUP! Die Bacteria ist '+(h.dot<-0.3?'hinter dir':'zu weit weg')+' ('+Math.round(d)+' Felder). Die Hupe wirkt nach vorn bis 8,5 Felder, nach hinten nur 2.';
+ if(d>h.reach)msg.textContent='HUUUP! Die Bacteria ist '+(h.dot<-0.3?'hinter dir':'zu weit weg')+
+  ' ('+Math.round(d)+' Felder). Die Hupe wirkt nach vorn bis 8,5 Felder, nach hinten nur 2.';
  else{
   // Nah und frontal ist der Stoss voll, am Rand der Reichweite schwach.
   const strong=d<=h.reach*0.5;
-  bacteria.hp=Math.max(0,bacteria.hp-(strong?45:25));bacteria.hurtT=0.45;bacteria.state='stunned';bacteria.stunTimer=strong?3.0:1.5;
-  bacteria.dartStun=false;bacteria.despawnTimer=Math.max(bacteria.despawnTimer,12);pushBacteria(player.x,player.y,strong?1.8:1.0);
-  if(bacteria.hp<=0){defeatBacteria();msg.textContent='HUUUP! Die Bacteria wird durch die Druckwelle des Golfkarts besiegt!';}
-  else msg.textContent='HUUUP! Die Bacteria wird '+(strong?'voll getroffen und weit zurueckgeschleudert':'nur gestreift und kurz zurueckgedraengt')+' ('+Math.round(bacteria.hp)+' / '+bacteria.maxHp+' HP).';
+  bacteria.hp=Math.max(0,bacteria.hp-(strong?45:25));bacteria.hurtT=0.45;
+  bacteria.state='stunned';bacteria.stunTimer=strong?3.0:1.5;
+  bacteria.dartStun=false;bacteria.despawnTimer=Math.max(bacteria.despawnTimer,12);
+  pushBacteria(player.x,player.y,strong?1.8:1.0);
+  if(bacteria.hp<=0){
+   defeatBacteria();
+   msg.textContent='HUUUP! Die Bacteria wird durch die Druckwelle des Golfkarts besiegt!';
+  }
+  else msg.textContent='HUUUP! Die Bacteria wird '+(strong?'voll getroffen und weit zurueckgeschleudert':
+   'nur gestreift und kurz zurueckgedraengt')+' ('+Math.round(bacteria.hp)+' / '+bacteria.maxHp+' HP).';
  }
 }
 else msg.textContent='HUUUP! Die Hupe des M.E.G.-Golfkarts hallt durch Level 0.';
@@ -199,7 +250,14 @@ return;
 shoutCooldown=4.5;
 shoutEffectTimer=1.1;
 playSfx('shout');
-if(worldZone==='fun'&&MISSIONS[activeMissionIdx]?.id==='m28_ch5_fun_distraction'&&hyp(funPartygoer.x-player.x,funPartygoer.y-player.y)<=7){mState.chapter5PartySignal=true;funPartygoer.scaredT=4.5;funPartygoer.alertT=4.5;checkMissionProgress();msg.textContent='Dein Ruf lenkt den Partygoer ab. Er weicht zur\u00fcck und verschwindet zwischen den Festsaal-Tischen.';return;}
+if(worldZone==='fun'&&MISSIONS[activeMissionIdx]?.id==='m28_ch5_fun_distraction'&&
+ hyp(funPartygoer.x-player.x,funPartygoer.y-player.y)<=7
+){
+ mState.chapter5PartySignal=true;funPartygoer.scaredT=4.5;funPartygoer.alertT=4.5;
+ checkMissionProgress();
+ msg.textContent='Dein Ruf lenkt den Partygoer ab. Er weicht zur\u00fcck und verschwindet zwischen den Festsaal-Tischen.';
+ return;
+}
 if(worldZone==='level0'&&smiler.active&&smiler.scareTimer<=0){
 const dist=hyp(smiler.x-player.x,smiler.y-player.y);
 if(dist<=6.5){
@@ -224,7 +282,10 @@ function openTerminal(p){
 function terminalRepair(){
  const rq=sideQuests.repair_monitor;
  if(!termOpen||!termOpen.repair||!rq||!rq.started||rq.done)return false;
- if(!hasItem('werkzeugset')||!hasItem('ersatzteile')){msg.textContent='F\u00fcr die Reparatur brauchst du ein Werkzeugset und ein Ersatzteil (Materiallager, Werkstatt).';playSfx('menu');return true;}
+ if(!hasItem('werkzeugset')||!hasItem('ersatzteile')){
+  msg.textContent='F\u00fcr die Reparatur brauchst du ein Werkzeugset und ein Ersatzteil (Materiallager, Werkstatt).';
+  playSfx('menu');return true;
+ }
  removeItem('ersatzteile',1);worldMinutes+=20;stats.repairs++;
  finishSideQuest('repair_monitor');syncProfileUI();
  msg.textContent='Lagemonitor repariert (+20 Min.): Die Anzeige ist wieder stabil. +15 Anerkennung.';
@@ -236,7 +297,11 @@ function recoverAtMedicalStation(pitDamage){
 worldZone='base';level0=false;player={x:35.75,y:11.5};camSnap=true;moving=false;keys={};
 // Das Golfkart wird von der Bergung in die Garage zurueckgebracht.
 kartMode=false;parkedGolfKart=null;garageReturnPending=false;garageBlinkStarted=0;
-if(leonFollowing){const leonHome=people.find(q=>q.id==='leon');if(leonHome){leonHome.x=4.5;leonHome.y=3.5;leonHome.path=[];leonHome.repathTimer=0;leonHome.moving=false;}leonFollowing=false;}
+if(leonFollowing){
+ const leonHome=people.find(q=>q.id==='leon');
+ if(leonHome){leonHome.x=4.5;leonHome.y=3.5;leonHome.path=[];leonHome.repathTimer=0;leonHome.moving=false;}
+ leonFollowing=false;
+}
 health=45;stamina=40;medWakeT=MED_WAKE_S;deathBlinkStarted=simNow();
 bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=18;smiler.active=false;poolEntity.active=false;
 if(expStats.active)expStats.active=false;
@@ -270,7 +335,8 @@ player=safePos;
 camSnap=true;
 revealFogAroundPlayer();
 syncProfileUI();
-msg.textContent='PITFALL-STURZ! Du bist abgerutscht und auf die n\u00e4chste Gangfl\u00e4che geklettert (-'+pitDmg+' Gesundheit, -'+pitSta+' Ausdauer).'+pitInj;
+msg.textContent='PITFALL-STURZ! Du bist abgerutscht und auf die n\u00e4chste Gangfl\u00e4che geklettert (-'+pitDmg+
+ ' Gesundheit, -'+pitSta+' Ausdauer).'+pitInj;
 save();
 }
 
@@ -288,24 +354,43 @@ if(playerHidden){
 if(poolBoatMode&&worldZone==='poolrooms'){
  poolBoat={x:player.x,y:player.y,heading:poolBoat.heading};poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
  const exits=[[.72,0],[-.72,0],[0,.72],[0,-.72]];
- for(const [ox,oy] of exits){const x=player.x+ox,y=player.y+oy;if(!isTileBlocked(Math.floor(x),Math.floor(y),'poolrooms')){player.x=x;player.y=y;break;}}
- msg.textContent='Du steigst aus dem M.E.G.-Schlauchboot. Dr\u00fccke E am Boot, um wieder einzusteigen.';playSfx('interact');save();return;
+ for(const [ox,oy] of exits){
+  const x=player.x+ox,y=player.y+oy;
+  if(!isTileBlocked(Math.floor(x),Math.floor(y),'poolrooms')){player.x=x;player.y=y;break;}
+ }
+ msg.textContent='Du steigst aus dem M.E.G.-Schlauchboot. Dr\u00fccke E am Boot, um wieder einzusteigen.';
+ playSfx('interact');save();return;
 }
 // Ein Gegenstand oder eine Person in Reichweite geht vor dem Einsteigen.
 if(nearPoolBoat()&&!target()){
  player={x:poolBoat.x,y:poolBoat.y};poolBoatMode=true;boatV=0;boatMX=0;boatMY=0;face='up';
  if(MISSIONS[activeMissionIdx]?.id==='m27_ch5_pool_signal')mState.chapter5BoatBoarded=true;
- msg.textContent='Du steigst ins M.E.G.-Schlauchboot. WASD / Pfeiltasten zum Steuern, Shift: schneller, E: aussteigen.';playSfx('interact');checkMissionProgress();save();return;
+ msg.textContent='Du steigst ins M.E.G.-Schlauchboot. WASD / Pfeiltasten zum Steuern, Shift: schneller, E: aussteigen.';
+ playSfx('interact');checkMissionProgress();save();return;
 }
 if(seat){standUp();return;}
 if(worldZone==='poolrooms'&&nearPoolExit()){exitPoolroomsToLevel0();return;}
 if(worldZone==='fun'&&nearFunExit()){exitFunToLevel0();return;}
-if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65){player={x:parkedGolfKart.x,y:parkedGolfKart.y};face=parkedGolfKart.dir;kartHeading=typeof parkedGolfKart.heading==='number'?parkedGolfKart.heading:(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[face]||0);parkedGolfKart=null;kartMode=true;msg.textContent='Du steigst wieder in den Golfkart. '+(leonFollowing?'Leon nimmt erneut auf dem Beifahrersitz Platz.':'Der Beifahrersitz bleibt frei.');playSfx('interact');save();return;}
+if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65){
+ player={x:parkedGolfKart.x,y:parkedGolfKart.y};face=parkedGolfKart.dir;
+ kartHeading=typeof parkedGolfKart.heading==='number'?
+  parkedGolfKart.heading:(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[face]||0);
+ parkedGolfKart=null;kartMode=true;
+ msg.textContent='Du steigst wieder in den Golfkart. '+(leonFollowing?
+  'Leon nimmt erneut auf dem Beifahrersitz Platz.':
+  'Der Beifahrersitz bleibt frei.');
+ playSfx('interact');save();return;
+}
 // Das Golfkart passt nicht durch die Uebergaenge und bleibt davor geparkt.
-if(worldZone==='level0'&&(nearPoolPortal()||nearFunPortal())&&kartMode){parkedGolfKart={x:player.x,y:player.y,dir:face,heading:kartHeading};kartMode=false;}
+if(worldZone==='level0'&&(nearPoolPortal()||nearFunPortal())&&kartMode){
+ parkedGolfKart={x:player.x,y:player.y,dir:face,heading:kartHeading};kartMode=false;
+}
 if(worldZone==='level0'&&nearPoolPortal()){enterPoolroomsFromLevel0();return;}
 if(worldZone==='level0'&&nearFunPortal()){enterFunFromLevel0();return;}
-if(worldZone==='level0'&&nearLevel0Return()){if(kartMode){beginGarageParking();return;}returnToBaseFromLevel0(false);return;}
+if(worldZone==='level0'&&nearLevel0Return()){
+ if(kartMode){beginGarageParking();return;}
+ returnToBaseFromLevel0(false);return;
+}
 if(kartMode&&worldZone==='level0'){
  parkedGolfKart={x:player.x,y:player.y,dir:face,heading:kartHeading};
  // Aussteigen hinter, links, rechts oder vor dem Kart: wo die Fussbox frei ist und keine Wand dazwischen liegt.
@@ -314,7 +399,9 @@ if(kartMode&&worldZone==='level0'){
   const ex=player.x+lx*c-ly*s,ey=player.y+lx*s+ly*c;
   if(!feet(ex,ey)&&!walkBlocked((player.x+ex)/2,(player.y+ey)/2)){player.x=ex;player.y=ey;break;}
  }
- kartMode=false;msg.textContent='Du steigst aus. Das Golfkart bleibt hier geparkt. Dr\u00fccke E am Fahrzeug, um wieder einzusteigen.';playSfx('interact');save();return;
+ kartMode=false;
+ msg.textContent='Du steigst aus. Das Golfkart bleibt hier geparkt. Dr\u00fccke E am Fahrzeug, um wieder einzusteigen.';
+ playSfx('interact');save();return;
 }
 const t=target(),vent=ventToHide(t);
 if(vent){
@@ -346,21 +433,37 @@ let p=t&&t.kind==='person'?(worldZone==='poolrooms'?t.obj:nearest()):null;
 if(p){
 sanitizeNpcIdentity(p);
 talked.add(p.name);
-if(MISSIONS[activeMissionIdx]?.id==='m12_beyond_mapping'&&p.name==='Sara Khan'&&exploredTiles.size-chapter2SurveyStartCount>=110)mState.chapter2SaraDebrief=true;
-if(MISSIONS[activeMissionIdx]?.id==='m15_beyond_pool_deep'&&p.name==='Elena'&&exploredPoolTiles.size-chapter2SurveyStartCount>=350)mState.chapter2ElenaDeepReport=true;
+if(MISSIONS[activeMissionIdx]?.id==='m12_beyond_mapping'&&p.name==='Sara Khan'&&
+  exploredTiles.size-chapter2SurveyStartCount>=110)
+ mState.chapter2SaraDebrief=true;
+if(MISSIONS[activeMissionIdx]?.id==='m15_beyond_pool_deep'&&p.name==='Elena'&&
+  exploredPoolTiles.size-chapter2SurveyStartCount>=350)
+ mState.chapter2ElenaDeepReport=true;
 const activeMissionId=MISSIONS[activeMissionIdx]?.id;
 if(activeMissionId==='m18_fun_report'&&p.name==='Elena'&&exploredFunTiles.size>=220)mState.chapter2ElenaFunReport=true;
 if(activeMissionId==='m19_ch3_signal'&&p.name==='Darwin')mState.chapter3Briefed=true;
 if(activeMissionId==='m19_ch3_signal'&&p.name==='Mia')mState.chapter3MiaInterview=true;
-if(activeMissionId==='m20_ch3_pool_scan'&&p.name==='Dr. Weber'&&chapter3PoolStartCount!==null&&exploredPoolTiles.size-chapter3PoolStartCount>=260)mState.chapter3WeberReport=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Pip'&&chapter3FunStartCount!==null&&exploredFunTiles.size-chapter3FunStartCount>=160)mState.chapter3PipDebrief=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Darwin'&&mState.chapter3PipDebrief&&chapter3FunStartCount!==null&&exploredFunTiles.size-chapter3FunStartCount>=160)mState.chapter3FinalReport=true;
+if(activeMissionId==='m20_ch3_pool_scan'&&p.name==='Dr. Weber'&&chapter3PoolStartCount!==null&&
+  exploredPoolTiles.size-chapter3PoolStartCount>=260)
+ mState.chapter3WeberReport=true;
+if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Pip'&&chapter3FunStartCount!==null&&
+  exploredFunTiles.size-chapter3FunStartCount>=160)
+ mState.chapter3PipDebrief=true;
+if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Darwin'&&mState.chapter3PipDebrief&&chapter3FunStartCount!==null&&
+  exploredFunTiles.size-chapter3FunStartCount>=160)
+ mState.chapter3FinalReport=true;
 if(activeMissionId==='m22_ch3_archive'&&p.name==='David')mState.chapter3DavidDebrief=true;
 if(activeMissionId==='m22_ch3_archive'&&p.name==='Elena'&&mState.chapter3DavidDebrief)mState.chapter3ElenaDebrief=true;
-if(activeMissionId==='m23_ch3_level0_trace'&&p.name==='Miller'&&chapter3Level0StartCount!==null&&exploredTiles.size-chapter3Level0StartCount>=180)mState.chapter3MillerReport=true;
+if(activeMissionId==='m23_ch3_level0_trace'&&p.name==='Miller'&&chapter3Level0StartCount!==null&&
+  exploredTiles.size-chapter3Level0StartCount>=180)
+ mState.chapter3MillerReport=true;
 if(activeMissionId==='m24_ch4_briefing'&&p.name==='Hayes')mState.chapter4HayesBriefing=true;
-if(activeMissionId==='m25_ch4_pool_scan'&&p.name==='Mia'&&chapter4PoolStartCount!==null&&exploredPoolTiles.size-chapter4PoolStartCount>=300)mState.chapter4MiaReport=true;
-if(activeMissionId==='m26_ch4_fun_scan'&&p.name==='Pip'&&chapter4FunStartCount!==null&&exploredFunTiles.size-chapter4FunStartCount>=200)mState.chapter4PipReport=true;
+if(activeMissionId==='m25_ch4_pool_scan'&&p.name==='Mia'&&chapter4PoolStartCount!==null&&
+  exploredPoolTiles.size-chapter4PoolStartCount>=300)
+ mState.chapter4MiaReport=true;
+if(activeMissionId==='m26_ch4_fun_scan'&&p.name==='Pip'&&chapter4FunStartCount!==null&&
+  exploredFunTiles.size-chapter4FunStartCount>=200)
+ mState.chapter4PipReport=true;
 if(activeMissionId==='m27_ch5_pool_signal'&&p.name==='Mia'){
  if(!mState.chapter5MiaContact)mState.chapter5MiaContact=true;
  else if(mState.chapter5BoatRadio)mState.chapter5MiaReport=true;
@@ -383,7 +486,15 @@ msg.textContent='Hier gibt es gerade nichts zu benutzen. Suche nach Personen, T\
 }
 }
 
-function updateDoors(dt){const step=d=>{const g=d.open?1:0;if(d.t<g)d.t=Math.min(g,d.t+dt/DOOR_MS);else if(d.t>g)d.t=Math.max(g,d.t-dt/DOOR_MS)};doors.forEach(step);for(const k in level0DoorStates)step(level0DoorStates[k]);}
+function updateDoors(dt){
+ const step=d=>{
+  const g=d.open?1:0;
+  if(d.t<g)d.t=Math.min(g,d.t+dt/DOOR_MS);
+  else if(d.t>g)d.t=Math.max(g,d.t-dt/DOOR_MS)
+ };
+ doors.forEach(step);
+ for(const k in level0DoorStates)step(level0DoorStates[k]);
+}
 
 /* SURVIVAL, COOLDOWNS & SCHRITTSOUND */
 let warnCooldown=0,drinkCooldown=0,saveTimer=0,uiTimer=0,stepSoundTimer=0;
@@ -402,11 +513,20 @@ fatigue=Math.min(100,fatigue+sec*(moving?0.05:0.03)*(thirst<25?1.3:1)*(shock?1.3
 const fm=(fatigue>85?0.5:(fatigue>60?0.75:1))*(hunger<25||thirst<25?0.7:1),fd=(fatigue>85?1.2:1)*(1-fitness/100);
 if((worldZone==='level0'||worldZone==='poolrooms')&&hasItem('taschenlampe')&&torchCharge>0){
  const before=torchCharge;torchCharge=Math.max(0,torchCharge-sec/6);
- if(before>20&&torchCharge<=20)msg.textContent='Die Taschenlampe wird schw\u00e4cher (20 %). Batterien im Inventar benutzen!';
- if(torchCharge===0){msg.textContent='Die Taschenlampe ist leer. Deine Sicht schrumpft \u2013 benutze Batterien.';revealFogAroundPlayer();}
+ if(before>20&&torchCharge<=20)
+  msg.textContent='Die Taschenlampe wird schw\u00e4cher (20 %). Batterien im Inventar benutzen!';
+ if(torchCharge===0){
+  msg.textContent='Die Taschenlampe ist leer. Deine Sicht schrumpft \u2013 benutze Batterien.';
+  revealFogAroundPlayer();
+ }
 }
 const fl=fatigue>85?2:(fatigue>60?1:0);
-if(fl!==fatigueLvl){if(fl>fatigueLvl)msg.textContent=fl===2?'Jonas ist ersch\u00f6pft: Ausdauer erholt sich nur langsam. Zeit f\u00fcr ein Bett!':'Jonas wird m\u00fcde. Bald solltest du dich in einem Quartier ausruhen.';fatigueLvl=fl;}
+if(fl!==fatigueLvl){
+ if(fl>fatigueLvl)msg.textContent=fl===2?
+  'Jonas ist ersch\u00f6pft: Ausdauer erholt sich nur langsam. Zeit f\u00fcr ein Bett!':
+  'Jonas wird m\u00fcde. Bald solltest du dich in einem Quartier ausruhen.';
+ fatigueLvl=fl;
+}
 ensureCanteenRestock();
 
 const pDepth=getPoolDepthAt(player.x,player.y);
@@ -440,10 +560,12 @@ warnCooldown=Math.max(0,warnCooldown-sec);
 drinkCooldown=Math.max(0,drinkCooldown-sec);
 if(warnCooldown<=0){
 if(thirst<20){
-msg.textContent='WARNUNG: '+(thirst<10?'Kritischer':'Starker')+' Durst! Trink bald etwas: Wasserflasche (Inventar: I), Waschbecken oder Wasserspender.';
+msg.textContent='WARNUNG: '+(thirst<10?'Kritischer':'Starker')+
+ ' Durst! Trink bald etwas: Wasserflasche (Inventar: I), Waschbecken oder Wasserspender.';
 warnCooldown=20;
 }else if(hunger<20){
-msg.textContent='WARNUNG: '+(hunger<10?'Kritischer':'Starker')+' Hunger! Iss bald etwas: M\u00fcsliriegel (Inventar: I) oder warmes Essen in der Kantine.';
+msg.textContent='WARNUNG: '+(hunger<10?'Kritischer':'Starker')+
+ ' Hunger! Iss bald etwas: M\u00fcsliriegel (Inventar: I) oder warmes Essen in der Kantine.';
 warnCooldown=20;
 }
 }
@@ -456,7 +578,8 @@ if(saveTimer>=10){saveTimer=0;save();}
 
 function boatRadioReady(){return hotbar[hotbarSel]==='funkgeraet'&&hasItem('funkgeraet');}
 function boatHint(){
- return 'M.E.G.-Schlauchboot: WASD / Pfeiltasten steuern \u00b7 Shift: schneller \u00b7 E: '+(boatRadioReady()?'funken (anderer Slot: aussteigen).':'aussteigen.');
+ return 'M.E.G.-Schlauchboot: WASD / Pfeiltasten steuern \u00b7 Shift: schneller \u00b7 E: '+(boatRadioReady()?
+  'funken (anderer Slot: aussteigen).':'aussteigen.');
 }
 // Lenkwinkel der acht Eingaberichtungen als feste Werte (Math.atan2 ist nicht in jedem Browser gleich gerundet).
 function kartInputAngle(dx,dy){
@@ -482,9 +605,21 @@ function cornerNudge(px,py,ux,uy,st,blk){
 }
 function move(){
 if(!started||sleepAnim||medWakeT>0||garageReturnPending||uiOpen()){moving=false;walkT=0;return}
-if(playerHidden){moving=false;walkT=0;setObj('Du bist in der L\u00fcftungsklappe versteckt. Dr\u00fccke E zum Herauskommen.');return;}
-if(seat){if(keys.w||keys.ArrowUp||keys.s||keys.ArrowDown||keys.a||keys.ArrowLeft||keys.d||keys.ArrowRight)standUp();else{moving=false;walkT=0;return}}
-let dx=0,dy=0;if(keys.w||keys.ArrowUp)dy--;if(keys.s||keys.ArrowDown)dy++;if(keys.a||keys.ArrowLeft)dx--;if(keys.d||keys.ArrowRight)dx++;if(dx&&dy){dx*=.707;dy*=.707}
+if(playerHidden){
+ moving=false;walkT=0;
+ setObj('Du bist in der L\u00fcftungsklappe versteckt. Dr\u00fccke E zum Herauskommen.');
+ return;
+}
+if(seat){
+ if(keys.w||keys.ArrowUp||keys.s||keys.ArrowDown||keys.a||keys.ArrowLeft||keys.d||keys.ArrowRight)standUp();
+ else{moving=false;walkT=0;return}
+}
+let dx=0,dy=0;
+if(keys.w||keys.ArrowUp)dy--;
+if(keys.s||keys.ArrowDown)dy++;
+if(keys.a||keys.ArrowLeft)dx--;
+if(keys.d||keys.ArrowRight)dx++;
+if(dx&&dy){dx*=.707;dy*=.707}
 if(dx||dy){fovDirX=dx;fovDirY=dy;}
 if(poolBoatMode&&worldZone==='poolrooms'){
  const dt=dtNow/1000,ox=player.x,oy=player.y;
@@ -505,7 +640,10 @@ if(poolBoatMode&&worldZone==='poolrooms'){
  }
  if(boatV>0&&dt>0)boatV=Math.min(boatV,hyp(player.x-ox,player.y-oy)*M_PER_TILE/dt);
  const moved=hyp(player.x-ox,player.y-oy);poolBoat.x=player.x;poolBoat.y=player.y;moving=moved>0.0001;
- if(dx||dy){const a=((poolBoat.heading%(Math.PI*2))+Math.PI*2)%(Math.PI*2),card=Math.round(a/(Math.PI/2))%4;face=['right','down','left','up'][card];}
+ if(dx||dy){
+  const a=((poolBoat.heading%(Math.PI*2))+Math.PI*2)%(Math.PI*2),card=Math.round(a/(Math.PI/2))%4;
+  face=['right','down','left','up'][card];
+ }
  if(moving){stats.distance+=moved;ensurePoolroomsExpansion();revealFogAroundPlayer();checkMissionProgress();}
  walkT+=moving?dtNow:0;if(!moving)walkT=0;
  setObj(boatHint());
@@ -520,7 +658,8 @@ const sprinting=!kartMode&&Boolean(keys.Shift)&&(dx||dy)&&stamina>1;
 // Tempo in m/s (Shift: rennen bzw. Vollgas), umgerechnet in Felder pro Schritt
 const mps=kartMode?(keys.Shift?KART_FAST_MPS:KART_MPS):(sprinting?RUN_MPS:WALK_MPS);
 const dt=dtNow/1000,step=mps/M_PER_TILE*dt*depthFactor*injurySpeed();
-// Golfkart: Tempo kartV (m/s) steigt und faellt allmaehlich; ohne Taste rollt es in der letzten Richtung (kartMX/kartMY) aus.
+// Golfkart: Tempo kartV (m/s) steigt und faellt allmaehlich;
+// ohne Taste rollt es in der letzten Richtung (kartMX/kartMY) aus.
 // Gegen die Fahrtrichtung wird erst gebremst. Rueckwaerts (Taste gegen die Kartnase) faehrt es langsam.
 let mx=dx,my=dy,kDelta=0;
 if(!kartMode)kartV=0;
@@ -534,21 +673,62 @@ else{
  mx=kartMX;my=kartMY;
 }
 const speed=kartMode?kartV/M_PER_TILE*dt:step;
-// Steht Jonas oder das Kart nach Laden, Teleport oder Ein- und Aussteigen in einem Hindernis, wird er zuerst herausgeschoben.
-if(bodyBlocked(player.x,player.y)){const q=freeSpotFor(player.x,player.y,bodyBlocked);if(q){player.x=q[0];player.y=q[1];}}
+// Steht Jonas oder das Kart nach Laden, Teleport oder Ein- und Aussteigen in einem Hindernis,
+// wird er zuerst herausgeschoben.
+if(bodyBlocked(player.x,player.y)){
+ const q=freeSpotFor(player.x,player.y,bodyBlocked);
+ if(q){player.x=q[0];player.y=q[1];}
+}
 const ox=player.x,oy=player.y,steps=Math.max(1,Math.ceil(dtNow/17)),st=speed/steps;
 if(kartMode&&(dx||dy)){const nh=wrapAngle(kartHeading+kDelta*Math.min(1,dtNow/KART_TURN_MS));
  // Das Kart dreht nur, wo seine gedrehte Box frei ist; dafuer darf es um bis zu einen Schritt weiterrutschen.
- if(Math.abs(kDelta)<2.7){const q=kartTurnSpot(player.x,player.y,nh,dx,dy,step);if(q){player.x=q[0];player.y=q[1];kartHeading=nh;const card=Math.round((((kartHeading%(Math.PI*2))+Math.PI*2)%(Math.PI*2))/(Math.PI/2))%4;face=['up','right','down','left'][card];}}}
+ if(Math.abs(kDelta)<2.7){
+  const q=kartTurnSpot(player.x,player.y,nh,dx,dy,step);
+  if(q){
+   player.x=q[0];player.y=q[1];kartHeading=nh;
+   const card=Math.round((((kartHeading%(Math.PI*2))+Math.PI*2)%(Math.PI*2))/(Math.PI/2))%4;
+   face=['up','right','down','left'][card];
+  }
+ }
+}
 const tx=player.x,ty=player.y;
 for(let i=0;i<steps;i++){const nx=player.x+mx*st;
- if(!bodyBlocked(nx,player.y))player.x=nx;else if(!my){const q=cornerNudge(player.x,player.y,Math.sign(mx),0,st,bodyBlocked);if(q){player.x=q[0];player.y=q[1];}}
+ if(!bodyBlocked(nx,player.y))player.x=nx;
+ else if(!my){
+  const q=cornerNudge(player.x,player.y,Math.sign(mx),0,st,bodyBlocked);
+  if(q){player.x=q[0];player.y=q[1];}
+ }
  const ny=player.y+my*st;
- if(!bodyBlocked(player.x,ny))player.y=ny;else if(!mx){const q=cornerNudge(player.x,player.y,0,Math.sign(my),st,bodyBlocked);if(q){player.x=q[0];player.y=q[1];}}}
+ if(!bodyBlocked(player.x,ny))player.y=ny;
+ else if(!mx){
+  const q=cornerNudge(player.x,player.y,0,Math.sign(my),st,bodyBlocked);
+  if(q){player.x=q[0];player.y=q[1];}
+ }
+}
 // An der Wand verliert das Kart das Tempo, das es nicht fahren konnte.
 if(kartMode&&kartV>0&&dt>0)kartV=Math.min(kartV,hyp(player.x-tx,player.y-ty)*M_PER_TILE/dt);
-moving=player.x!==ox||player.y!==oy;if(moving){walkT+=dtNow*(sprinting?1.45:1);const travelled=hyp(player.x-ox,player.y-oy);stats.distance+=travelled;if(kartMode&&worldZone==='level0')kartDistance+=travelled;}else walkT=0;
-if(dx||dy){if(kartMode){const reversing=(face==='up'&&dy>0&&!dx)||(face==='down'&&dy<0&&!dx)||(face==='left'&&dx>0&&!dy)||(face==='right'&&dx<0&&!dy);if(!reversing){if(dx&&!dy)face=dx>0?'right':'left';else if(dy&&!dx)face=dy>0?'down':'up';else if(face==='up'||face==='down')face=dx>0?'right':'left'}}else{if(dx&&!dy)face=dx>0?'right':'left';else if(dy&&!dx)face=dy>0?'down':'up';else if(face==='up'||face==='down')face=dx>0?'right':'left'}}
+moving=player.x!==ox||player.y!==oy;
+if(moving){
+ walkT+=dtNow*(sprinting?1.45:1);
+ const travelled=hyp(player.x-ox,player.y-oy);
+ stats.distance+=travelled;
+ if(kartMode&&worldZone==='level0')kartDistance+=travelled;
+}else walkT=0;
+if(dx||dy){
+ if(kartMode){
+  const reversing=(face==='up'&&dy>0&&!dx)||(face==='down'&&dy<0&&!dx)||
+   (face==='left'&&dx>0&&!dy)||(face==='right'&&dx<0&&!dy);
+  if(!reversing){
+   if(dx&&!dy)face=dx>0?'right':'left';
+   else if(dy&&!dx)face=dy>0?'down':'up';
+   else if(face==='up'||face==='down')face=dx>0?'right':'left'
+  }
+ }else{
+  if(dx&&!dy)face=dx>0?'right':'left';
+  else if(dy&&!dx)face=dy>0?'down':'up';
+  else if(face==='up'||face==='down')face=dx>0?'right':'left'
+ }
+}
 
 if(worldZone==='level0'&&moving){
 ensureLevel0Expansion();
@@ -565,12 +745,22 @@ else if(worldZone==='fun'&&moving){ensureFunExpansion();revealFogAroundPlayer();
 if(playerHidden){setObj('Du bist in der L\u00fcftungsklappe versteckt. Dr\u00fccke E zum Herauskommen.');}
 else if(worldZone==='poolrooms'&&poolBoatMode){setObj(boatHint());}
 else if(nearPoolBoat()&&!target()){setObj('M.E.G.-Schlauchboot: Dr\u00fccke E zum Einsteigen.');}
-else if(worldZone==='poolrooms'&&nearPoolExit()){setObj('\u00dcbergang nach Level 0: Dr\u00fccke E, um zur\u00fcckzukehren.');}
-else if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65){setObj('Geparktes Golfkart: Dr\u00fccke E zum Einsteigen.');}
-else if(worldZone==='level0'&&nearPoolPortal()){setObj('\u00dcbergang zu Level 37 (Poolrooms): Dr\u00fccke E zum Betreten.');}
-else if(worldZone==='level0'&&nearLevel0Return()){setObj('R\u00fcckweg zur M.E.G.-Basis: Dr\u00fccke E, um die Schleuse zu nutzen.');}
+else if(worldZone==='poolrooms'&&nearPoolExit()){
+ setObj('\u00dcbergang nach Level 0: Dr\u00fccke E, um zur\u00fcckzukehren.');
+}
+else if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65){
+ setObj('Geparktes Golfkart: Dr\u00fccke E zum Einsteigen.');
+}
+else if(worldZone==='level0'&&nearPoolPortal()){
+ setObj('\u00dcbergang zu Level 37 (Poolrooms): Dr\u00fccke E zum Betreten.');
+}
+else if(worldZone==='level0'&&nearLevel0Return()){
+ setObj('R\u00fcckweg zur M.E.G.-Basis: Dr\u00fccke E, um die Schleuse zu nutzen.');
+}
 else if(ventToHide(target())){setObj('L\u00fcftungsklappe: Dr\u00fccke E, um dich vor den Entities zu verstecken.');}
-else if(worldZone==='base'&&player.y<.8&&player.x>9&&player.x<11){setObj('Nordtor nach Level 0: Dr\u00fccke E, um die Expedition zu starten.');}
+else if(worldZone==='base'&&player.y<.8&&player.x>9&&player.x<11){
+ setObj('Nordtor nach Level 0: Dr\u00fccke E, um die Expedition zu starten.');
+}
 else updateObjectivePanel();
 updateArea();
 const sector='SEKTOR '+String.fromCharCode(65+Math.min(17,Math.floor(player.x/4)))+'-'+(Math.floor(player.y/4)+1);
@@ -590,24 +780,81 @@ function usePropAction(p){
  const a=p.act;
  if(a==='seat'){sitDown(p);return;}
  if(a==='terminal'){openTerminal(p);return;}
-if(a==='library_desk'){const text=cmdText;if(text!==null&&text.trim()){libraryBookEntries.push({day:dayNumber(),text:text.trim().slice(0,400)});libraryBookEntries=libraryBookEntries.slice(-40);save();msg.textContent='Dein Eintrag wurde im Bibliotheksbuch gespeichert.';playSfx('pickup');}else if(text!==null){msg.textContent='Leere Eintr\u00e4ge werden nicht gespeichert.';}const lines=['Dieses Buch liegt am Empfangspult. Hier k\u00f6nnen Besucher Hinweise, Gedanken und Entdeckungen f\u00fcr andere M.E.G.-Mitglieder hinterlassen.',''];if(!libraryBookEntries.length)lines.push('Noch keine Eintr\u00e4ge. Schreibe den ersten Eintrag am Pult!');else libraryBookEntries.slice(-12).forEach((e,i)=>lines.push('TAG '+e.day+' \u00b7 EINTRAG '+(libraryBookEntries.length-Math.min(12,libraryBookEntries.length)+i+1)+': '+e.text));openReader('M.E.G. \u00b7 DAS GROSSE BIBLIOTHEKSBUCH',lines);return;}
- if(a==='radio'){radioPlaying=!radioPlaying;radioNoteIndex=0;radioTimer=0;msg.textContent=radioPlaying?'Das Quartier-Radio spielt jetzt fr\u00f6hliche Country-Musik.':'Das Quartier-Radio ist ausgeschaltet.';playSfx('interact');save();return;}
-if(a==='inspect_golfcart'){kartMode=!kartMode;if(kartMode)kartHeading=({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[face]||0;const recovered=kartMode&&!!parkedGolfKart;if(recovered)parkedGolfKart=null;msg.textContent=kartMode?p.name+': Du nimmst am Steuer Platz. '+(leonFollowing?'Leon steigt auf den Beifahrersitz.':'Der Beifahrersitz bleibt frei.')+(recovered?' Robert holt das in Level 0 geparkte Kart zur\u00fcck.':'')+' Am Level-0-Rolltor kannst du jederzeit hinausfahren.':'Du steigst aus dem Golfkart aus.';if(!mState.garageKartInspected){mState.garageKartInspected=true;checkMissionProgress();}playSfx('interact');save();return;}
+if(a==='library_desk'){
+ const text=cmdText;
+ if(text!==null&&text.trim()){
+  libraryBookEntries.push({day:dayNumber(),text:text.trim().slice(0,400)});
+  libraryBookEntries=libraryBookEntries.slice(-40);
+  save();
+  msg.textContent='Dein Eintrag wurde im Bibliotheksbuch gespeichert.';
+  playSfx('pickup');
+ }else if(text!==null){
+  msg.textContent='Leere Eintr\u00e4ge werden nicht gespeichert.';
+ }
+ const lines=[
+  'Dieses Buch liegt am Empfangspult. Hier k\u00f6nnen Besucher Hinweise, Gedanken und Entdeckungen f\u00fcr andere M.E.G.-Mitglieder hinterlassen.',
+  ''
+ ];
+ if(!libraryBookEntries.length)lines.push('Noch keine Eintr\u00e4ge. Schreibe den ersten Eintrag am Pult!');
+ else libraryBookEntries.slice(-12).forEach((e,i)=>
+  lines.push('TAG '+e.day+' \u00b7 EINTRAG '+(libraryBookEntries.length-Math.min(12,libraryBookEntries.length)+i+1)+
+   ': '+e.text));
+ openReader('M.E.G. \u00b7 DAS GROSSE BIBLIOTHEKSBUCH',lines);return;
+}
+ if(a==='radio'){
+  radioPlaying=!radioPlaying;radioNoteIndex=0;radioTimer=0;
+  msg.textContent=radioPlaying?
+   'Das Quartier-Radio spielt jetzt fr\u00f6hliche Country-Musik.':
+   'Das Quartier-Radio ist ausgeschaltet.';
+  playSfx('interact');save();return;
+ }
+if(a==='inspect_golfcart'){
+ kartMode=!kartMode;
+ if(kartMode)kartHeading=({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[face]||0;
+ const recovered=kartMode&&!!parkedGolfKart;
+ if(recovered)parkedGolfKart=null;
+ msg.textContent=kartMode?
+  p.name+': Du nimmst am Steuer Platz. '+(leonFollowing?'Leon steigt auf den Beifahrersitz.':
+   'Der Beifahrersitz bleibt frei.')+(recovered?' Robert holt das in Level 0 geparkte Kart zur\u00fcck.':'')+
+   ' Am Level-0-Rolltor kannst du jederzeit hinausfahren.':
+  'Du steigst aus dem Golfkart aus.';
+ if(!mState.garageKartInspected){mState.garageKartInspected=true;checkMissionProgress();}
+ playSfx('interact');save();return;
+}
  if(a==='nap'){startNap(p,60);return;}
  if(a==='nightstand'){
-  openReader('NACHTTISCH \u00b7 ERINNERUNGSST\u00dcCKE',['Ein gerahmtes Foto: Jonas und Leon vor dem Tor von Outpost Alpha. Leon sieht darauf j\u00fcnger aus \u2013 und erschrocken.','Daneben eine zerknitterte Karte, auf der Leon in Jonas\u2019 Handschrift \u201eBasis \u2192 Leitstelle \u2192 Quartier\u201c nachgezeichnet hat. Seine erste Karte.','Ein abgegriffenes Kartenspiel. Wer verliert, macht Fr\u00fchst\u00fcck.']);
+  openReader('NACHTTISCH \u00b7 ERINNERUNGSST\u00dcCKE',[
+   'Ein gerahmtes Foto: Jonas und Leon vor dem Tor von Outpost Alpha. Leon sieht darauf j\u00fcnger aus \u2013 und erschrocken.',
+   'Daneben eine zerknitterte Karte, auf der Leon in Jonas\u2019 Handschrift \u201eBasis \u2192 Leitstelle \u2192 Quartier\u201c nachgezeichnet hat. Seine erste Karte.',
+   'Ein abgegriffenes Kartenspiel. Wer verliert, macht Fr\u00fchst\u00fcck.'
+  ]);
   leonMemoryFlags.photoSeen=true;
   return;
  }
- if(a==='desk_jonas'){statsOpen=true;keys={};moving=false;msg.textContent='Auf deinem Schreibtisch liegt dein Einsatzprotokoll.';playSfx('menu');return;}
+ if(a==='desk_jonas'){
+  statsOpen=true;keys={};moving=false;
+  msg.textContent='Auf deinem Schreibtisch liegt dein Einsatzprotokoll.';
+  playSfx('menu');return;
+ }
  if(a==='desk_leon'){
-  const lines=['Leons Schreibtisch: Kartenskizzen von Level 0, sauber beschriftet. In der Ecke steht klein: \u201eDanke, J.\u201c'];
-  if(leonMemoryFlags.mapTraining)lines.push('Eine neue Skizze: die Route, die ihr beim gemeinsamen Kartenlesen besprochen habt.');
-  if(mState.visitedPoolrooms)lines.push('Ein Zettel mit t\u00fcrkisen Fliesen-Zeichnungen: \u201eLevel 37 \u2013 nicht allein hin!\u201c');
+  const lines=[
+   'Leons Schreibtisch: Kartenskizzen von Level 0, sauber beschriftet. In der Ecke steht klein: \u201eDanke, J.\u201c'
+  ];
+  if(leonMemoryFlags.mapTraining)
+   lines.push('Eine neue Skizze: die Route, die ihr beim gemeinsamen Kartenlesen besprochen habt.');
+  if(mState.visitedPoolrooms)
+   lines.push('Ein Zettel mit t\u00fcrkisen Fliesen-Zeichnungen: \u201eLevel 37 \u2013 nicht allein hin!\u201c');
   lines.push('Auf dem Monitor l\u00e4uft ein Rennspiel im Pausenmen\u00fc. Bestzeit: L. vor J.');
   openReader('LEONS SCHREIBTISCH',lines);return;
  }
- if(a==='shelf_quarters'){openReader('B\u00dcCHERREGAL',['\u201eHandbuch f\u00fcr Feldbeobachter, 3. Auflage\u201c \u2013 mit Markus\u2019 Randnotizen.','\u201eKartografie f\u00fcr Einsteiger\u201c \u2013 Leons Exemplar, voller Lesezeichen.','Ein Comic-Stapel. Die Ecken sind abgegriffen.']);return;}
+ if(a==='shelf_quarters'){
+  openReader('B\u00dcCHERREGAL',[
+   '\u201eHandbuch f\u00fcr Feldbeobachter, 3. Auflage\u201c \u2013 mit Markus\u2019 Randnotizen.',
+   '\u201eKartografie f\u00fcr Einsteiger\u201c \u2013 Leons Exemplar, voller Lesezeichen.',
+   'Ein Comic-Stapel. Die Ecken sind abgegriffen.'
+  ]);
+  return;
+ }
  if(a==='tv_quarters'||a==='tv_common'){watchTv(p);return;}
  if(a==='xbox'){playConsole();return;}
  if(a==='workbench'){useWorkbench();return;}
@@ -615,22 +862,38 @@ if(a==='inspect_golfcart'){kartMode=!kartMode;if(kartMode)kartHeading=({up:0,rig
  if(a==='meal'){serveMeal();return;}
  if(a==='bottle_machine'){pullDailyBottle();return;}
  if(a==='kitchen'){
-  if(!takeDaily('tea',2)){msg.textContent='Der Wasserkocher ist noch hei\u00df. Sp\u00e4ter wieder.';playSfx('menu');return;}
+  if(!takeDaily('tea',2)){
+   msg.textContent='Der Wasserkocher ist noch hei\u00df. Sp\u00e4ter wieder.';
+   playSfx('menu');return;
+  }
   thirst=Math.min(100,thirst+15);fatigue=Math.max(0,fatigue-5);worldMinutes+=10;
-  syncProfileUI();msg.textContent='Du kochst dir einen Tee an der K\u00fcchenzeile. Durst +15, M\u00fcdigkeit -5.';playSfx('interact');save();return;
+  syncProfileUI();
+  msg.textContent='Du kochst dir einen Tee an der K\u00fcchenzeile. Durst +15, M\u00fcdigkeit -5.';
+  playSfx('interact');save();return;
  }
  if(a==='training'){
-  if(dailyCount('training')){msg.textContent='F\u00fcr heute hast du genug trainiert. Morgen wieder.';playSfx('menu');return;}
+  if(dailyCount('training')){
+   msg.textContent='F\u00fcr heute hast du genug trainiert. Morgen wieder.';
+   playSfx('menu');return;
+  }
   if(stamina<30){msg.textContent='Zu ersch\u00f6pft zum Trainieren. Ruh dich erst aus.';playSfx('menu');return;}
-  takeDaily('training');stamina=Math.max(0,stamina-25);fatigue=Math.min(100,fatigue+6);hunger=Math.max(0,hunger-4);thirst=Math.max(0,thirst-5);worldMinutes+=30;
+  takeDaily('training');stamina=Math.max(0,stamina-25);fatigue=Math.min(100,fatigue+6);
+  hunger=Math.max(0,hunger-4);thirst=Math.max(0,thirst-5);worldMinutes+=30;
   fitness=Math.min(15,fitness+3);syncProfileUI();
-  msg.textContent='Training an der Hantelbank (+30 Min.). Kondition '+fitness+'/15: Sprinten kostet dauerhaft weniger Ausdauer.';
+  msg.textContent='Training an der Hantelbank (+30 Min.). Kondition '+fitness+
+   '/15: Sprinten kostet dauerhaft weniger Ausdauer.';
   playSfx('interact');save();return;
  }
  msg.textContent=(p.name||'M\u00f6bel')+'.';
 }
 function watchTv(p){
- const news=['M.E.G.-Nachrichten: Die Kantine meldet eine p\u00fcnktliche Tageslieferung.','Wiederholung: \u201eKartografie im Labyrinth\u201c, eine Lehrsendung von Elena.','M.E.G.-Nachrichten: Darwin bittet, defekte Terminals sofort zu melden.','Ein alter Spielfilm. Niemand wei\u00df mehr, wer ihn ins Archiv gelegt hat.','M.E.G.-Nachrichten: Trupp 37 meldet erneut verschobene Becken in Level 37.'];
+ const news=[
+  'M.E.G.-Nachrichten: Die Kantine meldet eine p\u00fcnktliche Tageslieferung.',
+  'Wiederholung: \u201eKartografie im Labyrinth\u201c, eine Lehrsendung von Elena.',
+  'M.E.G.-Nachrichten: Darwin bittet, defekte Terminals sofort zu melden.',
+  'Ein alter Spielfilm. Niemand wei\u00df mehr, wer ihn ins Archiv gelegt hat.',
+  'M.E.G.-Nachrichten: Trupp 37 meldet erneut verschobene Becken in Level 37.'
+ ];
  const pick=news[(dayNumber()+Math.floor(worldMinutes/60))%news.length];
  worldMinutes+=20;
  const rested=takeDaily('tv');
@@ -645,7 +908,10 @@ function playConsole(){
  worldMinutes+=30;stats.gamesPlayed++;fatigue=Math.min(100,fatigue+2);
  let txt='Du spielst eine Runde auf der Xbox (+30 Min.).';
  if(leonHere){
-  if(takeDaily('leonGame')){leonBond=Math.min(100,leonBond+3);txt+=' Leon greift zum zweiten Controller: \u201eRevanche!\u201c (Vertrauen +3)';}
+  if(takeDaily('leonGame')){
+   leonBond=Math.min(100,leonBond+3);
+   txt+=' Leon greift zum zweiten Controller: \u201eRevanche!\u201c (Vertrauen +3)';
+  }
   else txt+=' Leon: \u201eNoch eine? Okay, aber dann wirklich Schluss.\u201c';
   leonMemoryFlags.playedTogether=true;
   setBubble('Leon','Revanche!',4);
@@ -654,9 +920,18 @@ function playConsole(){
  return txt;
 }
 function useWorkbench(){
- if(!hasItem('werkzeugset')){msg.textContent='Werkbank: Ohne Werkzeugset kannst du hier nichts bauen. Darwin lagert eins im Materiallager.';playSfx('menu');return;}
- if(countItem('ersatzteile')<2){msg.textContent='Werkbank: F\u00fcr eine Batterie brauchst du 2 Ersatzteile (du hast '+countItem('ersatzteile')+').';playSfx('menu');return;}
- if(!canAddItem('ersatzbatterien')){msg.textContent='Werkbank: Kein Platz im Inventar f\u00fcr die neue Batterie.';playSfx('menu');return;}
+ if(!hasItem('werkzeugset')){
+  msg.textContent='Werkbank: Ohne Werkzeugset kannst du hier nichts bauen. Darwin lagert eins im Materiallager.';
+  playSfx('menu');return;
+ }
+ if(countItem('ersatzteile')<2){
+  msg.textContent='Werkbank: F\u00fcr eine Batterie brauchst du 2 Ersatzteile (du hast '+countItem('ersatzteile')+').';
+  playSfx('menu');return;
+ }
+ if(!canAddItem('ersatzbatterien')){
+  msg.textContent='Werkbank: Kein Platz im Inventar f\u00fcr die neue Batterie.';
+  playSfx('menu');return;
+ }
  removeItem('ersatzteile',2);addItem('ersatzbatterien',1);worldMinutes+=15;stats.repairs++;
  msg.textContent='Werkbank (+15 Min.): Aus 2 Ersatzteilen hast du eine funktionierende Batterie gebaut.';
  playSfx('pickup');save();
@@ -666,26 +941,36 @@ function radioCall(){
   markusPing=20;
   const dx=markus.x-player.x,dy=markus.y-player.y,dist=Math.round(hyp(dx,dy));
   const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'Osten':'Westen'):(dy>0?'S\u00fcden':'Norden');
-  const b=bacteria.active&&bacteria.state!=='defeated'?' Achtung: Ich h\u00f6re die Bacteria irgendwo in der N\u00e4he.':'';
-  return 'Funk an Markus: \u201eIch bin etwa '+dist+' Felder Richtung '+dir+' von dir. Ich markiere mich auf deiner Karte.\u201c'+b;
+  const b=bacteria.active&&bacteria.state!=='defeated'?
+   ' Achtung: Ich h\u00f6re die Bacteria irgendwo in der N\u00e4he.':'';
+  return 'Funk an Markus: \u201eIch bin etwa '+dist+' Felder Richtung '+dir+
+   ' von dir. Ich markiere mich auf deiner Karte.\u201c'+b;
  }
  if(worldZone==='poolrooms'){
   if(MISSIONS[activeMissionIdx]?.id==='m27_ch5_pool_signal'&&poolBoatMode)mState.chapter5BoatRadio=true;
   checkMissionProgress();
-  return 'Funk an die Leitstelle: \u201eSignal schwach \u2026 Becken haben sich bisher '+poolShiftCount+'\u00d7 verschoben. Bleib in flachem Wasser, wenn deine Ausdauer sinkt.\u201c';
+  return 'Funk an die Leitstelle: \u201eSignal schwach \u2026 Becken haben sich bisher '+poolShiftCount+
+   '\u00d7 verschoben. Bleib in flachem Wasser, wenn deine Ausdauer sinkt.\u201c';
  }
  const unread=megMessages.filter(m=>!m.read).length;
  termOpen={name:'Funkger\u00e4t \u00b7 Nachrichten',tab:0,sel:0,detail:false};keys={};moving=false;
  return 'Du rufst die Nachrichten \u00fcber das Funkger\u00e4t ab ('+unread+' ungelesen).';
 }
 function waterMeasurement(){
- if(worldZone!=='poolrooms')return 'Wasser-Messger\u00e4t: Kein Wasser in der N\u00e4he. Die Messung funktioniert nur in den Poolrooms.';
+ if(worldZone!=='poolrooms')
+  return 'Wasser-Messger\u00e4t: Kein Wasser in der N\u00e4he. Die Messung funktioniert nur in den Poolrooms.';
  let deep=0,shallow=0;
- for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=getPoolDepthAt(player.x+dx,player.y+dy);if(d===2)deep++;else if(d===1)shallow++;}
+ for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+  const d=getPoolDepthAt(player.x+dx,player.y+dy);
+  if(d===2)deep++;else if(d===1)shallow++;
+ }
  const here=getPoolDepthAt(player.x,player.y);
  const ent=poolEntity.active?Math.round(hyp(poolEntity.x-player.x,poolEntity.y-player.y)):null;
  const chlor=(0.4+((Math.floor(player.x)*7+Math.floor(player.y)*13)%9)/10).toFixed(1);
- return 'Messung: Hier '+(here===2?'tiefes':(here===1?'flaches':'kein'))+' Wasser \u00b7 Umgebung '+deep+' tiefe / '+shallow+' flache Felder \u00b7 Chlor '+chlor+' mg/l \u00b7 '+(ent!==null?'Str\u00f6mung! Etwas bewegt sich '+ent+' Felder entfernt.':'keine ungew\u00f6hnliche Str\u00f6mung.');
+ return 'Messung: Hier '+(here===2?'tiefes':(here===1?'flaches':'kein'))+' Wasser \u00b7 Umgebung '+deep+
+  ' tiefe / '+shallow+' flache Felder \u00b7 Chlor '+chlor+' mg/l \u00b7 '+(ent!==null?
+  'Str\u00f6mung! Etwas bewegt sich '+ent+' Felder entfernt.':
+  'keine ungew\u00f6hnliche Str\u00f6mung.');
 }
 let markusPing=0;
 function updateMarkusPing(dt){markusPing=Math.max(0,markusPing-dt/1000);}
@@ -707,58 +992,214 @@ function readerPagesFor(lines){
  const pages=[];for(let i=0;i<all.length;i+=READER_LINES)pages.push(all.slice(i,i+READER_LINES));
  return pages.length?pages:[['']];
 }
-function openReader(title,lines){readerOpen={title,lines,page:0,pages:readerPagesFor(lines)};keys={};moving=false;walkT=0;playSfx('menu');}
+function openReader(title,lines){
+ readerOpen={title,lines,page:0,pages:readerPagesFor(lines)};
+ keys={};moving=false;walkT=0;playSfx('menu');
+}
 function journalLines(){
  const L=['Tag '+dayNumber()+' \u00b7 Rang '+rank+' \u00b7 Vertrauen Leon '+Math.round(leonBond)+'/100.'];
  L.push('Leon: Kennengelernt nach den Sch\u00fcssen vor Outpost Alpha. Ich habe ihm die Basis gezeigt und mit ihm Karten gelesen. Seitdem teilen wir das Quartier.');
  if(leonMemoryFlags.mapTraining)L.push('Kartenlesen mit Leon wiederholt. Er ist inzwischen schneller als ich.');
- if(leonMemoryFlags.playedTogether)L.push('Abends mit Leon auf der Xbox gezockt. Er gewinnt \u00f6fter, als ich zugebe.');
+ if(leonMemoryFlags.playedTogether)
+  L.push('Abends mit Leon auf der Xbox gezockt. Er gewinnt \u00f6fter, als ich zugebe.');
  if(mState.expStarted)L.push('Level 0 betreten: gelbe Tapeten, summendes Licht, Markus als Feldbeobachter.');
  if(mState.expReturned)L.push('Von der ersten Expedition zur\u00fcck. Leon hat am Nordtor gewartet.');
- if(mState.visitedPoolrooms)L.push('Level 37 \u2013 die Poolrooms. Die Becken verschieben sich, wenn man nicht hinsieht.');
- if(stats.enemiesDefeated>0)L.push('Markus hat die Bacteria '+stats.enemiesDefeated+'\u00d7 zur\u00fcckgeschlagen. Sie kommt trotzdem immer wieder.');
+ if(mState.visitedPoolrooms)
+  L.push('Level 37 \u2013 die Poolrooms. Die Becken verschieben sich, wenn man nicht hinsieht.');
+ if(stats.enemiesDefeated>0)L.push('Markus hat die Bacteria '+stats.enemiesDefeated+
+  '\u00d7 zur\u00fcckgeschlagen. Sie kommt trotzdem immer wieder.');
  if(hasItem('meg_dokument')||mState.foundMegDoc)L.push('M.E.G.-Dokument gesichert: Sektorenbericht 0-B von Trupp 4.');
- if(hasItem('alte_notiz')||collected.has('l0_note_1'))L.push('Alte Notiz gefunden: Gegen den Smiler hilft nur lautes Schreien.');
+ if(hasItem('alte_notiz')||collected.has('l0_note_1'))
+  L.push('Alte Notiz gefunden: Gegen den Smiler hilft nur lautes Schreien.');
  if(collected.has('l0_relic_1'))L.push('Ein summender W\u00fcrfel aus Level 0. Dr. Weber will ihn untersuchen.');
  SIDE_QUESTS.forEach(q=>{const s=sideQuests[q.id];if(s&&s.done)L.push('Erledigt: '+q.title+'.');});
- if(injuries.length)L.push('Verletzungen: '+injuries.map(j=>INJURY_TYPES[j.type].label).join(', ')+'. Dr. Weber sollte sich das ansehen.');
+ if(injuries.length)L.push('Verletzungen: '+injuries.map(j=>INJURY_TYPES[j.type].label).join(', ')+
+  '. Dr. Weber sollte sich das ansehen.');
  return L;
 }
 
 /* ITEM-DEFINITIONEN */
 const ITEM_DEFS={
-wasserflasche:{id:'wasserflasche',name:'Wasserflasche',desc:'Klare Feldflasche mit Trinkwasser. Stellt +35 Durst und +10 Ausdauer wieder her.',icon:'water',usable:true,cat:'drink',stack:5,info:'Standard-Feldflasche der M.E.G. F\u00fcllstand: voll. Wer genug trinkt, erm\u00fcdet langsamer.'},
-muesliriegel:{id:'muesliriegel',name:'M\u00fcsliriegel',desc:'Verpackter Energieriegel mit Hafer und N\u00fcssen. Stellt +35 Hunger und +10 Ausdauer wieder her.',icon:'bar',usable:true,cat:'food',stack:5,info:'Haltbar, leicht und nahrhaft. Leon mag die mit Schokolade am liebsten.'},
-konservenmahlzeit:{id:'konservenmahlzeit',name:'Konservenmahlzeit',desc:'Eine vollst\u00e4ndige M.E.G.-Feldration. Stellt +48 Hunger und +6 Ausdauer wieder her.',icon:'bar',usable:true,cat:'food',stack:4,info:'Eintopf aus der Feldk\u00fcche, in der Dose haltbar gemacht.'},
-apfel:{id:'apfel',name:'Apfel',desc:'Frisches Obst aus der heutigen Lieferung. Stellt +22 Hunger und +4 Durst wieder her.',icon:'bar',usable:true,cat:'food',stack:5,info:'Frisch aus der Tageslieferung der Kantine.'},
-isotonisches_getraenk:{id:'isotonisches_getraenk',name:'Isotonisches Getr\u00e4nk',desc:'Eine Flasche Elektrolytgetr\u00e4nk. Stellt +38 Durst und +14 Ausdauer wieder her und senkt die M\u00fcdigkeit leicht.',icon:'water',usable:true,cat:'drink',stack:5,info:'Elektrolyte f\u00fcr lange M\u00e4rsche. Vertreibt leichte M\u00fcdigkeit (-8).'},
-verbandspaeckchen:{id:'verbandspaeckchen',name:'Verbandrolle',desc:'Aufgerolltes Verbandsmaterial der Sanit\u00e4t. Stellt +35 Gesundheit wieder her und versorgt eine leichte Verletzung.',icon:'medkit',usable:true,cat:'med',stack:5,info:'Steril verpackt. Versorgt Prellungen und Kratzwunden.'},
-taschenlampe:{id:'taschenlampe',name:'Taschenlampe',desc:'Dunkle Einsatzlampe mit hellem Lichtkegel. Erweitert Fog-of-War und Sicht in Level 0. Verbraucht in Level 0 und den Poolrooms langsam Batterie.',icon:'torch',usable:true,cat:'gear',slot:'accessory',info:'Benutzen zeigt den Ladestand. Am Gurt (Zubeh\u00f6r) befestigt leuchtet sie weiter (+2 Sicht).'},
-ersatzbatterien:{id:'ersatzbatterien',name:'Batterien',desc:'Zwei einzelne Rundzellen-Batterien f\u00fcr Funk- und Lampenger\u00e4te. Benutzen l\u00e4dt die Taschenlampe voll auf.',icon:'battery',usable:true,cat:'material',stack:6,info:'Rundzellen f\u00fcr Lampe und Funk. Werden nur verbraucht, wenn die Lampe Strom braucht.'},
-schluesselkarte:{id:'schluesselkarte',name:'Schl\u00fcsselkarte',desc:'Blau-goldene Zutrittskarte f\u00fcr gesicherte M.E.G.-Bereiche. \u00d6ffnet den gesicherten Ausr\u00fcstungsspind.',icon:'keycard',usable:false,cat:'tool',info:'Freigabe Stufe 2. Gilt f\u00fcr den gesicherten Spind in der Ausr\u00fcstungskammer.'},
-notizbuch:{id:'notizbuch',name:'Notizbuch',desc:'Gebundenes Feldnotizbuch f\u00fcr Protokolle, Karten und Skizzen. Benutzen \u00f6ffnet deine Feldnotizen.',icon:'notebook',usable:true,cat:'doc',info:'Hier h\u00e4lt Jonas Entdeckungen, Erinnerungen und Funde fest.'},
-funkgeraet:{id:'funkgeraet',name:'Funkger\u00e4t',desc:'Tragbares M.E.G.-Handfunkger\u00e4t mit Antenne f\u00fcr Kurzstreckenkan\u00e4le. Benutzen sendet einen Funkspruch an die Leitstelle.',icon:'radio',usable:true,cat:'gear',slot:'accessory',info:'Kanal 3. In Level 0 meldet Markus seine Position. Am Gurt (Zubeh\u00f6r) warnt es automatisch vor Bewegungen.'},
-betaeubungspfeil:{id:'betaeubungspfeil',name:'Bet\u00e4ubungspfeil',desc:'Spezialpfeil mit Beruhigungsmittel \u2014 auch Markus f\u00fchrt einen Notvorrat mit. Kann Markus \u00fcbergeben werden.',icon:'dart',usable:false,cat:'tool',stack:5,info:'Nur f\u00fcr die Notfallpistole von Markus geeignet. Sprich in Level 0 mit ihm, um den Pfeil zu \u00fcbergeben.'},
-meg_dokument:{id:'meg_dokument',name:'M.E.G.-Dokument',desc:'Aktenmappe mit Sektorenbericht eines fr\u00fcheren Erkundungstrupps.',icon:'doc',usable:true,cat:'doc',info:'SEKTORENBERICHT 0-B: \u201eTrupp 4 meldet wechselnde Korridorl\u00e4ngen. Leuchtstoffr\u00f6hren summen im selben Takt. R\u00fcckweg \u00fcber die S\u00fcdost-Schleuse markiert.\u201c'},
-alte_notiz:{id:'alte_notiz',name:'Alte Notiz',desc:'Vergilbte Notiz: \u201eSchreie mit H in dunklen Zonen gegen den Smiler.\u201c',icon:'note',usable:true,cat:'doc',info:'Die Handschrift ist zittrig: \u201eEr grinst nur, solange du schweigst. Schrei. Schrei laut.\u201c'},
-unbekanntes_relikt:{id:'unbekanntes_relikt',name:'Unbekanntes Fundst\u00fcck',desc:'Ein r\u00e4tselhafter W\u00fcrfel aus den tieferen Korridoren von Level 0.',icon:'relic',usable:false,cat:'find',info:'Der W\u00fcrfel ist warm und summt leise, wenn man ihn ans Ohr h\u00e4lt.'},
-pool_kachelprobe:{id:'pool_kachelprobe',name:'Fliesenprobe (Level 37)',desc:'Glatte t\u00fcrkis-wei\u00dfe Keramikprobe aus den Poolrooms mit seltsamer Feuchtigkeit.',icon:'tile_sample',usable:false,cat:'find',info:'Die Fliese bleibt feucht, egal wie lange sie trocknet.'},
-chlormesser:{id:'chlormesser',name:'Wasser-Messger\u00e4t',desc:'Kompaktes Messger\u00e4t zur Analyse der Wasserqualit\u00e4t in den Poolrooms. Benutzen startet eine Messung.',icon:'meter',usable:true,cat:'tool',info:'Misst Wassertiefe, Chlorwert und Str\u00f6mungen in der N\u00e4he.'},
-karte_level0:{id:'karte_level0',name:'Sektorkarte Level 0',desc:'Von Sara gezeichnete Karte. Benutzen tr\u00e4gt die kartierten Korridore von Level 0 in deine Erkundungskarte ein.',icon:'map',usable:true,cat:'doc',info:'Saras Handschrift, sauber und genau. Am Rand: \u201eF\u00fcr Jonas \u2013 nicht verlieren!\u201c'},
-werkzeugset:{id:'werkzeugset',name:'Werkzeugset',desc:'Schraubendreher, Zange und Messger\u00e4t in einer Tasche. Wird f\u00fcr Reparaturen an der Werkbank und an Terminals gebraucht.',icon:'tools',usable:false,cat:'tool',info:'Darwins Ersatz-Werkzeug. Wird bei Reparaturen nicht verbraucht.'},
-ersatzteile:{id:'ersatzteile',name:'Ersatzteile',desc:'Kabel, Sicherungen und Kleinteile. Werden bei Reparaturen und an der Werkbank verbraucht.',icon:'parts',usable:false,cat:'material',stack:8,info:'An der Werkbank werden aus 2 Ersatzteilen neue Batterien.'},
-schmerzmittel:{id:'schmerzmittel',name:'Schmerzmittel',desc:'Tabletten aus der Medizinstation. Stellt +15 Gesundheit wieder her und senkt die M\u00fcdigkeit um 10.',icon:'pills',usable:true,cat:'med',stack:5,info:'Nicht mehr als zwei am Tag, sagt Dr. Weber.'},
-erste_hilfe_set:{id:'erste_hilfe_set',name:'Erste-Hilfe-Set',desc:'Vollst\u00e4ndiges Sanit\u00e4tsset. Stellt +60 Gesundheit wieder her und versorgt alle Verletzungen.',icon:'firstaid',usable:true,cat:'med',stack:3,info:'Enth\u00e4lt Kompressen, Schienen und Desinfektion.'},
-uniform:{id:'uniform',name:'M.E.G.-Uniform',desc:'Robuste Einsatzuniform. Ausger\u00fcstet (K\u00f6rper): -20 % Schaden durch Angriffe und St\u00fcrze.',icon:'uniform',usable:false,cat:'gear',slot:'body',info:'Verst\u00e4rkte N\u00e4hte an Knien und Ellbogen. Das M.E.G.-Abzeichen sitzt auf der Brust.'},
-schutzmaske:{id:'schutzmaske',name:'Schutzmaske',desc:'Filtermaske. Ausger\u00fcstet (Kopf): halbiert den Schaden durch den Smiler und den Ausdauerverlust durch den Str\u00f6mungsschatten.',icon:'mask',usable:false,cat:'gear',slot:'head',info:'Wer nicht sieht, was er einatmet, sollte sie tragen.'},
-schutzbrille:{id:'schutzbrille',name:'Schutzbrille',desc:'Get\u00f6nte Schutzbrille. Ausger\u00fcstet (Kopf): +1 Sicht und Pitfalls werden schon aus der N\u00e4he sichtbar markiert.',icon:'goggles',usable:false,cat:'gear',slot:'head',info:'Filtert das Flackern der Leuchtstoffr\u00f6hren.'},
-rucksack:{id:'rucksack',name:'Rucksack',desc:'Einsatzrucksack. Ausger\u00fcstet (R\u00fccken): +4 Inventarpl\u00e4tze.',icon:'backpack',usable:false,cat:'gear',slot:'back',info:'Leon hat innen einen Zettel festgen\u00e4ht: \u201eWasser zuerst.\u201c'},
-handschuhe:{id:'handschuhe',name:'Handschuhe',desc:'Griffige Einsatzhandschuhe. Ausger\u00fcstet (H\u00e4nde): halbiert den Schaden bei Pitfall-St\u00fcrzen.',icon:'gloves',usable:false,cat:'gear',slot:'hands',info:'Abgegriffen, aber sie halten.'},
-archivseite:{id:'archivseite',name:'Archivseite',desc:'Lose Seite aus dem ausgefallenen Archiv in Level 0. Hayes sammelt diese Seiten.',icon:'doc',usable:true,cat:'doc',stack:3,info:'\u201e... Outpost 07 meldete zuletzt ein Summen, das aus den W\u00e4nden kam ...\u201c'},
-feldtagebuch:{id:'feldtagebuch',name:'Feldtagebuch (Trupp 37)',desc:'Durchn\u00e4sstes Tagebuch eines Poolrooms-Trupps.',icon:'notebook',usable:true,cat:'doc',info:'\u201eTag 3. Das Becken, an dem wir geschlafen haben, ist weg. Nicht leer \u2013 weg. Die Fliesen sind trocken, wo gestern Wasser war.\u201c'}
+wasserflasche:{
+ id:'wasserflasche',name:'Wasserflasche',
+ desc:'Klare Feldflasche mit Trinkwasser. Stellt +35 Durst und +10 Ausdauer wieder her.',
+ icon:'water',usable:true,cat:'drink',stack:5,
+ info:'Standard-Feldflasche der M.E.G. F\u00fcllstand: voll. Wer genug trinkt, erm\u00fcdet langsamer.'
+},
+muesliriegel:{
+ id:'muesliriegel',name:'M\u00fcsliriegel',
+ desc:'Verpackter Energieriegel mit Hafer und N\u00fcssen. Stellt +35 Hunger und +10 Ausdauer wieder her.',
+ icon:'bar',usable:true,cat:'food',stack:5,
+ info:'Haltbar, leicht und nahrhaft. Leon mag die mit Schokolade am liebsten.'
+},
+konservenmahlzeit:{
+ id:'konservenmahlzeit',name:'Konservenmahlzeit',
+ desc:'Eine vollst\u00e4ndige M.E.G.-Feldration. Stellt +48 Hunger und +6 Ausdauer wieder her.',
+ icon:'bar',usable:true,cat:'food',stack:4,
+ info:'Eintopf aus der Feldk\u00fcche, in der Dose haltbar gemacht.'
+},
+apfel:{
+ id:'apfel',name:'Apfel',
+ desc:'Frisches Obst aus der heutigen Lieferung. Stellt +22 Hunger und +4 Durst wieder her.',
+ icon:'bar',usable:true,cat:'food',stack:5,
+ info:'Frisch aus der Tageslieferung der Kantine.'
+},
+isotonisches_getraenk:{
+ id:'isotonisches_getraenk',name:'Isotonisches Getr\u00e4nk',
+ desc:'Eine Flasche Elektrolytgetr\u00e4nk. Stellt +38 Durst und +14 Ausdauer wieder her und senkt die M\u00fcdigkeit leicht.',
+ icon:'water',usable:true,cat:'drink',stack:5,
+ info:'Elektrolyte f\u00fcr lange M\u00e4rsche. Vertreibt leichte M\u00fcdigkeit (-8).'
+},
+verbandspaeckchen:{
+ id:'verbandspaeckchen',name:'Verbandrolle',
+ desc:'Aufgerolltes Verbandsmaterial der Sanit\u00e4t. Stellt +35 Gesundheit wieder her und versorgt eine leichte Verletzung.',
+ icon:'medkit',usable:true,cat:'med',stack:5,
+ info:'Steril verpackt. Versorgt Prellungen und Kratzwunden.'
+},
+taschenlampe:{
+ id:'taschenlampe',name:'Taschenlampe',
+ desc:'Dunkle Einsatzlampe mit hellem Lichtkegel. Erweitert Fog-of-War und Sicht in Level 0. Verbraucht in Level 0 und den Poolrooms langsam Batterie.',
+ icon:'torch',usable:true,cat:'gear',slot:'accessory',
+ info:'Benutzen zeigt den Ladestand. Am Gurt (Zubeh\u00f6r) befestigt leuchtet sie weiter (+2 Sicht).'
+},
+ersatzbatterien:{
+ id:'ersatzbatterien',name:'Batterien',
+ desc:'Zwei einzelne Rundzellen-Batterien f\u00fcr Funk- und Lampenger\u00e4te. Benutzen l\u00e4dt die Taschenlampe voll auf.',
+ icon:'battery',usable:true,cat:'material',stack:6,
+ info:'Rundzellen f\u00fcr Lampe und Funk. Werden nur verbraucht, wenn die Lampe Strom braucht.'
+},
+schluesselkarte:{
+ id:'schluesselkarte',name:'Schl\u00fcsselkarte',
+ desc:'Blau-goldene Zutrittskarte f\u00fcr gesicherte M.E.G.-Bereiche. \u00d6ffnet den gesicherten Ausr\u00fcstungsspind.',
+ icon:'keycard',usable:false,cat:'tool',
+ info:'Freigabe Stufe 2. Gilt f\u00fcr den gesicherten Spind in der Ausr\u00fcstungskammer.'
+},
+notizbuch:{
+ id:'notizbuch',name:'Notizbuch',
+ desc:'Gebundenes Feldnotizbuch f\u00fcr Protokolle, Karten und Skizzen. Benutzen \u00f6ffnet deine Feldnotizen.',
+ icon:'notebook',usable:true,cat:'doc',
+ info:'Hier h\u00e4lt Jonas Entdeckungen, Erinnerungen und Funde fest.'
+},
+funkgeraet:{
+ id:'funkgeraet',name:'Funkger\u00e4t',
+ desc:'Tragbares M.E.G.-Handfunkger\u00e4t mit Antenne f\u00fcr Kurzstreckenkan\u00e4le. Benutzen sendet einen Funkspruch an die Leitstelle.',
+ icon:'radio',usable:true,cat:'gear',slot:'accessory',
+ info:'Kanal 3. In Level 0 meldet Markus seine Position. Am Gurt (Zubeh\u00f6r) warnt es automatisch vor Bewegungen.'
+},
+betaeubungspfeil:{
+ id:'betaeubungspfeil',name:'Bet\u00e4ubungspfeil',
+ desc:'Spezialpfeil mit Beruhigungsmittel \u2014 auch Markus f\u00fchrt einen Notvorrat mit. Kann Markus \u00fcbergeben werden.',
+ icon:'dart',usable:false,cat:'tool',stack:5,
+ info:'Nur f\u00fcr die Notfallpistole von Markus geeignet. Sprich in Level 0 mit ihm, um den Pfeil zu \u00fcbergeben.'
+},
+meg_dokument:{
+ id:'meg_dokument',name:'M.E.G.-Dokument',
+ desc:'Aktenmappe mit Sektorenbericht eines fr\u00fcheren Erkundungstrupps.',
+ icon:'doc',usable:true,cat:'doc',
+ info:'SEKTORENBERICHT 0-B: \u201eTrupp 4 meldet wechselnde Korridorl\u00e4ngen. Leuchtstoffr\u00f6hren summen im selben Takt. R\u00fcckweg \u00fcber die S\u00fcdost-Schleuse markiert.\u201c'
+},
+alte_notiz:{
+ id:'alte_notiz',name:'Alte Notiz',
+ desc:'Vergilbte Notiz: \u201eSchreie mit H in dunklen Zonen gegen den Smiler.\u201c',
+ icon:'note',usable:true,cat:'doc',
+ info:'Die Handschrift ist zittrig: \u201eEr grinst nur, solange du schweigst. Schrei. Schrei laut.\u201c'
+},
+unbekanntes_relikt:{
+ id:'unbekanntes_relikt',name:'Unbekanntes Fundst\u00fcck',
+ desc:'Ein r\u00e4tselhafter W\u00fcrfel aus den tieferen Korridoren von Level 0.',
+ icon:'relic',usable:false,cat:'find',
+ info:'Der W\u00fcrfel ist warm und summt leise, wenn man ihn ans Ohr h\u00e4lt.'
+},
+pool_kachelprobe:{
+ id:'pool_kachelprobe',name:'Fliesenprobe (Level 37)',
+ desc:'Glatte t\u00fcrkis-wei\u00dfe Keramikprobe aus den Poolrooms mit seltsamer Feuchtigkeit.',
+ icon:'tile_sample',usable:false,cat:'find',
+ info:'Die Fliese bleibt feucht, egal wie lange sie trocknet.'
+},
+chlormesser:{
+ id:'chlormesser',name:'Wasser-Messger\u00e4t',
+ desc:'Kompaktes Messger\u00e4t zur Analyse der Wasserqualit\u00e4t in den Poolrooms. Benutzen startet eine Messung.',
+ icon:'meter',usable:true,cat:'tool',
+ info:'Misst Wassertiefe, Chlorwert und Str\u00f6mungen in der N\u00e4he.'
+},
+karte_level0:{
+ id:'karte_level0',name:'Sektorkarte Level 0',
+ desc:'Von Sara gezeichnete Karte. Benutzen tr\u00e4gt die kartierten Korridore von Level 0 in deine Erkundungskarte ein.',
+ icon:'map',usable:true,cat:'doc',
+ info:'Saras Handschrift, sauber und genau. Am Rand: \u201eF\u00fcr Jonas \u2013 nicht verlieren!\u201c'
+},
+werkzeugset:{
+ id:'werkzeugset',name:'Werkzeugset',
+ desc:'Schraubendreher, Zange und Messger\u00e4t in einer Tasche. Wird f\u00fcr Reparaturen an der Werkbank und an Terminals gebraucht.',
+ icon:'tools',usable:false,cat:'tool',
+ info:'Darwins Ersatz-Werkzeug. Wird bei Reparaturen nicht verbraucht.'
+},
+ersatzteile:{
+ id:'ersatzteile',name:'Ersatzteile',
+ desc:'Kabel, Sicherungen und Kleinteile. Werden bei Reparaturen und an der Werkbank verbraucht.',
+ icon:'parts',usable:false,cat:'material',stack:8,
+ info:'An der Werkbank werden aus 2 Ersatzteilen neue Batterien.'
+},
+schmerzmittel:{
+ id:'schmerzmittel',name:'Schmerzmittel',
+ desc:'Tabletten aus der Medizinstation. Stellt +15 Gesundheit wieder her und senkt die M\u00fcdigkeit um 10.',
+ icon:'pills',usable:true,cat:'med',stack:5,
+ info:'Nicht mehr als zwei am Tag, sagt Dr. Weber.'
+},
+erste_hilfe_set:{
+ id:'erste_hilfe_set',name:'Erste-Hilfe-Set',
+ desc:'Vollst\u00e4ndiges Sanit\u00e4tsset. Stellt +60 Gesundheit wieder her und versorgt alle Verletzungen.',
+ icon:'firstaid',usable:true,cat:'med',stack:3,
+ info:'Enth\u00e4lt Kompressen, Schienen und Desinfektion.'
+},
+uniform:{
+ id:'uniform',name:'M.E.G.-Uniform',
+ desc:'Robuste Einsatzuniform. Ausger\u00fcstet (K\u00f6rper): -20 % Schaden durch Angriffe und St\u00fcrze.',
+ icon:'uniform',usable:false,cat:'gear',slot:'body',
+ info:'Verst\u00e4rkte N\u00e4hte an Knien und Ellbogen. Das M.E.G.-Abzeichen sitzt auf der Brust.'
+},
+schutzmaske:{
+ id:'schutzmaske',name:'Schutzmaske',
+ desc:'Filtermaske. Ausger\u00fcstet (Kopf): halbiert den Schaden durch den Smiler und den Ausdauerverlust durch den Str\u00f6mungsschatten.',
+ icon:'mask',usable:false,cat:'gear',slot:'head',
+ info:'Wer nicht sieht, was er einatmet, sollte sie tragen.'
+},
+schutzbrille:{
+ id:'schutzbrille',name:'Schutzbrille',
+ desc:'Get\u00f6nte Schutzbrille. Ausger\u00fcstet (Kopf): +1 Sicht und Pitfalls werden schon aus der N\u00e4he sichtbar markiert.',
+ icon:'goggles',usable:false,cat:'gear',slot:'head',
+ info:'Filtert das Flackern der Leuchtstoffr\u00f6hren.'
+},
+rucksack:{
+ id:'rucksack',name:'Rucksack',
+ desc:'Einsatzrucksack. Ausger\u00fcstet (R\u00fccken): +4 Inventarpl\u00e4tze.',
+ icon:'backpack',usable:false,cat:'gear',slot:'back',
+ info:'Leon hat innen einen Zettel festgen\u00e4ht: \u201eWasser zuerst.\u201c'
+},
+handschuhe:{
+ id:'handschuhe',name:'Handschuhe',
+ desc:'Griffige Einsatzhandschuhe. Ausger\u00fcstet (H\u00e4nde): halbiert den Schaden bei Pitfall-St\u00fcrzen.',
+ icon:'gloves',usable:false,cat:'gear',slot:'hands',
+ info:'Abgegriffen, aber sie halten.'
+},
+archivseite:{
+ id:'archivseite',name:'Archivseite',
+ desc:'Lose Seite aus dem ausgefallenen Archiv in Level 0. Hayes sammelt diese Seiten.',
+ icon:'doc',usable:true,cat:'doc',stack:3,
+ info:'\u201e... Outpost 07 meldete zuletzt ein Summen, das aus den W\u00e4nden kam ...\u201c'
+},
+feldtagebuch:{
+ id:'feldtagebuch',name:'Feldtagebuch (Trupp 37)',
+ desc:'Durchn\u00e4sstes Tagebuch eines Poolrooms-Trupps.',
+ icon:'notebook',usable:true,cat:'doc',
+ info:'\u201eTag 3. Das Becken, an dem wir geschlafen haben, ist weg. Nicht leer \u2013 weg. Die Fliesen sind trocken, wo gestern Wasser war.\u201c'
+}
 };
 const MAX_INV=16;
-const ITEM_CATS={med:'Medizin',drink:'Getr\u00e4nk',food:'Nahrung',gear:'Ausr\u00fcstung',tool:'Werkzeug',material:'Material',doc:'Dokument',find:'Fundst\u00fcck'};
+const ITEM_CATS={
+ med:'Medizin',drink:'Getr\u00e4nk',food:'Nahrung',gear:'Ausr\u00fcstung',
+ tool:'Werkzeug',material:'Material',doc:'Dokument',find:'Fundst\u00fcck'
+};
 const CAT_ORDER=Object.keys(ITEM_CATS);
 const EQUIP_SLOTS=[
  {id:'head',name:'Kopf'},
@@ -829,13 +1270,31 @@ let libraryBookEntries=[];
 let robertOilChangeEventTimer=0;
 
 const STORAGE_DEFS=[
- {id:'spind_quartier',name:'Pers\u00f6nlicher Spind',room:'Quartier Jonas & Leon',cap:10,start:[['uniform',1],['rucksack',1],['muesliriegel',2]]},
- {id:'lager_gemein',name:'Gemeinschaftslager',room:'Lager',cap:16,start:[['wasserflasche',2],['isotonisches_getraenk',1],['ersatzbatterien',1]]},
- {id:'kantine_vorrat',name:'Vorratslager der Kantine',room:'Kantine',cap:12,start:[['konservenmahlzeit',2],['apfel',2]]},
- {id:'med_lager',name:'Medizinischer Lagerraum',room:'Medizinstation',cap:12,start:[['verbandspaeckchen',2],['schmerzmittel',2],['erste_hilfe_set',1]]},
+ {
+  id:'spind_quartier',name:'Pers\u00f6nlicher Spind',room:'Quartier Jonas & Leon',cap:10,
+  start:[['uniform',1],['rucksack',1],['muesliriegel',2]]
+ },
+ {
+  id:'lager_gemein',name:'Gemeinschaftslager',room:'Lager',cap:16,
+  start:[['wasserflasche',2],['isotonisches_getraenk',1],['ersatzbatterien',1]]
+ },
+ {
+  id:'kantine_vorrat',name:'Vorratslager der Kantine',room:'Kantine',cap:12,
+  start:[['konservenmahlzeit',2],['apfel',2]]
+ },
+ {
+  id:'med_lager',name:'Medizinischer Lagerraum',room:'Medizinstation',cap:12,
+  start:[['verbandspaeckchen',2],['schmerzmittel',2],['erste_hilfe_set',1]]
+ },
  {id:'material_lager',name:'Materiallager',room:'Werkstatt',cap:12,start:[['werkzeugset',1],['ersatzteile',3]]},
- {id:'ausr_spind',name:'Gesicherter Ausr\u00fcstungsspind',room:'Ausr\u00fcstungskammer',cap:10,lock:'schluesselkarte',start:[['schutzmaske',1],['schutzbrille',1],['handschuhe',1],['betaeubungspfeil',1]]},
- {id:'kiste_schleuse',name:'Kleine Lagerkiste',room:'Nordtor-Schleuse',cap:6,start:[['wasserflasche',1],['ersatzbatterien',1]]},
+ {
+  id:'ausr_spind',name:'Gesicherter Ausr\u00fcstungsspind',room:'Ausr\u00fcstungskammer',cap:10,lock:'schluesselkarte',
+  start:[['schutzmaske',1],['schutzbrille',1],['handschuhe',1],['betaeubungspfeil',1]]
+ },
+ {
+  id:'kiste_schleuse',name:'Kleine Lagerkiste',room:'Nordtor-Schleuse',cap:6,
+  start:[['wasserflasche',1],['ersatzbatterien',1]]
+ },
  {id:'kiste_funk',name:'Kleine Lagerkiste',room:'Funkraum',cap:6,start:[['ersatzteile',1]]},
  // Muelleimer (trash): was am Vortag hineinkam, ist beim naechsten Oeffnen geleert.
  {id:'muell_c4',name:'M\u00fclleimer',room:'S\u00fcdkorridor',cap:6,start:[],trash:true},
@@ -923,7 +1382,11 @@ function defaultStorageContents(){
 storageContents=defaultStorageContents();
 function dayNumber(){return Math.floor(worldMinutes/1440)+1}
 function dailyCount(key){const v=dailyFlags[key]||0;return Math.floor(v/10)===dayNumber()?v%10:0}
-function takeDaily(key,max=1){const c=dailyCount(key);if(c>=max)return false;dailyFlags[key]=dayNumber()*10+c+1;return true;}
+function takeDaily(key,max=1){
+ const c=dailyCount(key);
+ if(c>=max)return false;
+ dailyFlags[key]=dayNumber()*10+c+1;return true;
+}
 
 /* KANTINE & ZIMMERRATIONEN */
 let canteenOpen=false;
@@ -932,7 +1395,9 @@ function restockCanteen(day){
  const rng=createRng((worldSeed+d*7919+0x4d4547)>>>0);
  // Keine Wasserflaschen an der Essensausgabe: die gibt es am Wasserautomaten und in den Lagern.
  canteenStock={};
- ['muesliriegel','konservenmahlzeit','apfel','isotonisches_getraenk'].forEach(id=>{canteenStock[id]=2+Math.floor(rng()*3);});
+ ['muesliriegel','konservenmahlzeit','apfel','isotonisches_getraenk'].forEach(id=>{
+  canteenStock[id]=2+Math.floor(rng()*3);
+ });
  canteenDay=d;
 }
 function ensureRoomRations(){
@@ -961,7 +1426,9 @@ function ensureRoomRations(){
    const parts=[];
    if(deliveredBars>0)parts.push(deliveredBars+' M\u00fcsliriegel');
    if(deliveredWater>0)parts.push(deliveredWater+' Wasserflaschen');
-   msg.textContent='QUARTIER: '+parts.join(' und ')+' wurden in euren gemeinsamen Spind gelegt.'+((roomRationPending>0||roomWaterPending>0)?' Im Spind ist gerade nicht genug Platz; der Rest wird nachgeliefert.':'');
+   msg.textContent='QUARTIER: '+parts.join(' und ')+
+    ' wurden in euren gemeinsamen Spind gelegt.'+((roomRationPending>0||roomWaterPending>0)?
+    ' Im Spind ist gerade nicht genug Platz; der Rest wird nachgeliefert.':'');
   }
  }
  if(day!==oldDay||roomRationPending!==oldPending||roomWaterPending!==oldWaterPending)save();
@@ -971,7 +1438,8 @@ function ensureCanteenRestock(){
  const day=Math.floor(worldMinutes/1440)+1;
  if(day>canteenDay){
   restockCanteen(day);
-  msg.textContent='KANTINE: Die Tageslieferung f\u00fcr Tag '+String(day).padStart(2,'0')+' ist eingetroffen. Das Angebot wurde erneuert.';
+  msg.textContent='KANTINE: Die Tageslieferung f\u00fcr Tag '+String(day).padStart(2,'0')+
+   ' ist eingetroffen. Das Angebot wurde erneuert.';
   save();return true;
  }
  return false;
@@ -996,17 +1464,21 @@ function serveMeal(){
  if(mealTray){
   const restocked=ensureCanteenRestock();
   openCanteen();
-  if(!restocked)msg.textContent='Dein Tablett steht bereit: Setz dich an einen Tisch (E), um zu essen. Das Kantinenangebot ist offen.';
+  if(!restocked)
+   msg.textContent='Dein Tablett steht bereit: Setz dich an einen Tisch (E), um zu essen. Das Kantinenangebot ist offen.';
   return;
  }
  if(!m||dailyCount('meal_'+m.key)||hunger>=90){
   const restocked=ensureCanteenRestock();
   openCanteen();
-  if(!restocked)msg.textContent='Essensausgabe: '+(!m?'Warmes Essen gibt es 6-10 Uhr (Fr\u00fchst\u00fcck), 11-14 Uhr (Mittagessen) und 17-21 Uhr (Abendessen).':(hunger>=90?'Du bist noch satt.':'Dein '+m.name+' hattest du heute schon.'))+' Das Kantinenangebot ist offen.';
+  if(!restocked)msg.textContent='Essensausgabe: '+(!m?
+   'Warmes Essen gibt es 6-10 Uhr (Fr\u00fchst\u00fcck), 11-14 Uhr (Mittagessen) und 17-21 Uhr (Abendessen).':
+   (hunger>=90?'Du bist noch satt.':'Dein '+m.name+' hattest du heute schon.'))+' Das Kantinenangebot ist offen.';
   return;
  }
  takeDaily('meal_'+m.key);mealTray=m.key;
- msg.textContent='Du nimmst dein '+m.name+' auf einem Tablett. Setz dich an einen Tisch (E), um zu essen.';playSfx('pickup');save();
+ msg.textContent='Du nimmst dein '+m.name+' auf einem Tablett. Setz dich an einen Tisch (E), um zu essen.';
+ playSfx('pickup');save();
 }
 
 /* SITZEN & ESSEN IN DER KANTINE */
@@ -1015,7 +1487,11 @@ let seat=null,eatT=0,mealTray='';
 const EAT_MS=4000;
 function sitDown(p){
  let best=null,bd=99;
- for(const s of SEATS){if(s.prop!==p||people.some(q=>hyp(q.x-s.x,q.y-s.y)<0.5))continue;const d=hyp(s.x-player.x,s.y-player.y);if(d<bd){bd=d;best=s;}}
+ for(const s of SEATS){
+  if(s.prop!==p||people.some(q=>hyp(q.x-s.x,q.y-s.y)<0.5))continue;
+  const d=hyp(s.x-player.x,s.y-player.y);
+  if(d<bd){bd=d;best=s;}
+ }
  if(!best){msg.textContent='Hier ist gerade kein Platz frei.';playSfx('menu');return;}
  seat={x:best.x,y:best.y,dir:best.dir};player={x:best.x,y:best.y};face=best.dir;keys={};moving=false;walkT=0;
  const m=MEALS.find(q=>q.key===mealTray);
@@ -1033,20 +1509,30 @@ function updateEating(dt){
  eatT-=dt;if(eatT>0)return;
  eatT=0;const m=MEALS.find(q=>q.key===mealTray);mealTray='';
  hunger=Math.min(100,hunger+45);thirst=Math.min(100,thirst+5);stamina=Math.min(100,stamina+8);worldMinutes+=15;
- syncProfileUI();msg.textContent='Du hast dein warmes '+(m?m.name:'Essen')+' gegessen. Hunger +45, Durst +5, Ausdauer +8.';playSfx('interact');save();
+ syncProfileUI();
+ msg.textContent='Du hast dein warmes '+(m?m.name:'Essen')+' gegessen. Hunger +45, Durst +5, Ausdauer +8.';
+ playSfx('interact');save();
 }
 function drinkWater(a){
  // Waschbecken und Wasserspender kosten nichts: sie fuellen immer bis 100 auf, nur Flaschen sparen wir.
  if(thirst>=100){msg.textContent='Du hast gerade keinen Durst.';playSfx('menu');return;}
- if(drinkCooldown>0){msg.textContent='Langsam trinken! Der n\u00e4chste Schluck geht in '+Math.ceil(drinkCooldown)+' s.';playSfx('menu');return;}
+ if(drinkCooldown>0){
+  msg.textContent='Langsam trinken! Der n\u00e4chste Schluck geht in '+Math.ceil(drinkCooldown)+' s.';
+  playSfx('menu');return;
+ }
  const gain=Math.min(a==='tap'?10:5,100-thirst);
  thirst=Math.min(100,thirst+gain);drinkCooldown=5;worldMinutes+=2;
  syncProfileUI();
- msg.textContent=(a==='tap'?'Du trinkst kaltes Leitungswasser am Waschbecken.':'Du f\u00fcllst einen Becher am Wasserspender und trinkst.')+' Durst +'+Math.max(1,Math.round(gain))+'.';
+ msg.textContent=(a==='tap'?
+  'Du trinkst kaltes Leitungswasser am Waschbecken.':
+  'Du f\u00fcllst einen Becher am Wasserspender und trinkst.')+' Durst +'+Math.max(1,Math.round(gain))+'.';
  playSfx('interact');save();
 }
 function pullDailyBottle(){
- if(dailyCount('bottle_machine')){msg.textContent='Wasserautomat: Deine Gratisflasche f\u00fcr heute hast du schon. Morgen gibt es die n\u00e4chste.';playSfx('menu');return;}
+ if(dailyCount('bottle_machine')){
+  msg.textContent='Wasserautomat: Deine Gratisflasche f\u00fcr heute hast du schon. Morgen gibt es die n\u00e4chste.';
+  playSfx('menu');return;
+ }
  if(!canAddItem('wasserflasche')){msg.textContent='Dein Inventar ist voll. Lege erst etwas ab.';playSfx('menu');return;}
  takeDaily('bottle_machine');addItem('wasserflasche');mState.gotWater=true;
  msg.textContent='Wasserautomat: Klack! Eine Wasserflasche f\u00e4llt ins Ausgabefach. Eine Gratisflasche pro Tag.';
@@ -1070,7 +1556,14 @@ if(p.zone==='base')return p;
 const g=getActiveGrid(p.zone);
 if(pickupSpotCache.rows!==g.rows)pickupSpotCache={rows:g.rows,spots:{}};
 let q=pickupSpotCache.spots[p.uid];
-if(!q){q=p;if(isTileBlocked(Math.floor(p.x),Math.floor(p.y),p.zone)){const f=freeSpotNear(p.x,p.y,p.zone);if(f)q={...p,x:f.x,y:f.y};}pickupSpotCache.spots[p.uid]=q;}
+if(!q){
+ q=p;
+ if(isTileBlocked(Math.floor(p.x),Math.floor(p.y),p.zone)){
+  const f=freeSpotNear(p.x,p.y,p.zone);
+  if(f)q={...p,x:f.x,y:f.y};
+ }
+ pickupSpotCache.spots[p.uid]=q;
+}
 return q;
 }
 function activePickups(){
@@ -1091,18 +1584,24 @@ function collectPickup(p){
 if(droppedItems.includes(p)){
  const d=p;
  const room=roomForItem(invSlots,d.itemId);
- if(room<=0){msg.textContent='Inventar voll ('+usedSlots()+'/'+invCapacity()+' Pl\u00e4tze). Lege zuerst etwas ab oder nutze ein Lager.';return;}
+ if(room<=0){
+  msg.textContent='Inventar voll ('+usedSlots()+'/'+invCapacity()+
+   ' Pl\u00e4tze). Lege zuerst etwas ab oder nutze ein Lager.';
+  return;
+ }
  const take=Math.min(room,d.n);
  addItem(d.itemId,take);d.n-=take;
  if(d.n<=0)droppedItems=droppedItems.filter(q=>q!==d);
- msg.textContent='Aufgehoben: '+ITEM_DEFS[d.itemId].name+(take>1?' \u00d7'+take:'')+(d.n>0?' ('+d.n+' bleiben liegen, kein Platz)':'')+'.';
+ msg.textContent='Aufgehoben: '+ITEM_DEFS[d.itemId].name+(take>1?' \u00d7'+take:'')+(d.n>0?
+  ' ('+d.n+' bleiben liegen, kein Platz)':'')+'.';
  playSfx('pickup');checkMissionProgress();save();
  return;
 }
 if(collected.has(p.uid))return;
 const take=Math.max(1,Math.floor(p.count||1));
 if(roomForItem(invSlots,p.itemId)<take){
-msg.textContent='Inventar voll ('+usedSlots()+'/'+invCapacity()+' Pl\u00e4tze). Lege zuerst etwas ab oder nutze ein Lager.';
+msg.textContent='Inventar voll ('+usedSlots()+'/'+invCapacity()+
+ ' Pl\u00e4tze). Lege zuerst etwas ab oder nutze ein Lager.';
 return;
 }
 collected.add(p.uid);
@@ -1114,7 +1613,9 @@ if(p.itemId==='muesliriegel')mState.gotBar=true;
 if(p.itemId==='meg_dokument')mState.foundMegDoc=true;
 if(expStats.active)expStats.itemsFound.push(ITEM_DEFS[p.itemId].name);
 const def=ITEM_DEFS[p.itemId];
-msg.textContent=(p.crate?'M.E.G.-Ern\u00e4hrungsbox gepl\u00fcndert: ':'Eingesammelt: ')+def.name+(take>1?' \u00d7'+take:'')+' ('+usedSlots()+'/'+invCapacity()+' Pl\u00e4tze).';
+msg.textContent=(p.crate?
+ 'M.E.G.-Ern\u00e4hrungsbox gepl\u00fcndert: ':
+ 'Eingesammelt: ')+def.name+(take>1?' \u00d7'+take:'')+' ('+usedSlots()+'/'+invCapacity()+' Pl\u00e4tze).';
 if(worldZone==='level0'||worldZone==='poolrooms')revealFogAroundPlayer();
 playSfx('pickup');
 checkMissionProgress();
@@ -1160,29 +1661,58 @@ function applyItemUse(id){
  switch(id){
   case 'wasserflasche':thirst=Math.min(100,thirst+35);stamina=Math.min(100,stamina+10);return {consume:true,text:used};
   case 'muesliriegel':hunger=Math.min(100,hunger+35);stamina=Math.min(100,stamina+10);return {consume:true,text:used};
-  case 'konservenmahlzeit':hunger=Math.min(100,hunger+48);stamina=Math.min(100,stamina+6);return {consume:true,text:used};
+  case 'konservenmahlzeit':
+   hunger=Math.min(100,hunger+48);stamina=Math.min(100,stamina+6);return {consume:true,text:used};
   case 'apfel':hunger=Math.min(100,hunger+22);thirst=Math.min(100,thirst+4);return {consume:true,text:used};
-  case 'isotonisches_getraenk':thirst=Math.min(100,thirst+38);stamina=Math.min(100,stamina+14);fatigue=Math.max(0,fatigue-8);return {consume:true,text:used};
+  case 'isotonisches_getraenk':
+   thirst=Math.min(100,thirst+38);stamina=Math.min(100,stamina+14);fatigue=Math.max(0,fatigue-8);
+   return {consume:true,text:used};
   case 'verbandspaeckchen':health=Math.min(100,health+35);return {consume:true,text:used+healInjury(false)};
   case 'erste_hilfe_set':health=Math.min(100,health+60);return {consume:true,text:used+healInjury(true)};
   case 'schmerzmittel':
-   if(!takeDaily('pills',2))return {consume:false,text:'Dr. Weber war deutlich: nicht mehr als zwei Schmerzmittel am Tag.',sfx:'menu'};
+   if(!takeDaily('pills',2))
+    return {consume:false,text:'Dr. Weber war deutlich: nicht mehr als zwei Schmerzmittel am Tag.',sfx:'menu'};
    health=Math.min(100,health+15);fatigue=Math.max(0,fatigue-10);return {consume:true,text:used};
   case 'taschenlampe':
-   return {consume:false,text:'Taschenlampe: Ladestand '+Math.round(torchCharge)+' %'+(isEquipped('taschenlampe')?' \u00b7 am Gurt befestigt (+2 Sicht).':'.')+(torchCharge<25?' Zeit f\u00fcr neue Batterien!':''),sfx:'menu'};
+   return {
+    consume:false,
+    text:'Taschenlampe: Ladestand '+Math.round(torchCharge)+' %'+(isEquipped('taschenlampe')?
+     ' \u00b7 am Gurt befestigt (+2 Sicht).':'.')+(torchCharge<25?' Zeit f\u00fcr neue Batterien!':''),
+    sfx:'menu'
+   };
   case 'ersatzbatterien':
-   if(!hasItem('taschenlampe'))return {consume:false,text:'Du hast keine Taschenlampe dabei, die Batterien brauchen k\u00f6nnte.',sfx:'menu'};
-   if(torchCharge>=90)return {consume:false,text:'Die Taschenlampe ist noch fast voll ('+Math.round(torchCharge)+' %). Die Batterien hebst du besser auf.',sfx:'menu'};
-   torchCharge=100;return {consume:true,text:'Neue Batterien eingesetzt. Die Taschenlampe leuchtet wieder mit voller Kraft (100 %).'};
+   if(!hasItem('taschenlampe'))
+    return {consume:false,text:'Du hast keine Taschenlampe dabei, die Batterien brauchen k\u00f6nnte.',sfx:'menu'};
+   if(torchCharge>=90)return {
+    consume:false,
+    text:'Die Taschenlampe ist noch fast voll ('+Math.round(torchCharge)+' %). Die Batterien hebst du besser auf.',
+    sfx:'menu'
+   };
+   torchCharge=100;
+   return {consume:true,text:'Neue Batterien eingesetzt. Die Taschenlampe leuchtet wieder mit voller Kraft (100 %).'};
   case 'funkgeraet':return {consume:false,text:radioCall(),sfx:'radio'};
-  case 'notizbuch':openReader('FELDNOTIZEN \u00b7 JONAS',journalLines());return {consume:false,text:'Du bl\u00e4tterst durch deine Feldnotizen.',sfx:'menu'};
+  case 'notizbuch':
+   openReader('FELDNOTIZEN \u00b7 JONAS',journalLines());
+   return {consume:false,text:'Du bl\u00e4tterst durch deine Feldnotizen.',sfx:'menu'};
   case 'karte_level0':{
-   let n=0;for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)if(MAP0[y][x]!=='#'&&!exploredTiles.has(x+','+y)){exploredTiles.add(x+','+y);n++;}
-   return {consume:false,text:n?'Saras Sektorkarte \u00fcbertragen: '+n+' Felder von Level 0 sind jetzt auf deiner Karte.':'Deine Karte von Level 0 ist bereits vollst\u00e4ndig.',sfx:'menu'};
+   let n=0;
+   for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)if(MAP0[y][x]!=='#'&&!exploredTiles.has(x+','+y)){
+    exploredTiles.add(x+','+y);n++;
+   }
+   return {
+    consume:false,
+    text:n?
+     'Saras Sektorkarte \u00fcbertragen: '+n+' Felder von Level 0 sind jetzt auf deiner Karte.':
+     'Deine Karte von Level 0 ist bereits vollst\u00e4ndig.',
+    sfx:'menu'
+   };
   }
   case 'chlormesser':return {consume:false,text:waterMeasurement(),sfx:'radio'};
   default:
-   if(def.cat==='doc'){openReader(def.name.toUpperCase(),[def.info||def.desc]);return {consume:false,text:'Du liest: '+def.name+'.',sfx:'menu'};}
+   if(def.cat==='doc'){
+    openReader(def.name.toUpperCase(),[def.info||def.desc]);
+    return {consume:false,text:'Du liest: '+def.name+'.',sfx:'menu'};
+   }
    return null;
  }
 }
@@ -1260,7 +1790,8 @@ function dropFromSlot(idx,all){
  s.n-=n;if(s.n<=0)invSlots[idx]=null;
  rebuildInventory();
  const spot=dropSpot();
- const near=droppedItems.find(d=>d.zone===worldZone&&d.itemId===id&&hyp(d.x-spot.x,d.y-spot.y)<0.45&&d.n+n<=stackLimit(id));
+ const near=droppedItems.find(d=>d.zone===worldZone&&d.itemId===id&&hyp(d.x-spot.x,d.y-spot.y)<0.45&&
+  d.n+n<=stackLimit(id));
  if(near)near.n+=n;
  else dropItem(id,n,spot.x,spot.y,worldZone);
  if(!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);
@@ -1271,7 +1802,9 @@ function dropSpot(){
  const offs=[[0,.32],[.3,.2],[-.3,.2],[.3,-.2],[-.3,-.2],[0,-.3]];
  for(const [ox,oy] of offs){
   const x=player.x+ox,y=player.y+oy;
-  if(!isTileBlocked(Math.floor(x),Math.floor(y),worldZone)&&!droppedItems.some(d=>d.zone===worldZone&&hyp(d.x-x,d.y-y)<0.2))return {x,y};
+  if(!isTileBlocked(Math.floor(x),Math.floor(y),worldZone)&&
+    !droppedItems.some(d=>d.zone===worldZone&&hyp(d.x-x,d.y-y)<0.2))
+   return {x,y};
  }
  return {x:player.x,y:player.y};
 }
@@ -1283,13 +1816,17 @@ function toggleEquip(id,slotIdx=-1){
  const from=slotIdx>=0&&invSlots[slotIdx]&&invSlots[slotIdx].id===id?slotIdx:invSlots.findIndex(s=>s&&s.id===id);
  if(from<0)return;
  const prev=equipment[def.slot];
- if(prev==='rucksack'&&!canDropBackpackSlots()){msg.textContent='Der Rucksack ist zu voll, um ihn abzulegen. R\u00e4ume erst Pl\u00e4tze frei.';playSfx('menu');return;}
+ if(prev==='rucksack'&&!canDropBackpackSlots()){
+  msg.textContent='Der Rucksack ist zu voll, um ihn abzulegen. R\u00e4ume erst Pl\u00e4tze frei.';
+  playSfx('menu');return;
+ }
  invSlots[from].n--;if(invSlots[from].n<=0)invSlots[from]=null;
  equipment[def.slot]=id;
  if(prev){if(prev==='rucksack')shrinkBackpack();addToSlots(invSlots,prev,1);}
  if(id==='rucksack')while(invSlots.length<invCapacity())invSlots.push(null);
  rebuildInventory();
- msg.textContent=def.name+' ausger\u00fcstet ('+slotName+').'+(prev?' '+ITEM_DEFS[prev].name+' zur\u00fcck ins Inventar.':'');
+ msg.textContent=def.name+' ausger\u00fcstet ('+slotName+').'+(prev?
+  ' '+ITEM_DEFS[prev].name+' zur\u00fcck ins Inventar.':'');
  playSfx('interact');save();
 }
 function canDropBackpackSlots(){
@@ -1305,10 +1842,16 @@ function unequipSlot(slot){
  const id=equipment[slot];
  if(!id)return false;
  if(id==='rucksack'){
-  if(!canDropBackpackSlots()){msg.textContent='Der Rucksack ist zu voll, um ihn abzulegen. R\u00e4ume erst Pl\u00e4tze frei.';playSfx('menu');return false;}
+  if(!canDropBackpackSlots()){
+   msg.textContent='Der Rucksack ist zu voll, um ihn abzulegen. R\u00e4ume erst Pl\u00e4tze frei.';
+   playSfx('menu');return false;
+  }
   equipment.back=null;shrinkBackpack();
  }else{
-  if(roomForItem(invSlots,id)<1){msg.textContent='Kein freier Inventarplatz f\u00fcr '+ITEM_DEFS[id].name+'.';playSfx('menu');return false;}
+  if(roomForItem(invSlots,id)<1){
+   msg.textContent='Kein freier Inventarplatz f\u00fcr '+ITEM_DEFS[id].name+'.';
+   playSfx('menu');return false;
+  }
   equipment[slot]=null;
  }
  addToSlots(invSlots,id,1);rebuildInventory();
@@ -1341,7 +1884,8 @@ function openStorage(p){
  if(def.trash&&!dailyCount('trash_'+def.id))storageContents[def.id]=slotsFromList([],def.cap);
  storageOpen={id:def.id,side:0,sel:0};
  invOpen=false;missionOpen=false;keys={};moving=false;walkT=0;
- msg.textContent=def.name+' ge\u00f6ffnet ('+def.room+'). Enter: \u00fcbertragen \u00b7 Tab: Seite wechseln \u00b7 Esc: schlie\u00dfen.';
+ msg.textContent=def.name+' ge\u00f6ffnet ('+def.room+
+  '). Enter: \u00fcbertragen \u00b7 Tab: Seite wechseln \u00b7 Esc: schlie\u00dfen.';
  playSfx('door');
 }
 function storageSlots(){return storageOpen?storageContents[storageOpen.id]:null}
@@ -1364,29 +1908,56 @@ function storageTransfer(all){
  const s=src[storageOpen.sel];
  if(!s){playSfx('menu');return;}
  const id=s.id;
- if(fromInv&&def.lock===id){msg.textContent='Die '+ITEM_DEFS[id].name+' bleibt bei dir \u2013 sonst geht der Spind nicht mehr auf.';playSfx('menu');return;}
+ if(fromInv&&def.lock===id){
+  msg.textContent='Die '+ITEM_DEFS[id].name+' bleibt bei dir \u2013 sonst geht der Spind nicht mehr auf.';
+  playSfx('menu');return;
+ }
  const n=transferItem(src,storageOpen.sel,dst,all);
  rebuildInventory();
  if(!n){msg.textContent=(fromInv?def.name:'Dein Inventar')+' ist voll.';playSfx('menu');return;}
  if(fromInv&&!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);
- msg.textContent=ITEM_DEFS[id].name+(n>1?' \u00d7'+n:'')+(fromInv?' eingelagert in: '+def.name:' aus '+def.name+' genommen')+'.';
+ msg.textContent=ITEM_DEFS[id].name+(n>1?' \u00d7'+n:'')+(fromInv?
+  ' eingelagert in: '+def.name:' aus '+def.name+' genommen')+'.';
  playSfx('pickup');checkMissionProgress();save();
 }
 
 /* BEFEHLE: TASTATUR FUER OVERLAYS, INVENTAR, LAGER, TERMINAL & WELT */
 function clampInvSel(){if(invSel<100&&invSel>=invCapacity())invSel=invCapacity()-1;}
-function keepMissionVisible(){const n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;missionSel=Math.max(0,Math.min(n-1,missionSel));if(missionSel<missionScroll)missionScroll=missionSel;if(missionSel>=missionScroll+8)missionScroll=missionSel-7;missionScroll=Math.max(0,Math.min(Math.max(0,n-8),missionScroll));}
+function keepMissionVisible(){
+ const n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
+ missionSel=Math.max(0,Math.min(n-1,missionSel));
+ if(missionSel<missionScroll)missionScroll=missionSel;
+ if(missionSel>=missionScroll+8)missionScroll=missionSel-7;
+ missionScroll=Math.max(0,Math.min(Math.max(0,n-8),missionScroll));
+}
 function handleInventoryKey(e,k){
  const cap=invCapacity(),cols=INV_UI.cols,rows=Math.ceil(cap/cols),inEq=invSel>=100,n=EQUIP_SLOTS.length;
  if(k==='ArrowRight'||k==='d'){invSel=inEq?100+(invSel-99)%n:(invSel+1)%cap;playSfx('menu');return true;}
  if(k==='ArrowLeft'||k==='a'){invSel=inEq?100+(invSel-100+n-1)%n:(invSel+cap-1)%cap;playSfx('menu');return true;}
- if(k==='ArrowDown'||k==='s'){invSel=inEq?Math.min(cap-1,invSel-100):(invSel+cols>=cap?100+Math.min(n-1,invSel%cols):invSel+cols);playSfx('menu');return true;}
- if(k==='ArrowUp'||k==='w'){invSel=inEq?Math.min(cap-1,(rows-1)*cols+invSel-100):(invSel-cols<0?100+Math.min(n-1,invSel):invSel-cols);playSfx('menu');return true;}
- if(k==='1'||k==='2'||k==='3'){if(!inEq){setHotbarFromInv(parseInt(k,10)-1,invSel);msg.textContent='In Hotbar-Slot '+k+' gelegt.';}return true;}
- if(k==='e'||e.key==='Enter'){if(inEq)unequipSlot(EQUIP_SLOTS[invSel-100].id);else useInventoryItem(invSel);clampInvSel();return true;}
+ if(k==='ArrowDown'||k==='s'){
+  invSel=inEq?Math.min(cap-1,invSel-100):(invSel+cols>=cap?100+Math.min(n-1,invSel%cols):invSel+cols);
+  playSfx('menu');return true;
+ }
+ if(k==='ArrowUp'||k==='w'){
+  invSel=inEq?Math.min(cap-1,(rows-1)*cols+invSel-100):(invSel-cols<0?100+Math.min(n-1,invSel):invSel-cols);
+  playSfx('menu');return true;
+ }
+ if(k==='1'||k==='2'||k==='3'){
+  if(!inEq){setHotbarFromInv(parseInt(k,10)-1,invSel);msg.textContent='In Hotbar-Slot '+k+' gelegt.';}
+  return true;
+ }
+ if(k==='e'||e.key==='Enter'){
+  if(inEq)unequipSlot(EQUIP_SLOTS[invSel-100].id);
+  else useInventoryItem(invSel);
+  clampInvSel();return true;
+ }
  if(k==='f'){
   if(inEq)unequipSlot(EQUIP_SLOTS[invSel-100].id);
-  else{const s=invSlots[invSel];if(s&&ITEM_DEFS[s.id].slot)toggleEquip(s.id,invSel);else{msg.textContent='Dieser Gegenstand kann nicht ausger\u00fcstet werden.';playSfx('menu');}}
+  else{
+   const s=invSlots[invSel];
+   if(s&&ITEM_DEFS[s.id].slot)toggleEquip(s.id,invSel);
+   else{msg.textContent='Dieser Gegenstand kann nicht ausger\u00fcstet werden.';playSfx('menu');}
+  }
   clampInvSel();return true;
  }
  if(k==='q'){if(!inEq&&invSlots[invSel])dropFromSlot(invSel,e.shiftKey);return true;}
@@ -1405,7 +1976,9 @@ function handleStorageKey(e,k){
  const capOf=side=>side===0?invCapacity():def.cap;
  if(e.key==='Tab'){o.side=1-o.side;o.sel=Math.min(o.sel,capOf(o.side)-1);playSfx('menu');return;}
  if(k==='ArrowRight'||k==='d'){
-  if(o.side===0&&(o.sel%cols===cols-1||o.sel===capOf(0)-1)){o.side=1;o.sel=Math.min(def.cap-1,Math.floor(o.sel/cols)*cols);}
+  if(o.side===0&&(o.sel%cols===cols-1||o.sel===capOf(0)-1)){
+   o.side=1;o.sel=Math.min(def.cap-1,Math.floor(o.sel/cols)*cols);
+  }
   else o.sel=Math.min(capOf(o.side)-1,o.sel+1);
   playSfx('menu');return;
  }
@@ -1444,13 +2017,20 @@ function closeTopOverlay(){
  return false;
 }
 function openMessages(){
- if(!hasItem('funkgeraet')){msg.textContent='Ohne Funkger\u00e4t kannst du keine Nachrichten abrufen. Nutze ein Terminal der Basis.';playSfx('menu');return;}
- termOpen={name:'Funkger\u00e4t \u00b7 Nachrichten',tab:0,sel:0,detail:false};keys={};moving=false;walkT=0;playSfx('radio');
+ if(!hasItem('funkgeraet')){
+  msg.textContent='Ohne Funkger\u00e4t kannst du keine Nachrichten abrufen. Nutze ein Terminal der Basis.';
+  playSfx('menu');return;
+ }
+ termOpen={name:'Funkger\u00e4t \u00b7 Nachrichten',tab:0,sel:0,detail:false};
+ keys={};moving=false;walkT=0;playSfx('radio');
 }
 
 /* BEFEHLE: VERTEILUNG AN DIE HANDLER */
 function runCommand(cmd){
- const ev={key:cmd.key||'',repeat:!!cmd.repeat,shiftKey:!!cmd.shift,button:cmd.button|0,deltaY:cmd.dy||0,canvasX:cmd.x,canvasY:cmd.y,preventDefault(){}};
+ const ev={
+  key:cmd.key||'',repeat:!!cmd.repeat,shiftKey:!!cmd.shift,button:cmd.button|0,deltaY:cmd.dy||0,
+  canvasX:cmd.x,canvasY:cmd.y,preventDefault(){}
+ };
  cmdText=typeof cmd.text==='string'?cmd.text:null;
  if(cmd.t==='kd')handleKeyDown(ev);
  else if(cmd.t==='ku')handleKeyUp(ev);
@@ -1466,7 +2046,10 @@ function runCommand(cmd){
  else if(cmd.t==='start')startSession(!!cmd.resume);
  else if(cmd.t==='pause')started=false;
  else if(cmd.t==='fov')chooseFovFog(!!cmd.v);
- else if(cmd.t==='reset'){resetGameState(false,cmd.seed,cmd.rng);if(typeof cmd.note==='string')msg.textContent=cmd.note;}
+ else if(cmd.t==='reset'){
+  resetGameState(false,cmd.seed,cmd.rng);
+  if(typeof cmd.note==='string')msg.textContent=cmd.note;
+ }
  cmdText=null;
 }
 function handleKeyUp(e){const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false;}
@@ -1502,8 +2085,13 @@ if(k==='ArrowUp'||k==='w'){dlg.sel=(dlg.sel+dlg.options.length-1)%dlg.options.le
 if(e.key==='Enter'){selectDialogOption(dlg.sel);return;}
 }
 
-if(k==='m'&&!e.repeat&&started&&!mapOpen&&!uiOpen()&&worldZone==='base'){msg.textContent='Das Kartenarchiv (M) zeigt Level 0, Level 37 und Level Fun. In der Basis gibt es nichts zu kartieren.';playSfx('menu');return;}
-if(k==='m'&&!e.repeat&&started&&(!uiOpen()||mapOpen)&&(mapOpen||worldZone!=='base')){mapOpen=!mapOpen;keys={};moving=false;walkT=0;playSfx('menu');return;}
+if(k==='m'&&!e.repeat&&started&&!mapOpen&&!uiOpen()&&worldZone==='base'){
+ msg.textContent='Das Kartenarchiv (M) zeigt Level 0, Level 37 und Level Fun. In der Basis gibt es nichts zu kartieren.';
+ playSfx('menu');return;
+}
+if(k==='m'&&!e.repeat&&started&&(!uiOpen()||mapOpen)&&(mapOpen||worldZone!=='base')){
+ mapOpen=!mapOpen;keys={};moving=false;walkT=0;playSfx('menu');return;
+}
 if(mapOpen)return;
 if(k==='h'&&!e.repeat){if(kartMode&&worldZone==='level0')triggerKartHorn();else triggerShout();return;}
 if((k==='1'||k==='2'||k==='3')&&started&&!e.repeat&&!sleepAnim&&!uiOpen()){
@@ -1511,7 +2099,10 @@ if((k==='1'||k==='2'||k==='3')&&started&&!e.repeat&&!sleepAnim&&!uiOpen()){
  playSfx('menu');
  return;
 }
-if(k==='k'&&started&&!e.repeat&&!sleepAnim&&!dlg){invOpen=false;missionOpen=false;reportModalData=null;statsOpen=true;keys={};moving=false;walkT=0;playSfx('menu');return;}
+if(k==='k'&&started&&!e.repeat&&!sleepAnim&&!dlg){
+ invOpen=false;missionOpen=false;reportModalData=null;statsOpen=true;
+ keys={};moving=false;walkT=0;playSfx('menu');return;
+}
 if((k==='v'||k==='n')&&started&&!e.repeat&&!sleepAnim&&!dlg&&!invOpen&&!missionOpen){openMessages();return;}
 
 if(k==='i'&&started&&!e.repeat&&!sleepAnim){
@@ -1523,12 +2114,18 @@ return;
 if(k==='j'&&started&&!e.repeat&&!sleepAnim){
 invOpen=false;reportModalData=null;
 missionOpen=!missionOpen;playSfx('menu');
-if(missionOpen){missionSel=missionTab===0?activeMissionIdx:0;missionScroll=Math.max(0,missionSel-7);keepMissionVisible();keys={};moving=false;walkT=0;}
+if(missionOpen){
+ missionSel=missionTab===0?activeMissionIdx:0;missionScroll=Math.max(0,missionSel-7);keepMissionVisible();
+ keys={};moving=false;walkT=0;
+}
 return;
 }
 if(invOpen&&!e.repeat&&handleInventoryKey(e,k))return;
 if(missionOpen&&!e.repeat){
-if(e.key==='Tab'||k==='ArrowRight'||k==='d'||k==='ArrowLeft'||k==='a'){missionTab=1-missionTab;missionSel=missionTab===0?activeMissionIdx:0;missionScroll=0;keepMissionVisible();playSfx('menu');return;}
+if(e.key==='Tab'||k==='ArrowRight'||k==='d'||k==='ArrowLeft'||k==='a'){
+ missionTab=1-missionTab;missionSel=missionTab===0?activeMissionIdx:0;missionScroll=0;
+ keepMissionVisible();playSfx('menu');return;
+}
 const listLen=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
 if(k==='ArrowDown'||k==='s'){missionSel=(missionSel+1)%listLen;keepMissionVisible();playSfx('menu');return;}
 if(k==='ArrowUp'||k==='w'){missionSel=(missionSel+listLen-1)%listLen;keepMissionVisible();playSfx('menu');return;}
@@ -1541,7 +2138,13 @@ if((k==='e'||e.key==='Enter')&&started&&!e.repeat){
  const t=target();
  // Im Boot funkt E mit dem gewaehlten Funkgeraet; sonst steigt Jonas aus.
  if(poolBoatMode&&boatRadioReady()){useHotbarItem();return;}
- if(poolBoatMode||nearPoolBoat()||kartMode&&worldZone==='level0'||t||playerHidden||nearVentHatch()||(worldZone==='poolrooms'&&nearPoolExit())||(worldZone==='fun'&&nearFunExit())||(worldZone==='level0'&&(nearPoolPortal()||nearFunPortal()||nearLevel0Return()||(parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65)))||(worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11)){
+ if(poolBoatMode||nearPoolBoat()||kartMode&&worldZone==='level0'||t||playerHidden||nearVentHatch()||
+  (worldZone==='poolrooms'&&nearPoolExit())||
+  (worldZone==='fun'&&nearFunExit())||
+  (worldZone==='level0'&&(nearPoolPortal()||nearFunPortal()||nearLevel0Return()||
+   (parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65)))||
+  (worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11)
+ ){
   interact();
  }else{
   useHotbarItem();
@@ -1580,8 +2183,13 @@ function finishDrag(d,p){
  const u=invOpen?INV_UI:ST_UI;
  const inside=p.x>=u.px&&p.x<=u.px+u.pw&&p.y>=u.py&&p.y<=u.py+u.ph;
  if(!hit){if(!inside&&invOpen&&d.area==='inv'&&invSlots[d.idx])dropFromSlot(d.idx,true);return;}
- if(d.area==='inv'&&hit.area==='inv'){moveSlot(invSlots,d.idx,hit.idx);invSel=hit.idx;if(storageOpen){storageOpen.side=0;storageOpen.sel=hit.idx;}}
- else if(d.area==='store'&&hit.area==='store'){moveSlot(storageSlots(),d.idx,hit.idx);storageOpen.side=1;storageOpen.sel=hit.idx;}
+ if(d.area==='inv'&&hit.area==='inv'){
+  moveSlot(invSlots,d.idx,hit.idx);invSel=hit.idx;
+  if(storageOpen){storageOpen.side=0;storageOpen.sel=hit.idx;}
+ }
+ else if(d.area==='store'&&hit.area==='store'){
+  moveSlot(storageSlots(),d.idx,hit.idx);storageOpen.side=1;storageOpen.sel=hit.idx;
+ }
  else if(d.area==='inv'&&hit.area==='eq'){
   const s=invSlots[d.idx];
   if(s&&ITEM_DEFS[s.id].slot===EQUIP_SLOTS[hit.idx].id){toggleEquip(s.id,d.idx);clampInvSel();return;}
@@ -1590,19 +2198,31 @@ function finishDrag(d,p){
  else if(d.area==='eq'&&hit.area==='inv'){unequipSlot(EQUIP_SLOTS[d.idx].id);clampInvSel();return;}
  else if(d.area==='inv'&&hit.area==='store'){
   const id=invSlots[d.idx]&&invSlots[d.idx].id;
-  if(storageDef(storageOpen.id).lock===id){msg.textContent='Die '+ITEM_DEFS[id].name+' bleibt bei dir \u2013 sonst geht der Spind nicht mehr auf.';playSfx('menu');return;}
-  if(!transferInto(invSlots,d.idx,storageSlots(),hit.idx)){msg.textContent=storageDef(storageOpen.id).name+' ist voll.';playSfx('menu');return;}
+  if(storageDef(storageOpen.id).lock===id){
+   msg.textContent='Die '+ITEM_DEFS[id].name+' bleibt bei dir \u2013 sonst geht der Spind nicht mehr auf.';
+   playSfx('menu');return;
+  }
+  if(!transferInto(invSlots,d.idx,storageSlots(),hit.idx)){
+   msg.textContent=storageDef(storageOpen.id).name+' ist voll.';
+   playSfx('menu');return;
+  }
   if(id&&!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);
  }
  else if(d.area==='store'&&hit.area==='inv'){
-  if(!transferInto(storageSlots(),d.idx,invSlots,hit.idx)){msg.textContent='Dein Inventar ist voll.';playSfx('menu');return;}
+  if(!transferInto(storageSlots(),d.idx,invSlots,hit.idx)){
+   msg.textContent='Dein Inventar ist voll.';
+   playSfx('menu');return;
+  }
  }
  else return;
  rebuildInventory();checkMissionProgress();playSfx('menu');save();
 }
 let suppressClick=false;
 function mapTileAt(p){
- const g=getActiveGrid(worldZone),set=worldZone==='level0'?exploredTiles:(worldZone==='poolrooms'?exploredPoolTiles:exploredFunTiles),sw=590,sh=410,scale=Math.min(sw/g.w,sh/g.h),ox=20+(sw-g.w*scale)/2,oy=54+(sh-g.h*scale)/2,tx=Math.floor((p.x-ox)/scale),ty=Math.floor((p.y-oy)/scale);
+ const g=getActiveGrid(worldZone),
+  set=worldZone==='level0'?exploredTiles:(worldZone==='poolrooms'?exploredPoolTiles:exploredFunTiles),
+  sw=590,sh=410,scale=Math.min(sw/g.w,sh/g.h),ox=20+(sw-g.w*scale)/2,oy=54+(sh-g.h*scale)/2,
+  tx=Math.floor((p.x-ox)/scale),ty=Math.floor((p.y-oy)/scale);
  return {tx,ty,ok:tx>=0&&ty>=0&&tx<g.w&&ty<g.h&&set.has(tx+','+ty)};
 }
 function handlePointerDown(ev){
@@ -1624,13 +2244,31 @@ function handlePointerUp(ev){
  suppressClick=true;
  finishDrag(d,canvasPos(ev));
 }
-function handleWheel(ev){if(!missionOpen)return;const n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;if(n>8){missionSel=Math.max(0,Math.min(n-1,missionSel+(ev.deltaY>0?1:-1)));keepMissionVisible();playSfx('menu');}}
+function handleWheel(ev){
+ if(!missionOpen)return;
+ const n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
+ if(n>8){missionSel=Math.max(0,Math.min(n-1,missionSel+(ev.deltaY>0?1:-1)));keepMissionVisible();playSfx('menu');}
+}
 function handleCanvasClick(ev){
 if(mapOpen){
  const {tx,ty,ok}=mapTileAt(canvasPos(ev));
  if(ok){
-  if(ev.shiftKey){let best=-1,bd=Infinity;mapMarkers.forEach((m,i)=>{if(m.zone!==worldZone)return;const d=hyp(m.x-tx,m.y-ty);if(d<bd){bd=d;best=i;}});if(best>=0&&bd<3){mapMarkers.splice(best,1);msg.textContent='Kartenmarker entfernt.';}}
-  else if(mapMarkers.length<80){const label=cmdText;if(label&&label.trim()){mapMarkers.push({zone:worldZone,x:tx,y:ty,label:label.trim().slice(0,28)});msg.textContent='Marker gesetzt: '+label.trim().slice(0,28);}}
+  if(ev.shiftKey){
+   let best=-1,bd=Infinity;
+   mapMarkers.forEach((m,i)=>{
+    if(m.zone!==worldZone)return;
+    const d=hyp(m.x-tx,m.y-ty);
+    if(d<bd){bd=d;best=i;}
+   });
+   if(best>=0&&bd<3){mapMarkers.splice(best,1);msg.textContent='Kartenmarker entfernt.';}
+  }
+  else if(mapMarkers.length<80){
+   const label=cmdText;
+   if(label&&label.trim()){
+    mapMarkers.push({zone:worldZone,x:tx,y:ty,label:label.trim().slice(0,28)});
+    msg.textContent='Marker gesetzt: '+label.trim().slice(0,28);
+   }
+  }
   else msg.textContent='Maximal 80 Kartenmarker m\u00f6glich.';
   save();playSfx('menu');
  }else msg.textContent='Marker kannst du nur auf bereits kartierten Feldern setzen.';
@@ -1664,6 +2302,9 @@ if(invSel===idx){
 }else{invSel=idx;playSfx('menu');}
 }else if(missionOpen){
 const lx=64+14,ly=46+46,lw=248,n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
-if(sx>=lx&&sx<=lx+lw&&sy>=ly&&sy<=ly+362){const top=Math.max(0,Math.min(missionScroll,Math.max(0,n-8))),idx=Math.floor((sy-ly)/45)+top;if(idx<n){missionSel=idx;keepMissionVisible();playSfx('menu');}}
+if(sx>=lx&&sx<=lx+lw&&sy>=ly&&sy<=ly+362){
+ const top=Math.max(0,Math.min(missionScroll,Math.max(0,n-8))),idx=Math.floor((sy-ly)/45)+top;
+ if(idx<n){missionSel=idx;keepMissionVisible();playSfx('menu');}
+}
 }
 }

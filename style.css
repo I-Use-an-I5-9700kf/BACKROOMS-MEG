@@ -878,7 +878,10 @@ aside {
   margin: 0 auto 15px;
   border: 1px solid #527254;
   border-radius: 50%;
-  background: repeating-radial-gradient(circle,transparent 0 19px,#29442d 20px 21px),linear-gradient(90deg,transparent 49.5%,#29442d 50%,transparent 50.5%),linear-gradient(transparent 49.5%,#29442d 50%,transparent 50.5%);
+  background:
+    repeating-radial-gradient(circle,transparent 0 19px,#29442d 20px 21px),
+    linear-gradient(90deg,transparent 49.5%,#29442d 50%,transparent 50.5%),
+    linear-gradient(transparent 49.5%,#29442d 50%,transparent 50.5%);
   overflow: hidden;
 }
 .meg-radar:after {

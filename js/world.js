@@ -42,7 +42,11 @@ let poolShiftCount=0;
 // Darum steht sie nicht im Spielstand und gilt auch fuer aeltere Spielstaende.
 // Dunkelzonen wachsen von ihrem Kern aus Schritt fuer Schritt durch Gaenge und Raeume, bis sie DARK_ZONE_TILES
 // Felder umfassen. Ein dunkler Raum ist ein abgeschlossener Raum hinter genau einer Tuer ('D').
-const DARK_ZONE_CORES=[{x:32,y:18,name:'DUNKLE HALLE WEST'},{x:51,y:28,name:'AUSGEFALLENES ARCHIV'},{x:16,y:30,name:'TIEFEN-DUNKELZONE'}];
+const DARK_ZONE_CORES=[
+ {x:32,y:18,name:'DUNKLE HALLE WEST'},
+ {x:51,y:28,name:'AUSGEFALLENES ARCHIV'},
+ {x:16,y:30,name:'TIEFEN-DUNKELZONE'}
+];
 const DARK_ZONE_TILES=210,DARK_POCKET_MAX=6,DARK_ROOM_MAX=60,DARK_ROOMS_BASE=5,DARK_ROOMS_SECTOR=2;
 let darkMap=new Uint8Array(0),darkMapRows=null,darkAreas=[];
 function level0DarkMap(){if(darkMapRows!==MAP0)buildDarkMap();return darkMap;}
@@ -159,11 +163,18 @@ for(const a of areas){
    const x=cx+dx,y=cy+dy;
    if(x<0||y<0||x>=w||y>=h||rows[y][x]!=='#'||m[y*w+x])continue;
    let lit=false;
-   for(let ey=-1;ey<=1&&!lit;ey++)for(let ex=-1;ex<=1;ex++){const nx=x+ex,ny=y+ey;if(open(nx,ny)&&!m[ny*w+nx]){lit=true;break;}}
+   for(let ey=-1;ey<=1&&!lit;ey++)for(let ex=-1;ex<=1;ex++){
+    const nx=x+ex,ny=y+ey;
+    if(open(nx,ny)&&!m[ny*w+nx]){lit=true;break;}
+   }
    if(!lit){m[y*w+x]=a.kind;walls.push(y*w+x);}
   }
  }
- for(const i of walls){a.tiles.push(i);const x=i%w,y=(i-x)/w;if(x<a.x0)a.x0=x;if(y<a.y0)a.y0=y;if(x>a.x1)a.x1=x;if(y>a.y1)a.y1=y;}
+ for(const i of walls){
+  a.tiles.push(i);
+  const x=i%w,y=(i-x)/w;
+  if(x<a.x0)a.x0=x;if(y<a.y0)a.y0=y;if(x>a.x1)a.x1=x;if(y>a.y1)a.y1=y;
+ }
 }
 buildLevel0Furniture(rows,w,h,areas);
 }
@@ -192,11 +203,23 @@ for(const a of areas){
  const style=rng()<0.5?'A':'B';
  const floor=a.tiles.filter(i=>{const x=i%w,y=(i-x)/w;return rows[y][x]==='.';});
  const inRoom=new Set(floor),dist=new Map([[a.entry,0]]),q=[a.entry];
- for(let k=0;k<q.length;k++){const cx=q[k]%w,cy=(q[k]-cx)/w;for(const [ex,ey] of N4){const ni=(cy+ey)*w+cx+ex;if(inRoom.has(ni)&&!dist.has(ni)){dist.set(ni,dist.get(q[k])+1);q.push(ni);}}}
+ for(let k=0;k<q.length;k++){
+  const cx=q[k]%w,cy=(q[k]-cx)/w;
+  for(const [ex,ey] of N4){
+   const ni=(cy+ey)*w+cx+ex;
+   if(inRoom.has(ni)&&!dist.has(ni)){dist.set(ni,dist.get(q[k])+1);q.push(ni);}
+  }
+ }
  const order=floor.filter(i=>dist.get(i)>1).map(i=>[i,dist.get(i)+rng()*0.9]).sort((p,r)=>r[1]-p[1]).map(p=>p[0]);
  const want=Math.max(3,Math.min(8,Math.round(floor.length*0.4))),used=new Set();
  const allReachable=()=>{const seen=new Set([a.entry]),s=[a.entry];
-  for(let k=0;k<s.length;k++){const cx=s[k]%w,cy=(s[k]-cx)/w;for(const [ex,ey] of N4){const ni=(cy+ey)*w+cx+ex;if(inRoom.has(ni)&&!used.has(ni)&&!seen.has(ni)){seen.add(ni);s.push(ni);}}}
+  for(let k=0;k<s.length;k++){
+   const cx=s[k]%w,cy=(s[k]-cx)/w;
+   for(const [ex,ey] of N4){
+    const ni=(cy+ey)*w+cx+ex;
+    if(inRoom.has(ni)&&!used.has(ni)&&!seen.has(ni)){seen.add(ni);s.push(ni);}
+   }
+  }
   return seen.size===floor.length-used.size;};
  for(const i of order){if(used.size>=want)break;used.add(i);if(!allReachable())used.delete(i);}
  furnishLevel0Tiles(list,solid,[...used].sort((p,r)=>p-r).map(i=>({x:i%w,y:(i-i%w)/w})),used,style,rng,w,isWall,false);
@@ -205,7 +228,9 @@ for(const a of areas){
 // Boden, also bleibt um den Haufen ein Gang, und kein Weg wird versperrt. Grundkarte 1 bis 2 Haufen, jeder angebaute
 // Sektor mit halber Chance einer. Fallgruben, Smiler-Plaetze und Wegpunkte von Markus und Leon bleiben frei.
 const keep=new Set();
-const keepAt=(x,y)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)keep.add((Math.floor(y)+dy)*w+Math.floor(x)+dx);};
+const keepAt=(x,y)=>{
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)keep.add((Math.floor(y)+dy)*w+Math.floor(x)+dx);
+};
 for(const p of pitfalls)keepAt(p.x,p.y);
 for(const s of SMILER_DARK_SPOTS)keepAt(s.x,s.y);
 for(const e of [markus,...people.filter(p=>p.id==='leon')])for(const wp of e.waypoints||[])keepAt(wp.x,wp.y);
@@ -239,14 +264,25 @@ function furnishLevel0Tiles(list,solid,tiles,used,style,rng,w,isWall,open){
  const piece=(t,kind,extra)=>({style,x:t.x,y:t.y,kind,rot:0,ox:r(-5,5),oy:r(-5,5),...extra});
  const rest=[];
  if(style==='B'){
-  // Laengste gerade Reihe belegter Felder an einer Wand (in offenen Hallen auch frei stehend) traegt das ueberlange Sofa.
+  // Laengste gerade Reihe belegter Felder an einer Wand (in offenen Hallen auch frei stehend)
+  // traegt das ueberlange Sofa.
   let best=null;
   for(const t of tiles)for(const [dx,dy,dir] of [[1,0,'h'],[0,1,'v']]){
-   const run=[t];while(used.has((run[run.length-1].y+dy)*w+run[run.length-1].x+dx))run.push({x:run[run.length-1].x+dx,y:run[run.length-1].y+dy});
-   const wallSide=dir==='h'?(run.every(p=>isWall(p.x,p.y-1))?-1:(run.every(p=>isWall(p.x,p.y+1))?1:0)):(run.every(p=>isWall(p.x-1,p.y))?-1:(run.every(p=>isWall(p.x+1,p.y))?1:0));
+   const run=[t];
+   while(used.has((run[run.length-1].y+dy)*w+run[run.length-1].x+dx))
+    run.push({x:run[run.length-1].x+dx,y:run[run.length-1].y+dy});
+   const wallSide=dir==='h'?
+    (run.every(p=>isWall(p.x,p.y-1))?-1:(run.every(p=>isWall(p.x,p.y+1))?1:0)):
+    (run.every(p=>isWall(p.x-1,p.y))?-1:(run.every(p=>isWall(p.x+1,p.y))?1:0));
    if(run.length>=2&&(wallSide||open)&&(!best||run.length>best.run.length))best={run,dir,wallSide};
   }
-  if(best){const t0=best.run[0];list.push({style,x:t0.x,y:t0.y,kind:'sofaLong',len:best.run.length,dir:best.dir,side:best.wallSide,rot:0,ox:0,oy:0});}
+  if(best){
+   const t0=best.run[0];
+   list.push({
+    style,x:t0.x,y:t0.y,kind:'sofaLong',
+    len:best.run.length,dir:best.dir,side:best.wallSide,rot:0,ox:0,oy:0
+   });
+  }
   for(const t of tiles)if(!best||!best.run.some(p=>p.x===t.x&&p.y===t.y))rest.push(t);
   for(const t of rest){
    const wall=isWall(t.x-1,t.y)?-1:(isWall(t.x+1,t.y)?1:0);
@@ -260,7 +296,10 @@ function furnishLevel0Tiles(list,solid,tiles,used,style,rng,w,isWall,open){
    const kind=pick(['table','table','chairUp','officeUp','cabinetSide','lampDown','chair']);
    const p=piece(t,kind,{rot:kind==='cabinetSide'?r(1.2,1.8):r(-0.7,0.7)});
    p.ox+=Math.max(-14,Math.min(14,(mx-t.x)*tile*0.4));p.oy+=Math.max(-14,Math.min(14,(my-t.y)*tile*0.4));
-   if(kind==='table'||rng()<0.5){p.top=pick(['chair','chair','officeUp','chairUp']);p.topRot=r(-0.9,0.9);p.tox=r(-7,7);p.toy=r(-7,7);}
+   if(kind==='table'||rng()<0.5){
+    p.top=pick(['chair','chair','officeUp','chairUp']);
+    p.topRot=r(-0.9,0.9);p.tox=r(-7,7);p.toy=r(-7,7);
+   }
    list.push(p);
   }
  }
@@ -271,7 +310,10 @@ function furnishLevel0Tiles(list,solid,tiles,used,style,rng,w,isWall,open){
 // auseinander. Aendert nur Fels, Wege bleiben also erhalten.
 function placeDarkRooms(rows,rng,xa,xb,count){
 const h=rows.length,w=rows[0].length,r=rows.map(s=>s.split(''));
-const rock=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(y<1||x<1||y>=h-1||x>=w-1||r[y][x]!=='#')return false;return true;};
+const rock=(x0,y0,x1,y1)=>{
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(y<1||x<1||y>=h-1||x>=w-1||r[y][x]!=='#')return false;
+ return true;
+};
 const doorsOf=(x0,y0,rw,rh)=>{
  const d=[],at=(dx,dy,ox,oy)=>{const x=dx+ox,y=dy+oy;if(x>0&&y>0&&x<w-1&&y<h-1&&r[y][x]==='.')d.push([dx,dy]);};
  for(let x=x0+1;x<x0+rw-1;x++){at(x,y0-1,0,-1);at(x,y0+rh,0,1);}
@@ -280,7 +322,9 @@ const doorsOf=(x0,y0,rw,rh)=>{
 };
 // Alle passenden Stellen sammeln, dann in Zufallsreihenfolge besetzen, mit Abstand zwischen den Raeumen.
 const cand=[];
-for(let rh=3;rh<=5;rh++)for(let rw=4;rw<=6;rw++)for(let y0=2;y0+rh<h-1;y0++)for(let x0=Math.max(2,xa);x0+rw<=Math.min(w-2,xb);x0++){
+for(let rh=3;rh<=5;rh++)for(let rw=4;rw<=6;rw++)for(let y0=2;y0+rh<h-1;y0++)for(
+ let x0=Math.max(2,xa);x0+rw<=Math.min(w-2,xb);x0++
+){
  if(x0<22&&y0<15)continue;
  if(rock(x0-1,y0-1,x0+rw,y0+rh)&&doorsOf(x0,y0,rw,rh).length)cand.push([x0,y0,rw,rh]);
 }
@@ -304,16 +348,23 @@ function level0SectorRoomRng(k,seed=worldSeed){return createRng((seed^Math.imul(
 function addDarkRoomsToOldLevel0(){
 if(MAP0.some(row=>row.indexOf('D')>=0))return;
 let rows=placeDarkRooms(MAP0,level0SectorRoomRng(0),1,71,DARK_ROOMS_BASE);
-for(let k=1;k<=level0Expansions;k++)rows=placeDarkRooms(rows,level0SectorRoomRng(k),72+32*(k-1)+1,72+32*k-1,DARK_ROOMS_SECTOR);
+for(let k=1;k<=level0Expansions;k++)
+ rows=placeDarkRooms(rows,level0SectorRoomRng(k),72+32*(k-1)+1,72+32*k-1,DARK_ROOMS_SECTOR);
 MAP0=rows;
 }
 // Tueren zu dunklen Raeumen ('D' in MAP0): zu, bis jemand sie mit E oeffnet oder eine Figur hindurchgeht.
-// Zustand je Tuer {x,y,name,open,t,autoOpen,idle,pIn,pSide,slamIn}, angelegt erst beim ersten Oeffnen; fehlt er, ist die Tuer zu.
+// Zustand je Tuer {x,y,name,open,t,autoOpen,idle,pIn,pSide,slamIn}, angelegt erst beim ersten Oeffnen;
+// fehlt er, ist die Tuer zu.
 // pIn/pSide: Jonas steht im Rahmen, und von welcher Seite er kam; slamIn: Sekunden bis zum Zuknallen hinter ihm.
 let level0DoorStates={};
 const LEVEL0_DOOR_CLOSED={open:false,t:0};
 function level0DoorState(tx,ty){return level0DoorStates[tx+','+ty]||LEVEL0_DOOR_CLOSED;}
-function level0DoorFor(tx,ty){const k=tx+','+ty;return level0DoorStates[k]||(level0DoorStates[k]={x:tx,y:ty,name:'T\u00fcr',l0:true,open:false,t:0,autoOpen:false,idle:0,pIn:false,pSide:0,slamIn:0});}
+function level0DoorFor(tx,ty){
+const k=tx+','+ty;
+return level0DoorStates[k]||(level0DoorStates[k]={
+ x:tx,y:ty,name:'T\u00fcr',l0:true,open:false,t:0,autoOpen:false,idle:0,pIn:false,pSide:0,slamIn:0
+});
+}
 function level0DoorPassable(tx,ty){const d=level0DoorState(tx,ty);return d.open&&d.t>.4;}
 // Welche Level-0-Tueren gerade die Sicht freigeben: Teil des Schluessels von updateFov, damit der Blick
 // sich auch dann erneuert, wenn eine Tuer vor dem stehenden Jonas auf- oder zugeht.
@@ -325,7 +376,12 @@ return s;
 }
 let level0DoorList=[],level0DoorRows=null;
 function level0DoorTiles(){
-if(level0DoorRows!==MAP0){level0DoorRows=MAP0;level0DoorList=[];MAP0.forEach((row,y)=>{for(let x=row.indexOf('D');x>=0;x=row.indexOf('D',x+1))level0DoorList.push({x,y});});}
+if(level0DoorRows!==MAP0){
+ level0DoorRows=MAP0;level0DoorList=[];
+ MAP0.forEach((row,y)=>{
+  for(let x=row.indexOf('D');x>=0;x=row.indexOf('D',x+1))level0DoorList.push({x,y});
+ });
+}
 return level0DoorList;
 }
 function blocksSight(g,x,y){const ch=g.rows[y][x];return ch==='#'||(ch==='D'&&!level0DoorPassable(x,y));}
@@ -449,7 +505,11 @@ for(let i=0;i<w*h;i++){
  const id=sizes.length,st=[i];comp[i]=id;let n=0;
  while(st.length){
   const j=st.pop(),x=j%w,y=(j/w)|0;n++;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,k=b*w+a;if(a<0||b<0||a>=w||b>=h||comp[k]>=0||rows[b][a]==='#')continue;comp[k]=id;st.push(k);}
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const a=x+dx,b=y+dy,k=b*w+a;
+   if(a<0||b<0||a>=w||b>=h||comp[k]>=0||rows[b][a]==='#')continue;
+   comp[k]=id;st.push(k);
+  }
  }
  sizes.push(n);
 }
@@ -552,31 +612,62 @@ function expandLevel0World(announce=true){
  // Jede Zeile nur einmal in ein Arbeitsarray umwandeln: vermeidet hunderte String-Neuaufbauten pro Sektor.
  const rows=MAP0.map(row=>(row+'#'.repeat(32)).split(''));W0=newW;
  const set=(x,y,ch)=>{if(y>0&&y<H0-1&&x>0&&x<W0-1)rows[y][x]=ch;};
- const path=(x1,y1,x2,y2)=>{let x=x1,y=y1;while(x!==x2){set(x,y,'.');x+=x<x2?1:-1;}while(y!==y2){set(x,y,'.');y+=y<y2?1:-1;}set(x,y,'.');};
+ const path=(x1,y1,x2,y2)=>{
+  let x=x1,y=y1;
+  while(x!==x2){set(x,y,'.');x+=x<x2?1:-1;}
+  while(y!==y2){set(x,y,'.');y+=y<y2?1:-1;}
+  set(x,y,'.');
+ };
  path(oldW-12,gy,oldW+29,gy);
- for(let i=0;i<8;i++){const rw=4+Math.floor(rng()*5),rh=4+Math.floor(rng()*5),rx=oldW+2+Math.floor(rng()*19),ry=2+Math.floor(rng()*(H0-rh-4));for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.');path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));}
- MAP0=sealLevel0(placeDarkRooms(rows.map(row=>{row[W0-1]='#';return row.join('');}),level0SectorRoomRng(level0Expansions+1),oldW+1,newW-1,DARK_ROOMS_SECTOR));
+ for(let i=0;i<8;i++){
+  const rw=4+Math.floor(rng()*5),rh=4+Math.floor(rng()*5),
+   rx=oldW+2+Math.floor(rng()*19),ry=2+Math.floor(rng()*(H0-rh-4));
+  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.');
+  path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));
+ }
+ MAP0=sealLevel0(placeDarkRooms(
+  rows.map(row=>{row[W0-1]='#';return row.join('');}),
+  level0SectorRoomRng(level0Expansions+1),oldW+1,newW-1,DARK_ROOMS_SECTOR
+ ));
  level0Expansions++;generatedChunks.add('level0-east-'+level0Expansions);miniMapDirty=true;
  if(announce)msg.textContent='Neuer Level-0-Sektor generiert. Die Erkundung geht weiter.';
  scheduleExpansionSave();
 }
 function ensureLevel0Expansion(){if(worldZone==='level0'&&player.x>W0-12)expandLevel0World();}
 function expandPoolroomsWorld(announce=true){
- const oldW=WP,newW=oldW+32,gy=Math.max(3,Math.min(HP-4,Math.floor(player.y))),rng=createRng((worldSeed^0x51ed270b^((poolExpansions+1)*0x45d9f3b))>>>0);
+ const oldW=WP,newW=oldW+32,gy=Math.max(3,Math.min(HP-4,Math.floor(player.y))),
+  rng=createRng((worldSeed^0x51ed270b^((poolExpansions+1)*0x45d9f3b))>>>0);
  const rows=MAP_POOL.map(row=>(row+'#'.repeat(32)).split(''));
  poolDepth=poolDepth.map(row=>{const next=new Uint8Array(newW);next.set(row);return next;});WP=newW;
  // Outpost Beta (x 45-51, y 4-9) bleibt beim Anbau unangetastet.
- const set=(x,y,ch,d=0)=>{if(x>=45&&x<=51&&y>=4&&y<=9)return;if(y>0&&y<HP-1&&x>0&&x<WP-1){rows[y][x]=ch;poolDepth[y][x]=ch==='.'?d:0;}};
- const path=(x1,y1,x2,y2)=>{let x=x1,y=y1;while(x!==x2){set(x,y,'.',0);x+=x<x2?1:-1;}while(y!==y2){set(x,y,'.',0);y+=y<y2?1:-1;}set(x,y,'.',0);};
+ const set=(x,y,ch,d=0)=>{
+  if(x>=45&&x<=51&&y>=4&&y<=9)return;
+  if(y>0&&y<HP-1&&x>0&&x<WP-1){rows[y][x]=ch;poolDepth[y][x]=ch==='.'?d:0;}
+ };
+ const path=(x1,y1,x2,y2)=>{
+  let x=x1,y=y1;
+  while(x!==x2){set(x,y,'.',0);x+=x<x2?1:-1;}
+  while(y!==y2){set(x,y,'.',0);y+=y<y2?1:-1;}
+  set(x,y,'.',0);
+ };
  path(oldW-12,gy,oldW+29,gy);
- for(let i=0;i<7;i++){const rw=5+Math.floor(rng()*5),rh=5+Math.floor(rng()*5),rx=oldW+2+Math.floor(rng()*17),ry=2+Math.floor(rng()*(HP-rh-4));for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.',0);const depth=1+Math.floor(rng()*2);for(let y=ry+1;y<ry+rh-1;y++)for(let x=rx+1;x<rx+rw-1;x++)set(x,y,'.',depth);path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));}
+ for(let i=0;i<7;i++){
+  const rw=5+Math.floor(rng()*5),rh=5+Math.floor(rng()*5),
+   rx=oldW+2+Math.floor(rng()*17),ry=2+Math.floor(rng()*(HP-rh-4));
+  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.',0);
+  const depth=1+Math.floor(rng()*2);
+  for(let y=ry+1;y<ry+rh-1;y++)for(let x=rx+1;x<rx+rw-1;x++)set(x,y,'.',depth);
+  path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));
+ }
  MAP_POOL=rows.map(row=>{row[WP-1]='#';return row.join('');});
  poolExpansions++;generatedChunks.add('pool-east-'+poolExpansions);miniMapDirty=true;
  if(announce)msg.textContent='Neuer Poolrooms-Abschnitt generiert. Die Becken setzen sich endlos fort.';
  scheduleExpansionSave();
 }
 // Auf Hoehe von Outpost Beta wuerde der Verbindungsgang durch den Aussenposten fuehren.
-function ensurePoolroomsExpansion(){if(worldZone==='poolrooms'&&player.x>WP-12&&!(player.x<53&&player.y>=3&&player.y<11))expandPoolroomsWorld();}
+function ensurePoolroomsExpansion(){
+if(worldZone==='poolrooms'&&player.x>WP-12&&!(player.x<53&&player.y>=3&&player.y<11))expandPoolroomsWorld();
+}
 /* LEVEL FUN (KAPITEL 2): eigener, kompakter Grundriss */
 function buildFunMap(){
  const rows=Array.from({length:HF},() => "#".repeat(WF));
@@ -594,12 +685,23 @@ function buildFunMap(){
 MAP_FUN=buildFunMap();
 
 function expandFunWorld(announce=true){
- const oldW=WF,newW=oldW+32,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),rng=createRng((worldSeed^0x2c1b3c6d^((funExpansions+1)*0x27d4eb2d))>>>0);
+ const oldW=WF,newW=oldW+32,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),
+  rng=createRng((worldSeed^0x2c1b3c6d^((funExpansions+1)*0x27d4eb2d))>>>0);
  const rows=MAP_FUN.map(row=>(row+'#'.repeat(32)).split(''));WF=newW;
  const set=(x,y,ch)=>{if(y>0&&y<HF-1&&x>0&&x<WF-1)rows[y][x]=ch;};
- const path=(x1,y1,x2,y2)=>{let x=x1,y=y1;while(x!==x2){set(x,y,'.');x+=x<x2?1:-1;}while(y!==y2){set(x,y,'.');y+=y<y2?1:-1;}set(x,y,'.');};
+ const path=(x1,y1,x2,y2)=>{
+  let x=x1,y=y1;
+  while(x!==x2){set(x,y,'.');x+=x<x2?1:-1;}
+  while(y!==y2){set(x,y,'.');y+=y<y2?1:-1;}
+  set(x,y,'.');
+ };
  path(oldW-12,gy,newW-2,gy);
- for(let i=0;i<8;i++){const rw=4+Math.floor(rng()*6),rh=4+Math.floor(rng()*6),rx=oldW+2+Math.floor(rng()*18),ry=2+Math.floor(rng()*(HF-rh-4));for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.');path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));}
+ for(let i=0;i<8;i++){
+  const rw=4+Math.floor(rng()*6),rh=4+Math.floor(rng()*6),
+   rx=oldW+2+Math.floor(rng()*18),ry=2+Math.floor(rng()*(HF-rh-4));
+  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.');
+  path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));
+ }
  MAP_FUN=rows.map(row=>{row[WF-1]='#';return row.join('');});
  funExpansions++;generatedChunks.add('fun-east-'+funExpansions);miniMapDirty=true;
  if(announce)msg.textContent='Ein neuer Party-Sektor von Level Fun wurde generiert.';
@@ -626,7 +728,8 @@ const R=(id,name,x0,x1,y0,y1,dx,side,fl,col,dname)=>{
 };
 // Nordband (Tueren unten, oeffnen zum Hauptkorridor)
 R('quartier','Quartier Jonas & Leon',1,7,1,5,4,'S','wood','#b5aa83','Quartier-T\u00fcr');
-R('schleuse','Nordtor-Schleuse',9,12,1,5,10,'S','metal','#8b9da1','Level-0-Rolltor');DOOR_DEFS[DOOR_DEFS.length-1].kind='level0Gate';
+R('schleuse','Nordtor-Schleuse',9,12,1,5,10,'S','metal','#8b9da1','Level-0-Rolltor');
+DOOR_DEFS[DOOR_DEFS.length-1].kind='level0Gate';
 R('aufenthalt','Aufenthaltsraum',14,20,1,5,17,'S','carpet','#b59a75','Aufenthaltsraum-T\u00fcr');
 R('leitstelle','Leitstelle',22,27,1,5,24,'S','carpet','#879b82','Leitstellen-T\u00fcr');
 R('miller','Miller-B\u00fcro',29,33,1,5,31,'S','carpet','#8fa37a','Miller-B\u00fcro-T\u00fcr');
@@ -646,7 +749,8 @@ R('wq_c','Wohnquartier C',13,17,18,23,15,'N','wood','#a8b09a','Wohnquartier-C-T\
 R('wq_g','Gemeinschaftsraum',19,24,18,23,21,'N','carpet','#b5a88a','Gemeinschaftsraum-T\u00fcr');
 R('ausruestung','Ausr\u00fcstungskammer',26,30,18,23,28,'N','conc','#a2a8b0','Ausr\u00fcstungskammer-T\u00fcr');
 R('training','Trainingshalle',32,46,18,23,38,'N','conc','#b89a8a','Trainingshallen-T\u00fcr');
- R('garage','Fahrzeuggarage',49,56,18,23,52,'N','conc','#87959a','Garagen-Rolltor');DOOR_DEFS[DOOR_DEFS.length-1].kind='rolltor';
+ R('garage','Fahrzeuggarage',49,56,18,23,52,'N','conc','#87959a','Garagen-Rolltor');
+ DOOR_DEFS[DOOR_DEFS.length-1].kind='rolltor';
  // Doppelt breites Rolltor (Felder 52 und 53), davor ein zwei Felder breiter Zugang bis in den Korridor.
  DOOR_DEFS[DOOR_DEFS.length-1].w=2;g[15][53]='.';g[16][53]='.';
 // Bibliothek im Ostfluegel, direkt ueber der Fahrzeuggarage.
@@ -673,69 +777,115 @@ const DOOR_MS=380;
    buildProps() verwirft Moebel, die Waende/Tueren/Tuervorraeume belegen oder Wege abschneiden. */
 const PROP_GRID=Array.from({length:H},()=>new Uint8Array(W));
 const DROPPED_PROPS=[];
-const P=(kind,x,y,w,h,o={})=>({kind,tx:x,ty:y,tw:w,th:h,x:x+w/2,y:y+h/2,w:w-.08,h:h-.08,solid:!['rug','mat','chair','gamingchair','clutter'].includes(kind),...o});
+const P=(kind,x,y,w,h,o={})=>({
+ kind,tx:x,ty:y,tw:w,th:h,x:x+w/2,y:y+h/2,w:w-.08,h:h-.08,
+ solid:!['rug','mat','chair','gamingchair','clutter'].includes(kind),...o
+});
 const RAW_BASE_PROPS=[
 // Korridor-Deko
 P('plant',1,7,1,1),P('plant',46,7,1,1),P('plant',1,16,1,1),P('plant',46,16,1,1),P('plant',24,15,1,1),
-P('bench',20,7,2,1,{back:'n'}),P('bench',33,7,2,1,{back:'n'}),P('bench',10,15,2,1,{back:'n'}),P('bench',30,15,2,1,{back:'n'}),
-P('watercooler',1,8,1,1,{name:'Wasserspender',act:'cooler'}),P('vending',40,7,1,1,{name:'Wasserautomat',act:'bottle_machine'}),
-P('trashbin',12,15,1,1,{name:'M\u00fclleimer',store:'muell_c4'}),P('trashbin',41,7,1,1,{name:'M\u00fclleimer',store:'muell_kantine'}),
+P('bench',20,7,2,1,{back:'n'}),P('bench',33,7,2,1,{back:'n'}),
+P('bench',10,15,2,1,{back:'n'}),P('bench',30,15,2,1,{back:'n'}),
+P('watercooler',1,8,1,1,{name:'Wasserspender',act:'cooler'}),
+P('vending',40,7,1,1,{name:'Wasserautomat',act:'bottle_machine'}),
+P('trashbin',12,15,1,1,{name:'M\u00fclleimer',store:'muell_c4'}),
+P('trashbin',41,7,1,1,{name:'M\u00fclleimer',store:'muell_kantine'}),
 // Quartier Jonas & Leon
-P('rug',2,3,3,2),P('bed',1,1,2,1,{rest:true,name:'Jonas Bett'}),P('shelf',3,1,1,1,{name:'Nachttisch',act:'nightstand'}),P('bed',5,1,2,1,{rest:true,name:'Leon Bett',chest:true}),
-P('locker',4,1,1,1,{name:'Pers\u00f6nlicher Spind',store:'spind_quartier'}),P('plant',7,1,1,1),P('radio',1,5,1,1,{name:'Quartier-Radio',act:'radio'}),
-P('desk',1,2,1,1,{name:'Jonas Schreibtisch',act:'desk_jonas'}),P('chair',2,2,1,1),P('desk_pc',7,2,1,1,{name:'Leons Schreibtisch mit Gaming-PC',act:'desk_leon'}),
-P('gamingchair',6,3,1,1,{name:'Gaming-Stuhl'}),P('tv',7,3,1,1,{name:'Fernseher',act:'tv_quarters'}),P('console',7,4,1,1,{name:'Xbox',act:'xbox'}),
+P('rug',2,3,3,2),P('bed',1,1,2,1,{rest:true,name:'Jonas Bett'}),P('shelf',3,1,1,1,{name:'Nachttisch',act:'nightstand'}),
+P('bed',5,1,2,1,{rest:true,name:'Leon Bett',chest:true}),
+P('locker',4,1,1,1,{name:'Pers\u00f6nlicher Spind',store:'spind_quartier'}),P('plant',7,1,1,1),
+P('radio',1,5,1,1,{name:'Quartier-Radio',act:'radio'}),
+P('desk',1,2,1,1,{name:'Jonas Schreibtisch',act:'desk_jonas'}),P('chair',2,2,1,1),
+P('desk_pc',7,2,1,1,{name:'Leons Schreibtisch mit Gaming-PC',act:'desk_leon'}),
+P('gamingchair',6,3,1,1,{name:'Gaming-Stuhl'}),P('tv',7,3,1,1,{name:'Fernseher',act:'tv_quarters'}),
+P('console',7,4,1,1,{name:'Xbox',act:'xbox'}),
 P('shelf',1,3,1,2,{name:'B\u00fccherregal',act:'shelf_quarters'}),P('sofa',6,5,2,1,{name:'Gaming-Sofa',act:'nap'}),
 // Nordtor-Schleuse
-P('rug',9,2,2,2),P('crate',12,1,1,1,{name:'Kleine Lagerkiste',store:'kiste_schleuse'}),P('crate',12,2,1,1),P('locker',9,5,1,1),P('bench',12,4,1,2,{back:'e'}),
+P('rug',9,2,2,2),P('crate',12,1,1,1,{name:'Kleine Lagerkiste',store:'kiste_schleuse'}),P('crate',12,2,1,1),
+P('locker',9,5,1,1),P('bench',12,4,1,2,{back:'e'}),
 // Aufenthaltsraum
-P('rug',14,2,4,3),P('sofa',14,1,3,1,{rest:true,name:'Aufenthalts-Sofa'}),P('sofa',18,1,2,1,{name:'Zweiersofa',act:'nap'}),P('table',15,3,2,1),P('shelf',20,1,1,2),P('plant',20,5,1,1),P('plant',14,5,1,1),
+P('rug',14,2,4,3),P('sofa',14,1,3,1,{rest:true,name:'Aufenthalts-Sofa'}),
+P('sofa',18,1,2,1,{name:'Zweiersofa',act:'nap'}),P('table',15,3,2,1),P('shelf',20,1,1,2),
+P('plant',20,5,1,1),P('plant',14,5,1,1),
 // Leitstelle
-P('desk_pc',22,1,2,1,{name:'Funkkonsole',act:'terminal'}),P('desk_pc',25,1,2,1,{name:'Lagemonitor',act:'terminal'}),P('shelf',27,1,1,2),P('table',23,3,3,1,{name:'Lagetisch'}),P('plant',27,5,1,1),P('shelf',22,5,1,1),
+P('desk_pc',22,1,2,1,{name:'Funkkonsole',act:'terminal'}),P('desk_pc',25,1,2,1,{name:'Lagemonitor',act:'terminal'}),
+P('shelf',27,1,1,2),P('table',23,3,3,1,{name:'Lagetisch'}),P('plant',27,5,1,1),P('shelf',22,5,1,1),
 // Miller-Buero
-P('rug',30,2,3,2),P('desk_pc',30,1,2,1,{name:'Miller Schreibtisch',act:'terminal'}),P('chair',31,2,1,1),P('shelf',29,1,1,2),P('shelf',33,1,1,2),P('sofa',29,4,2,1,{name:'Besuchersofa',act:'nap'}),P('table',33,3,1,1),P('plant',33,5,1,1),
+P('rug',30,2,3,2),P('desk_pc',30,1,2,1,{name:'Miller Schreibtisch',act:'terminal'}),P('chair',31,2,1,1),
+P('shelf',29,1,1,2),P('shelf',33,1,1,2),P('sofa',29,4,2,1,{name:'Besuchersofa',act:'nap'}),
+P('table',33,3,1,1),P('plant',33,5,1,1),
 // Kantine
-P('counter',35,1,3,1,{name:'Essensausgabe',act:'meal'}),P('fridge',38,1,1,1,{name:'Vorratslager der Kantine',store:'kantine_vorrat'}),P('counter',39,1,2,1),P('plant',41,1,1,1),
-P('table',36,3,2,1),P('table',39,3,2,1),P('bench',36,4,2,1,{style:'cushion',back:'s',solid:false,act:'seat',seat:'up',name:'Sitzbank'}),P('bench',39,4,2,1,{style:'cushion',back:'s',solid:false,act:'seat',seat:'up',name:'Sitzbank'}),
-P('chair',35,3,1,1,{act:'seat',seat:'right',name:'Stuhl'}),P('chair',41,3,1,1,{act:'seat',seat:'left',name:'Stuhl'}),P('plant',41,5,1,1),
+P('counter',35,1,3,1,{name:'Essensausgabe',act:'meal'}),
+P('fridge',38,1,1,1,{name:'Vorratslager der Kantine',store:'kantine_vorrat'}),P('counter',39,1,2,1),P('plant',41,1,1,1),
+P('table',36,3,2,1),P('table',39,3,2,1),
+P('bench',36,4,2,1,{style:'cushion',back:'s',solid:false,act:'seat',seat:'up',name:'Sitzbank'}),
+P('bench',39,4,2,1,{style:'cushion',back:'s',solid:false,act:'seat',seat:'up',name:'Sitzbank'}),
+P('chair',35,3,1,1,{act:'seat',seat:'right',name:'Stuhl'}),
+P('chair',41,3,1,1,{act:'seat',seat:'left',name:'Stuhl'}),P('plant',41,5,1,1),
 // Lager
-P('shelf',43,1,1,3,{name:'Gemeinschaftslager',store:'lager_gemein'}),P('shelf',46,1,1,3),P('crate',44,1,1,1),P('crate',45,1,1,1),P('crate',45,3,1,1),P('locker',43,5,1,1),P('crate',46,5,1,1),
+P('shelf',43,1,1,3,{name:'Gemeinschaftslager',store:'lager_gemein'}),P('shelf',46,1,1,3),P('crate',44,1,1,1),
+P('crate',45,1,1,1),P('crate',45,3,1,1),P('locker',43,5,1,1),P('crate',46,5,1,1),
 // Funkraum
-P('desk_pc',4,10,2,1,{name:'Funkkonsole A',act:'terminal'}),P('desk_pc',7,10,2,1,{name:'Funkkonsole B'}),P('shelf',9,10,1,2),P('table',5,12,3,1),P('crate',9,13,1,1,{name:'Kleine Lagerkiste',store:'kiste_funk'}),P('locker',4,13,1,1),
+P('desk_pc',4,10,2,1,{name:'Funkkonsole A',act:'terminal'}),P('desk_pc',7,10,2,1,{name:'Funkkonsole B'}),
+P('shelf',9,10,1,2),P('table',5,12,3,1),
+P('crate',9,13,1,1,{name:'Kleine Lagerkiste',store:'kiste_funk'}),P('locker',4,13,1,1),
 // Labor
-P('table',11,10,2,1,{name:'Labortisch'}),P('desk_pc',14,10,2,1,{name:'Laborrechner',act:'terminal'}),P('shelf',16,10,1,2),P('table',12,12,3,1,{name:'Analysetisch'}),P('locker',11,13,1,1),P('fridge',16,13,1,1),
+P('table',11,10,2,1,{name:'Labortisch'}),P('desk_pc',14,10,2,1,{name:'Laborrechner',act:'terminal'}),
+P('shelf',16,10,1,2),P('table',12,12,3,1,{name:'Analysetisch'}),P('locker',11,13,1,1),P('fridge',16,13,1,1),
 // Hayes-Buero
-P('rug',19,11,3,2),P('desk_pc',21,10,2,1,{name:'Hayes Schreibtisch',act:'terminal'}),P('chair',21,11,1,1),P('shelf',18,10,1,2),P('shelf',18,12,1,2),P('plant',22,13,1,1),P('table',20,13,1,1),
+P('rug',19,11,3,2),P('desk_pc',21,10,2,1,{name:'Hayes Schreibtisch',act:'terminal'}),P('chair',21,11,1,1),
+P('shelf',18,10,1,2),P('shelf',18,12,1,2),P('plant',22,13,1,1),P('table',20,13,1,1),
 // Werkstatt
-P('counter',24,10,3,1,{name:'Werkbank 1',act:'workbench'}),P('counter',28,10,3,1,{name:'Werkbank 2'}),P('table',25,12,3,1),P('shelf',24,12,1,2,{name:'Materiallager',store:'material_lager'}),P('crate',30,12,1,1),P('crate',30,13,1,1),
+P('counter',24,10,3,1,{name:'Werkbank 1',act:'workbench'}),P('counter',28,10,3,1,{name:'Werkbank 2'}),
+P('table',25,12,3,1),P('shelf',24,12,1,2,{name:'Materiallager',store:'material_lager'}),
+P('crate',30,12,1,1),P('crate',30,13,1,1),
 // Medizinstation
-P('bed',32,10,2,1,{rest:true,name:'Krankenbett 1'}),P('bed',35,10,2,1,{rest:true,name:'Krankenbett 2',chest:true}),P('desk_pc',37,10,1,1,{name:'Medizin-Terminal',act:'terminal'}),P('table',32,12,1,1),P('bed',35,12,2,1,{rest:true,name:'OP-Liege',chest:true}),P('shelf',37,12,1,2,{name:'Medizinischer Lagerraum',store:'med_lager'}),P('shelf',32,13,2,1),
+P('bed',32,10,2,1,{rest:true,name:'Krankenbett 1'}),P('bed',35,10,2,1,{rest:true,name:'Krankenbett 2',chest:true}),
+P('desk_pc',37,10,1,1,{name:'Medizin-Terminal',act:'terminal'}),P('table',32,12,1,1),
+P('bed',35,12,2,1,{rest:true,name:'OP-Liege',chest:true}),
+P('shelf',37,12,1,2,{name:'Medizinischer Lagerraum',store:'med_lager'}),P('shelf',32,13,2,1),
 // Umkleide & Sanitaer
 P('locker',39,10,2,1),P('locker',42,10,2,1),P('bench',40,12,3,1),P('sink',43,13,1,1,{name:'Waschbecken',act:'tap'}),
 // Wohnquartier A (Sara)
-P('rug',2,20,3,3),P('bed',1,19,2,1,{rest:true,name:'Bett Sara'}),P('shelf',3,19,1,1,{name:'Nachttisch'}),P('shelf',1,21,1,3),P('desk_pc',4,21,2,1,{name:'Saras Zeichentisch'}),P('chair',4,22,1,1),P('table',2,23,2,1,{name:'Kartentisch'}),P('plant',5,19,1,1),
+P('rug',2,20,3,3),P('bed',1,19,2,1,{rest:true,name:'Bett Sara'}),P('shelf',3,19,1,1,{name:'Nachttisch'}),
+P('shelf',1,21,1,3),P('desk_pc',4,21,2,1,{name:'Saras Zeichentisch'}),P('chair',4,22,1,1),
+P('table',2,23,2,1,{name:'Kartentisch'}),P('plant',5,19,1,1),
 // Wohnquartier B (Noah): unaufgeraeumt, ungemachtes Bett, Kram auf dem Boden
-P('rug',8,20,3,2),P('bed',10,19,2,1,{rest:true,name:'Bett Noah',messy:true,chest:true}),P('locker',7,19,1,2),P('crate',7,22,1,1),P('crate',7,23,1,1),P('bench',9,22,2,1,{name:'Hantelbank'}),P('plant',11,23,1,1),
+P('rug',8,20,3,2),P('bed',10,19,2,1,{rest:true,name:'Bett Noah',messy:true,chest:true}),P('locker',7,19,1,2),
+P('crate',7,22,1,1),P('crate',7,23,1,1),P('bench',9,22,2,1,{name:'Hantelbank'}),P('plant',11,23,1,1),
 P('clutter',8,20,3,2),P('clutter',9,23,2,1),
 // Wohnquartier C (Lena): gruen, viele Pflanzen, moosgruener Teppich
-P('rug',14,21,2,2,{tone:'moss'}),P('bed',13,19,2,1,{rest:true,name:'Bett Lena',blanket:'#86a36b',chest:true}),P('bed',13,21,2,1,{rest:true,name:'Markus Bett',blanket:'#86a36b'}),P('shelf',17,19,1,2),P('plant',13,23,1,1),P('plant',16,23,1,1),P('table',16,21,2,1),P('chair',16,22,1,1),P('shelf',17,23,1,1),
+P('rug',14,21,2,2,{tone:'moss'}),P('bed',13,19,2,1,{rest:true,name:'Bett Lena',blanket:'#86a36b',chest:true}),
+P('bed',13,21,2,1,{rest:true,name:'Markus Bett',blanket:'#86a36b'}),P('shelf',17,19,1,2),P('plant',13,23,1,1),
+P('plant',16,23,1,1),P('table',16,21,2,1),P('chair',16,22,1,1),P('shelf',17,23,1,1),
 P('plant',17,18,1,1),P('plant',14,23,1,1),P('plant',17,22,1,1),
 // Gemeinschaftsraum
-P('rug',20,22,3,1),P('counter',22,18,3,1,{name:'K\u00fcchenzeile',act:'kitchen'}),P('fridge',24,19,1,1),P('shelf',19,18,1,2),P('sofa',20,21,3,1,{rest:true,name:'Gemeinschafts-Sofa'}),
-P('tv',20,23,3,1,{name:'Gemeinschafts-Fernseher',act:'tv_common'}),P('table',23,20,2,2,{name:'Gemeinschaftstisch'}),P('plant',19,23,1,1),
+P('rug',20,22,3,1),P('counter',22,18,3,1,{name:'K\u00fcchenzeile',act:'kitchen'}),P('fridge',24,19,1,1),
+P('shelf',19,18,1,2),P('sofa',20,21,3,1,{rest:true,name:'Gemeinschafts-Sofa'}),
+P('tv',20,23,3,1,{name:'Gemeinschafts-Fernseher',act:'tv_common'}),
+P('table',23,20,2,2,{name:'Gemeinschaftstisch'}),P('plant',19,23,1,1),
 // Ausruestungskammer
-P('shelf',26,19,1,3),P('shelf',30,19,1,3),P('locker',26,18,1,1,{name:'Gesicherter Ausr\u00fcstungsspind',store:'ausr_spind'}),P('locker',30,18,1,1),P('crate',26,23,1,1),P('crate',30,23,1,1),P('table',28,21,1,1,{name:'Packtisch'}),
+P('shelf',26,19,1,3),P('shelf',30,19,1,3),
+P('locker',26,18,1,1,{name:'Gesicherter Ausr\u00fcstungsspind',store:'ausr_spind'}),P('locker',30,18,1,1),
+P('crate',26,23,1,1),P('crate',30,23,1,1),P('table',28,21,1,1,{name:'Packtisch'}),
 // Trainingshalle
-P('mat',33,19,4,3),P('mat',41,20,4,2),P('bench',41,19,3,1,{name:'Hantelbank',act:'training'}),P('bench',32,23,3,1,{back:'s'}),P('bench',43,23,3,1,{back:'s'}),
-P('crate',45,18,1,1),P('crate',46,18,1,1),P('locker',32,18,1,1),P('crate',36,21,1,1),P('crate',42,22,1,1),P('shelf',46,20,1,2),
+P('mat',33,19,4,3),P('mat',41,20,4,2),P('bench',41,19,3,1,{name:'Hantelbank',act:'training'}),
+P('bench',32,23,3,1,{back:'s'}),P('bench',43,23,3,1,{back:'s'}),
+P('crate',45,18,1,1),P('crate',46,18,1,1),P('locker',32,18,1,1),
+P('crate',36,21,1,1),P('crate',42,22,1,1),P('shelf',46,20,1,2),
  // Kapitel 2: Fahrzeuggarage mit zwei M.E.G.-Golfkarts
- P('golfcart',49,20,2,1,{name:'M.E.G.-Golfkart 01',act:'inspect_golfcart'}),P('golfcart',53,20,2,1,{name:'M.E.G.-Golfkart 02',act:'inspect_golfcart',drivable:true}),P('shelf',49,22,1,1,{name:'Ersatzteile-Regal'}),P('crate',55,22,1,1,{name:'Werkzeugkiste'}),
+ P('golfcart',49,20,2,1,{name:'M.E.G.-Golfkart 01',act:'inspect_golfcart'}),
+ P('golfcart',53,20,2,1,{name:'M.E.G.-Golfkart 02',act:'inspect_golfcart',drivable:true}),
+ P('shelf',49,22,1,1,{name:'Ersatzteile-Regal'}),P('crate',55,22,1,1,{name:'Werkzeugkiste'}),
  // Bibliothek: Lesesaal mit Regalwaenden, langem Lesetisch auf Teppich, Empfangspult und Zettelkatalog am Eingang.
- P('bookcase',48,9,3,1,{name:'Bibliotheksregal A'}),P('bookcase',51,9,3,1,{name:'Expeditionsarchive'}),P('bookcase',54,9,3,1,{name:'Bibliotheksregal B'}),
+ P('bookcase',48,9,3,1,{name:'Bibliotheksregal A'}),P('bookcase',51,9,3,1,{name:'Expeditionsarchive'}),
+ P('bookcase',54,9,3,1,{name:'Bibliotheksregal B'}),
  P('bookcase',48,10,1,3,{face:'e',name:'Fachliteratur'}),P('bookcase',56,10,1,2,{face:'w',name:'Kartenregal'}),
  P('rug',49,10,6,3,{tone:'lib'}),P('rug',49,14,3,1,{tone:'lib'}),P('readtable',50,11,4,1,{name:'Lesetisch'}),
- P('chair',50,10,1,1),P('chair',51,10,1,1),P('chair',52,10,1,1),P('chair',53,10,1,1),P('chair',50,12,1,1),P('chair',51,12,1,1),P('chair',52,12,1,1),P('chair',53,12,1,1),
- P('libdesk',54,13,2,1,{name:'Bibliotheks-Pult',act:'library_desk'}),P('catalog',56,13,1,1,{name:'Zettelkatalog'}),P('plant',48,13,1,1,{name:'Bibliothekspflanze'})
+ P('chair',50,10,1,1),P('chair',51,10,1,1),P('chair',52,10,1,1),P('chair',53,10,1,1),
+ P('chair',50,12,1,1),P('chair',51,12,1,1),P('chair',52,12,1,1),P('chair',53,12,1,1),
+ P('libdesk',54,13,2,1,{name:'Bibliotheks-Pult',act:'library_desk'}),P('catalog',56,13,1,1,{name:'Zettelkatalog'}),
+ P('plant',48,13,1,1,{name:'Bibliothekspflanze'})
 ];
 
 function buildProps(list){
@@ -757,9 +907,14 @@ for(const p of list){
   if(tx<1||ty<1||tx>=W-1||ty>=H-1||map[ty][tx]==='#'){reason='Wand';break}
   if(p.solid&&noGo.has(tx+','+ty)){reason='T\u00fcr';break}
   tiles.push([tx,ty])}
- if(!reason&&p.solid){tiles.forEach(([x,y])=>grid[y][x]=p.kind==='plant'?2:1);if(!connected()){reason='schneidet Weg ab';tiles.forEach(([x,y])=>grid[y][x]=0)}
+ if(!reason&&p.solid){
+  tiles.forEach(([x,y])=>grid[y][x]=p.kind==='plant'?2:1);
+  if(!connected()){reason='schneidet Weg ab';tiles.forEach(([x,y])=>grid[y][x]=0)}
   else if(p.kind==='bed'&&!p.chest)grid[p.ty][p.tx]=3;}
- if(reason){DROPPED_PROPS.push(p.kind+'@'+p.tx+','+p.ty+' ('+reason+')');console.warn('M\u00f6bel verworfen:',p.kind,p.tx,p.ty,reason)}else out.push(p);
+ if(reason){
+  DROPPED_PROPS.push(p.kind+'@'+p.tx+','+p.ty+' ('+reason+')');
+  console.warn('M\u00f6bel verworfen:',p.kind,p.tx,p.ty,reason)
+ }else out.push(p);
 }
 return out}
 function nearestFreeTile(x,y){
@@ -772,7 +927,11 @@ for(let r=0;r<=10;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
 return{x:SPAWN.x,y:SPAWN.y}}
 const BASE_PROPS=buildProps(RAW_BASE_PROPS);
 // Sitzplaetze: jedes Feld einer Sitzbank oder eines Stuhls mit act 'seat', Blick zum Tisch (seat).
-const SEATS=BASE_PROPS.filter(p=>p.seat).flatMap(p=>{const out=[];for(let y=p.ty;y<p.ty+p.th;y++)for(let x=p.tx;x<p.tx+p.tw;x++)out.push({x:x+.5,y:y+.5,dir:p.seat,prop:p});return out;});
+const SEATS=BASE_PROPS.filter(p=>p.seat).flatMap(p=>{
+ const out=[];
+ for(let y=p.ty;y<p.ty+p.th;y++)for(let x=p.tx;x<p.tx+p.tw;x++)out.push({x:x+.5,y:y+.5,dir:p.seat,prop:p});
+ return out;
+});
 function seatAt(x,y){return SEATS.find(s=>hyp(s.x-x,s.y-y)<0.3)||null}
 /* FOG OF WAR (LEVEL 0, POOLROOMS & LEVEL FUN) */
 // Die Scheinwerfer des Golfkarts leuchten doppelt so weit wie die Taschenlampe.
@@ -807,7 +966,9 @@ let pocketScanned={};
 function exploredSetOf(zone){return zone==='poolrooms'?exploredPoolTiles:(zone==='fun'?exploredFunTiles:exploredTiles);}
 function fillWallPockets(zone,keys){
 const g=getActiveGrid(zone),set=exploredSetOf(zone),m=pocketScanned[zone];
-if(!m||m.set!==set||m.rows!==g.rows||m.w!==g.w||m.h!==g.h){pocketScanned[zone]={set,rows:g.rows,w:g.w,h:g.h};keys=[...set];}
+if(!m||m.set!==set||m.rows!==g.rows||m.w!==g.w||m.h!==g.h){
+ pocketScanned[zone]={set,rows:g.rows,w:g.w,h:g.h};keys=[...set];
+}
 const done=new Set();
 for(const k of keys){
  const i=k.indexOf(','),x=+k.slice(0,i),y=+k.slice(i+1);
@@ -820,12 +981,18 @@ for(const k of keys){
    const [a,b]=stack.pop();
    if(a<0||b<0||a>=g.w||b>=g.h||g.rows[b][a]!=='#'||pocket.length>=POCKET_MAX){ok=false;break;}
    pocket.push(a+','+b);
-   for(const [ex,ey] of DIRS4){const nk=(a+ex)+','+(b+ey);if(!set.has(nk)&&!done.has(nk)){done.add(nk);stack.push([a+ex,b+ey]);}}
+   for(const [ex,ey] of DIRS4){
+    const nk=(a+ex)+','+(b+ey);
+    if(!set.has(nk)&&!done.has(nk)){done.add(nk);stack.push([a+ex,b+ey]);}
+   }
   }
   if(!ok)continue;
   for(const pk of pocket){
    set.add(pk);miniMapDirty=true;
-   if(zone==='level0'){const j=pk.indexOf(',');generatedChunks.add(Math.floor(+pk.slice(0,j)/8)+','+Math.floor(+pk.slice(j+1)/8));}
+   if(zone==='level0'){
+    const j=pk.indexOf(',');
+    generatedChunks.add(Math.floor(+pk.slice(0,j)/8)+','+Math.floor(+pk.slice(j+1)/8));
+   }
   }
  }
 }
@@ -834,7 +1001,8 @@ function revealFogAroundPlayer(){updateFov();}
 
 /* SICHTFELD-NEBEL: ENTDECKT WIRD NUR, WAS IM BLICK LIEGT; WAENDE VERDECKEN */
 // Zwei Blickformen in Laufrichtung, dazu ein kleiner Kreis um Jonas. Welche gilt, haengt vom Standort von Jonas ab:
-// - Dunkel (Dunkelzonen): Taschenlampe, 60 Grad breit (halbe Helligkeit), geradeaus am weitesten (FOV_FWD x getFogRadius()).
+// - Dunkel (Dunkelzonen): Taschenlampe, 60 Grad breit (halbe Helligkeit),
+//   geradeaus am weitesten (FOV_FWD x getFogRadius()).
 // - Hell (alles andere): die mittleren 120 Grad voll sichtbar, bis 200 Grad auslaufend, Reichweite FOV_LIT_REACH.
 // graphics-render.js zeichnet mit denselben Formen. Ein Feld gilt als entdeckt, sobald ein Teil davon im Blick liegt.
 // Nur Grundrechenarten und hyp(): das Ergebnis ist auf jedem Rechner gleich (Spielzustand).
@@ -852,9 +1020,13 @@ function fogZone(zone=worldZone){return zone==='level0'||zone==='poolrooms'||zon
 function fovActive(zone=worldZone){return fovFog&&fogZone(zone);}
 function fovSmooth(t){return t<=0?0:(t>=1?1:t*t*(3-2*t));}
 function fovNear(d){return d<FOV_NEAR?1:fovSmooth(1-(d-FOV_NEAR)/0.9);}
-// Helligkeit 0..1 eines Punkts im Dunkeln: cs = Kosinus seines Winkels zur Blickrichtung, d = Abstand, R = getFogRadius().
+// Helligkeit 0..1 eines Punkts im Dunkeln: cs = Kosinus seines Winkels zur Blickrichtung,
+// d = Abstand, R = getFogRadius().
 function fovShape(cs,d,R){
-const side=fovSmooth(cs<FOV_DARK_HALF?0.5*(cs-FOV_DARK_COS)/(FOV_DARK_HALF-FOV_DARK_COS):0.5+0.5*(cs-FOV_DARK_HALF)/(FOV_DARK_FULL-FOV_DARK_HALF));
+const side=fovSmooth(
+ cs<FOV_DARK_HALF?0.5*(cs-FOV_DARK_COS)/(FOV_DARK_HALF-FOV_DARK_COS):
+ 0.5+0.5*(cs-FOV_DARK_HALF)/(FOV_DARK_FULL-FOV_DARK_HALF)
+);
 const reach=R*(1+(FOV_FWD-1)*fovSmooth((cs-0.5)/0.5));
 const fade=d<=0.35*reach?1:fovSmooth(1-(d-0.35*reach)/(0.65*reach));
 return Math.max(side*fade,fovNear(d));
@@ -880,7 +1052,8 @@ return true;
 }
 function computeFov(){
 const g=getActiveGrid(worldZone),R=getFogRadius(),px=player.x,py=player.y,vis=new Set(),round=!fovActive();
-const dark=fovDarkAt(Math.floor(px),Math.floor(py)),RM=round?R:(dark?R*FOV_FWD:FOV_LIT_REACH),rt=RM,ct=round?-1:(dark?FOV_DARK_COS:FOV_LIT_COS);
+const dark=fovDarkAt(Math.floor(px),Math.floor(py)),RM=round?R:(dark?R*FOV_FWD:FOV_LIT_REACH),rt=RM,
+ ct=round?-1:(dark?FOV_DARK_COS:FOV_LIT_COS);
 const solid=(x,y)=>x<0||y<0||x>=g.w||y>=g.h||blocksSight(g,x,y);
 const dl=hyp(fovDirX,fovDirY)||1;
 const x0=Math.max(0,Math.floor(px-RM-1)),x1=Math.min(g.w-1,Math.floor(px+RM+1));
@@ -888,7 +1061,8 @@ const y0=Math.max(0,Math.floor(py-RM-1)),y1=Math.min(g.h-1,Math.floor(py+RM+1));
 const bw=x1-x0+1,seen=new Uint8Array(bw*(y1-y0+1));
 const seenAt=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1&&seen[(y-y0)*bw+x-x0]===1;
 for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
- // Ganzes Feld sicher ausserhalb (zu weit, oder hinter Jonas ausserhalb des kleinen Kreises): kein Messpunkt kann es sehen.
+ // Ganzes Feld sicher ausserhalb (zu weit, oder hinter Jonas ausserhalb des kleinen Kreises):
+ // kein Messpunkt kann es sehen.
  const cvx=tx+.5-px,cvy=ty+.5-py,dc=hyp(cvx,cvy);
  if(dc>rt+0.6||(dc>FOV_NEAR+1.5&&(cvx*fovDirX+cvy*fovDirY)/dl+0.7<ct*dc))continue;
  for(const [ox,oy] of FOV_SAMPLES){
@@ -899,12 +1073,16 @@ for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
   if(fovLineOpen(g,px,py,tx+ox,ty+oy)){vis.add(tx+','+ty);seen[(ty-y0)*bw+tx-x0]=1;break;}
  }
 }
-// Eine Wand in der Innenecke beruehrt den Gang nur an einem Punkt; sie gilt als gesehen, wenn ihre beiden Nachbarwaende es sind.
+// Eine Wand in der Innenecke beruehrt den Gang nur an einem Punkt;
+// sie gilt als gesehen, wenn ihre beiden Nachbarwaende es sind.
 const corners=[];
 for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
  if(!solid(tx,ty)||seenAt(tx,ty))continue;
  for(const [sx,sy] of [[1,1],[1,-1],[-1,1],[-1,-1]]){
-  if(seenAt(tx+sx,ty)&&seenAt(tx,ty+sy)&&seenAt(tx+sx,ty+sy)&&solid(tx+sx,ty)&&solid(tx,ty+sy)&&!solid(tx+sx,ty+sy)){corners.push(tx+','+ty);break;}
+  if(seenAt(tx+sx,ty)&&seenAt(tx,ty+sy)&&seenAt(tx+sx,ty+sy)&&
+   solid(tx+sx,ty)&&solid(tx,ty+sy)&&!solid(tx+sx,ty+sy)){
+   corners.push(tx+','+ty);break;
+  }
  }
 }
 for(const k of corners)vis.add(k);
@@ -913,14 +1091,18 @@ return vis;
 function updateFov(){
 if(!fogZone()){if(fovVisible.size)fovVisible=new Set();fovKey='';return;}
 const g=getActiveGrid(worldZone);
-const key=worldZone+'|'+fovFog+'|'+player.x+'|'+player.y+'|'+fovDirX+'|'+fovDirY+'|'+getFogRadius()+'|'+g.w+'|'+g.h+'|'+poolShiftCount+'|'+openDoorSig();
+const key=worldZone+'|'+fovFog+'|'+player.x+'|'+player.y+'|'+fovDirX+'|'+fovDirY+'|'+getFogRadius()+'|'+
+ g.w+'|'+g.h+'|'+poolShiftCount+'|'+openDoorSig();
 if(key===fovKey)return;
 fovKey=key;fovVisible=computeFov();
 const set=exploredSetOf(worldZone),fresh=[];
 for(const k of fovVisible){
  if(set.has(k))continue;
  set.add(k);miniMapDirty=true;fresh.push(k);
- if(worldZone==='level0'){const i=k.indexOf(',');generatedChunks.add(Math.floor(+k.slice(0,i)/8)+','+Math.floor(+k.slice(i+1)/8));}
+ if(worldZone==='level0'){
+  const i=k.indexOf(',');
+  generatedChunks.add(Math.floor(+k.slice(0,i)/8)+','+Math.floor(+k.slice(i+1)/8));
+ }
 }
 fillWallPockets(worldZone,fresh);
 }
@@ -970,7 +1152,10 @@ function isTileBlocked(tx,ty,zone=worldZone){
 const g=getActiveGrid(zone);
 if(tx<0||ty<0||tx>=g.w||ty>=g.h)return true;
 if(zone==='fun'&&FUN_SOLID_TILES.has(tx+','+ty))return true;
-if(zone==='level0'){const ch=g.rows[ty][tx];return ch==='#'||(ch==='D'&&!npcIgnoreDoors&&!level0DoorPassable(tx,ty))||level0FurnitureAt(tx,ty);}
+if(zone==='level0'){
+ const ch=g.rows[ty][tx];
+ return ch==='#'||(ch==='D'&&!npcIgnoreDoors&&!level0DoorPassable(tx,ty))||level0FurnitureAt(tx,ty);
+}
 if(zone==='poolrooms'||zone==='fun')return g.rows[ty][tx]==='#';
 if(g.rows[ty][tx]!=='#')return zone==='base'&&PROP_GRID[ty][tx]!==0;
 const d=doorAt(tx,ty);
@@ -992,9 +1177,12 @@ if(worldZone==='base'&&tx>=0&&ty>=0&&tx<W&&ty<H&&map[ty][tx]!=='#'){
 }
 return isTileBlocked(tx,ty,worldZone);
 }
-// Kollisionsbox um die Fuesse, gleich fuer Jonas und alle Figuren: x/y ist die Koerpermitte, die Fuesse sind tiefer gezeichnet.
+// Kollisionsbox um die Fuesse, gleich fuer Jonas und alle Figuren:
+// x/y ist die Koerpermitte, die Fuesse sind tiefer gezeichnet.
 const BODY_HW=0.175,BODY_UP=0.05,BODY_DN=0.3;
-function feetBlocked(x,y,test){return test(x-BODY_HW,y-BODY_UP)||test(x+BODY_HW,y-BODY_UP)||test(x-BODY_HW,y+BODY_DN)||test(x+BODY_HW,y+BODY_DN)}
+function feetBlocked(x,y,test){
+return test(x-BODY_HW,y-BODY_UP)||test(x+BODY_HW,y-BODY_UP)||test(x-BODY_HW,y+BODY_DN)||test(x+BODY_HW,y+BODY_DN)
+}
 function feetBlockedIn(x,y,zone){return feetBlocked(x,y,(px,py)=>isTileBlocked(Math.floor(px),Math.floor(py),zone))}
 // Naechste Stelle bis 1,5 Felder entfernt, an der test frei ist (feste Suchreihenfolge), sonst null.
 // Wer nach Laden, Teleport oder Ein- und Aussteigen in einem Hindernis steht, wird damit einmal herausgeschoben.
@@ -1026,7 +1214,10 @@ return false;
 function kartTurnSpot(x,y,heading,ux,uy,max){
 if(!kartBlocked(x,y,heading))return [x,y];
 const dirs=[[ux,uy],[(ux-uy)*.7071,(uy+ux)*.7071],[(ux+uy)*.7071,(uy-ux)*.7071],[-uy,ux],[uy,-ux]];
-for(let k=1;k<=4;k++){const r=max*k/4;for(const [a,b] of dirs)if(!kartBlocked(x+a*r,y+b*r,heading))return [x+a*r,y+b*r];}
+for(let k=1;k<=4;k++){
+ const r=max*k/4;
+ for(const [a,b] of dirs)if(!kartBlocked(x+a*r,y+b*r,heading))return [x+a*r,y+b*r];
+}
 return null;
 }
 function freeSpotNear(x,y,zone=worldZone){
@@ -1051,7 +1242,8 @@ function poolBoatCanMove(x,y){
  }
  return true;
 }
-// Steckt das Boot nach einer Poolrooms-Verschiebung oder beim Laden in einer Wand, rueckt es zum naechsten freien Wasserfeld.
+// Steckt das Boot nach einer Poolrooms-Verschiebung oder beim Laden in einer Wand,
+// rueckt es zum naechsten freien Wasserfeld.
 function freePoolBoat(){
  if(worldZone!=='poolrooms'||!poolBoat||poolBoatCanMove(poolBoat.x,poolBoat.y))return;
  const bx=Math.floor(poolBoat.x),by=Math.floor(poolBoat.y);
@@ -1072,7 +1264,10 @@ function nearPoolBoat(){
 
 // Feste Stellen, an denen weder Klappe noch Feldteam stehen: Ein- und Ausgaenge, Ankunft, NPCs, Boot.
 function zoneKeepAway(zone){
- return zone==='level0'?[{x:9.5,y:11.5},{x:poolPortal.x+.5,y:poolPortal.y+.5},{x:funPortal.x+.5,y:funPortal.y+.5},{x:35.5,y:18.5},{x:48.5,y:27.5}]:
+ return zone==='level0'?[
+  {x:9.5,y:11.5},{x:poolPortal.x+.5,y:poolPortal.y+.5},{x:funPortal.x+.5,y:funPortal.y+.5},
+  {x:35.5,y:18.5},{x:48.5,y:27.5}
+ ]:
   zone==='poolrooms'?[{x:poolExit.x+.5,y:poolExit.y+.5},{x:18.5,y:7.5},{x:48.5,y:7.5}]:
   [{x:3.5,y:3.5},{x:35.5,y:7.5},{x:25.5,y:8.5}];
 }
@@ -1104,7 +1299,10 @@ function pickVentHatches(zone){
   if(![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!isTileBlocked(x+dx,y+dy,zone)))continue;
   candidates.push({zone,x:x+.5,y:y+.5,id:zone+'_'+x+'_'+y});
  }
- for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=candidates[i];candidates[i]=candidates[j];candidates[j]=t;}
+ for(let i=candidates.length-1;i>0;i--){
+  const j=Math.floor(rng()*(i+1)),t=candidates[i];
+  candidates[i]=candidates[j];candidates[j]=t;
+ }
  const items=[];
  for(const p of candidates){if(items.length>=3)break;if(items.every(q=>hyp(q.x-p.x,q.y-p.y)>=9))items.push(p);}
  return items;
@@ -1113,7 +1311,10 @@ function nearVentHatch(){
  if(!['level0','poolrooms','fun'].includes(worldZone)||kartMode||poolBoatMode)return null;
  let best=null,bd=1.35;
  const g=getActiveGrid(worldZone);
- for(const h of ventHatches[worldZone]||[]){const d=hyp(h.x-player.x,h.y-player.y);if(d<bd&&fovLineOpen(g,player.x,player.y,h.x,h.y)){bd=d;best=h;}}
+ for(const h of ventHatches[worldZone]||[]){
+  const d=hyp(h.x-player.x,h.y-player.y);
+  if(d<bd&&fovLineOpen(g,player.x,player.y,h.x,h.y)){bd=d;best=h;}
+ }
  return best;
 }
 // Klappen und Feldteam einer Zone werden im ersten Schritt dort gewaehlt, auf allen Rechnern zur selben Zeit.
@@ -1161,7 +1362,10 @@ function pickSurveyTeam(zone){
 }
 
 /* A*-PATHFINDING */
-function findPathAStar(sx,sy,gx,gy,zone){const prev=npcIgnoreDoors;npcIgnoreDoors=(zone==='base'||zone==='level0');try{return findPathAStarCore(sx,sy,gx,gy,zone)}finally{npcIgnoreDoors=prev}}
+function findPathAStar(sx,sy,gx,gy,zone){
+const prev=npcIgnoreDoors;npcIgnoreDoors=(zone==='base'||zone==='level0');
+try{return findPathAStarCore(sx,sy,gx,gy,zone)}finally{npcIgnoreDoors=prev}
+}
 function findPathAStarCore(sx,sy,gx,gy,zone){
 const g=getActiveGrid(zone);
 const startX=Math.max(0,Math.min(g.w-1,Math.floor(sx)));
@@ -1251,12 +1455,40 @@ return hyp(poolExit.x+.5-player.x,poolExit.y+.5-player.y)<1.45;
 }
 function nearFunPortal(){return worldZone==='level0'&&hyp(funPortal.x+.5-player.x,funPortal.y+.5-player.y)<1.45;}
 function nearFunExit(){return worldZone==='fun'&&hyp(3.5-player.x,3.5-player.y)<2.2;}
-function enterFunFromLevel0(){worldZone='fun';level0=false;camSnap=true;player={x:3.5,y:3.5};revealFogAroundPlayer();mState.visitedFun=true;area.textContent='LEVEL FUN \u00b7 EINGANG';startMusicForZone('poolrooms');triggerRadioMessage('M.E.G.-Leitstelle: Unbekannter \u00dcbergang betreten. Funksignal aus Level Fun wird \u00fcberwacht.');msg.textContent='Du betrittst Level Fun. Suche nach einem M.E.G.-Scout.';playSfx('door');checkMissionProgress();save();}
-function exitFunToLevel0(){if(MISSIONS[activeMissionIdx]?.id==='m28_ch5_fun_distraction'&&mState.chapter5PipDebrief)mState.chapter5FunReturned=true;worldZone='level0';level0=true;camSnap=true;player=freeSpotNear(funPortal.x+.5,funPortal.y+1.5,'level0')||{x:funPortal.x+.5,y:funPortal.y+.5};revealFogAroundPlayer();area.textContent='LEVEL 0 \u00b7 FUN-\u00dcBERGANG';startMusicForZone('level0');msg.textContent='Du bist zur\u00fcck in Level 0.';playSfx('door');checkMissionProgress();save();}
+function enterFunFromLevel0(){
+worldZone='fun';level0=false;camSnap=true;player={x:3.5,y:3.5};
+revealFogAroundPlayer();
+mState.visitedFun=true;
+area.textContent='LEVEL FUN \u00b7 EINGANG';
+startMusicForZone('poolrooms');
+triggerRadioMessage(
+ 'M.E.G.-Leitstelle: Unbekannter \u00dcbergang betreten. Funksignal aus Level Fun wird \u00fcberwacht.'
+);
+msg.textContent='Du betrittst Level Fun. Suche nach einem M.E.G.-Scout.';
+playSfx('door');
+checkMissionProgress();
+save();
+}
+function exitFunToLevel0(){
+if(MISSIONS[activeMissionIdx]?.id==='m28_ch5_fun_distraction'&&mState.chapter5PipDebrief)
+ mState.chapter5FunReturned=true;
+worldZone='level0';level0=true;camSnap=true;
+player=freeSpotNear(funPortal.x+.5,funPortal.y+1.5,'level0')||{x:funPortal.x+.5,y:funPortal.y+.5};
+revealFogAroundPlayer();
+area.textContent='LEVEL 0 \u00b7 FUN-\u00dcBERGANG';
+startMusicForZone('level0');
+msg.textContent='Du bist zur\u00fcck in Level 0.';
+playSfx('door');
+checkMissionProgress();
+save();
+}
 
 function startLevel0Expedition(){
 worldZone='level0';level0=true;camSnap=true;player={x:9.5,y:11.5};
-if(leonFollowing){const leon=people.find(q=>q.id==='leon');if(leon){leon.x=10.5;leon.y=12.5;leon.path=[];leon.repathTimer=0;}}
+if(leonFollowing){
+ const leon=people.find(q=>q.id==='leon');
+ if(leon){leon.x=10.5;leon.y=12.5;leon.path=[];leon.repathTimer=0;}
+}
 markus.x=11.5;markus.y=6.5;markus.alertedTimer=0;markus.fleeingBacteria=false;
 bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=10;
 smiler.active=false;smiler.spawnCooldown=8;
@@ -1283,7 +1515,9 @@ if(!expStats.active)expStats={active:true,startMinutes:worldMinutes,itemsFound:[
 revealFogAroundPlayer();
 area.textContent='LEVEL 37 \u00b7 POOLROOMS \u00b7 EINGANGSDECK';
 startMusicForZone('poolrooms');
-triggerRadioMessage('M.E.G. Funk: Signal in Level 37 stabil. Weite Becken, geflieste G\u00e4nge und ein M.E.G.-Schlauchboot am ersten Becken gemeldet.');
+triggerRadioMessage(
+ 'M.E.G. Funk: Signal in Level 37 stabil. Weite Becken, geflieste G\u00e4nge und ein M.E.G.-Schlauchboot am ersten Becken gemeldet.'
+);
 playSfx('door');
 checkMissionProgress();
 save();
@@ -1304,9 +1538,17 @@ save();
 
 function returnToBaseFromLevel0(parkedInGarage=false){
 const prevZone=worldZone;
-if(parkedInGarage){parkedGolfKart=null;if(MISSIONS[activeMissionIdx]?.id==='m11_beyond_cart_test'&&chapter2KartStartDistance!==null&&kartDistance-chapter2KartStartDistance>=120)mState.chapter2KartReturned=true;}
+if(parkedInGarage){
+ parkedGolfKart=null;
+ if(MISSIONS[activeMissionIdx]?.id==='m11_beyond_cart_test'&&
+   chapter2KartStartDistance!==null&&kartDistance-chapter2KartStartDistance>=120)
+  mState.chapter2KartReturned=true;
+}
 kartMode=false;
-if(leonFollowing){const leonHome=people.find(q=>q.id==='leon');if(leonHome){leonHome.x=4.5;leonHome.y=3.5;leonHome.path=[];leonHome.repathTimer=0;leonHome.moving=false;}}
+if(leonFollowing){
+ const leonHome=people.find(q=>q.id==='leon');
+ if(leonHome){leonHome.x=4.5;leonHome.y=3.5;leonHome.path=[];leonHome.repathTimer=0;leonHome.moving=false;}
+}
 leonFollowing=false;
 worldZone='base';level0=false;
 bacteria.active=false;bacteria.state='patrol';smiler.active=false;poolEntity.active=false;
@@ -1317,7 +1559,8 @@ playSfx('door');
 if(expStats.active){
 if(prevZone==='level0')mState.expReturned=true;
 const dur=Math.max(1,Math.round(worldMinutes-expStats.startMinutes));
-const goalsOk=(mState.talkedMarkus?1:0)+((mState.foundMegDoc||hasItem('meg_dokument'))?1:0)+(mState.visitedPoolrooms?1:0);
+const goalsOk=(mState.talkedMarkus?1:0)+((mState.foundMegDoc||hasItem('meg_dokument'))?1:0)+
+ (mState.visitedPoolrooms?1:0);
 const bonusRep=10+goalsOk*10+Math.min(15,expStats.itemsFound.length*5);
 reputation+=bonusRep;
 reportModalData={
@@ -1342,12 +1585,18 @@ save();
 function beginGarageParking(){
 if(garageReturnPending||worldZone!=='level0'||!kartMode)return;
 garageReturnPending=true;garageBlinkStarted=simNow();keys={};moving=false;hornEffectTimer=0;
-msg.textContent='Du parkst den Golfkart an der Level-0-Schleuse. Ruecktransport zur M.E.G.-Garage wird vorbereitet...';playSfx('door');
+msg.textContent='Du parkst den Golfkart an der Level-0-Schleuse. Ruecktransport zur M.E.G.-Garage wird vorbereitet...';
+playSfx('door');
 }
 function updateGarageParking(){
 if(!garageReturnPending)return;
 const elapsed=(simNow()-garageBlinkStarted)/1000;
-if(elapsed>=0.72){garageReturnPending=false;garageBlinkStarted=0;returnToBaseFromLevel0(true);msg.textContent='Golfkart sicher geparkt. Du bist in der Fahrzeuggarage der M.E.G.-Basis angekommen.';save();}
+if(elapsed>=0.72){
+ garageReturnPending=false;garageBlinkStarted=0;
+ returnToBaseFromLevel0(true);
+ msg.textContent='Golfkart sicher geparkt. Du bist in der Fahrzeuggarage der M.E.G.-Basis angekommen.';
+ save();
+}
 }
 // Ausgang 'R' in Level 0, zwischengespeichert, solange die Kachel noch passt.
 let exitTile=null;
@@ -1361,7 +1610,13 @@ function level0Exit(){
 
 /* BEREICHSNAMEN & BESUCHTE RAEUME */
 const ZONES=rooms.map(r=>[r.name.toUpperCase(),r.x,r.y,r.x+r.w,r.y+r.h]);
-function corridorName(){const x=player.x,y=player.y;if(y>=15&&y<17)return 'S\u00dcD-KORRIDOR';if(x<3&&y>=9)return 'WEST-KORRIDOR';if(x>=45&&y>=9)return 'OST-KORRIDOR';return 'HAUPTKORRIDOR'}
+function corridorName(){
+const x=player.x,y=player.y;
+if(y>=15&&y<17)return 'S\u00dcD-KORRIDOR';
+if(x<3&&y>=9)return 'WEST-KORRIDOR';
+if(x>=45&&y>=9)return 'OST-KORRIDOR';
+return 'HAUPTKORRIDOR'
+}
 let lastArea='';
 function updateArea(){
 if(!stats.levelsVisited.includes(worldZone))stats.levelsVisited.push(worldZone);
@@ -1377,8 +1632,13 @@ return;
 }
 if(worldZone==='level0'){
 let zName='LABYRINTH';
-for(const z of level0Zones){if(player.x>=z.x0&&player.x<=z.x1+.99&&player.y>=z.y0&&player.y<=z.y1+.99){zName=z.name.replace('LEVEL 0 \u00b7 ','');break}}
-const dk=darkKindAt(Math.floor(player.x),Math.floor(player.y)),darkSuffix=dk===2?' \u00b7 DUNKLER RAUM':(dk?' \u00b7 DUNKELZONE':'');
+for(const z of level0Zones){
+ if(player.x>=z.x0&&player.x<=z.x1+.99&&player.y>=z.y0&&player.y<=z.y1+.99){
+  zName=z.name.replace('LEVEL 0 \u00b7 ','');break
+ }
+}
+const dk=darkKindAt(Math.floor(player.x),Math.floor(player.y)),
+ darkSuffix=dk===2?' \u00b7 DUNKLER RAUM':(dk?' \u00b7 DUNKELZONE':'');
 const txt='LEVEL 0 \u00b7 '+zName+darkSuffix;
 if(txt!==lastArea){lastArea=txt;area.textContent=txt}
 return;
