@@ -1505,6 +1505,8 @@ document.getElementById('newGameConfirm').classList.remove('hidden');
 document.getElementById('confirmNewGameNo').onclick=()=>{
  document.getElementById('newGameConfirm').classList.add('hidden');playSfx('menu');
 };
+// Jeder neue Lauf bekommt eine eigene Welt. Der Seed entsteht hier und reist im Befehl mit.
+function randomWorldSeed(){return Math.floor(100000+Math.random()*900000);}
 document.getElementById('confirmNewGameYes').onclick=()=>{
 ensureAudio();playSfx('interact');
 document.getElementById('newGameConfirm').classList.add('hidden');
@@ -1513,7 +1515,7 @@ if(!backupBeforeReset()){
   'Sicherung fehlgeschlagen (Speicher voll). Neues Spiel abgebrochen, dein Spielstand bleibt erhalten.';
  return;
 }
-queueCommand({t:'reset',seed:20261124,rng:Math.floor(Math.random()*0x7fffffff)});
+queueCommand({t:'reset',seed:randomWorldSeed(),rng:Math.floor(Math.random()*0x7fffffff)});
 mainMenu.classList.add('hidden');
 introModal.classList.remove('hidden');
 };
@@ -1708,7 +1710,7 @@ if(!backupBeforeReset()){
 }
 queueCommand({
  t:'reset',
- seed:Math.floor(100000+Math.random()*900000),
+ seed:randomWorldSeed(),
  rng:Math.floor(Math.random()*0x7fffffff),
  note:'Spielstand vollst\u00e4ndig zur\u00fcckgesetzt.'
 });
