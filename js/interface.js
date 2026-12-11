@@ -599,7 +599,8 @@ function termLines(tab){
   L.push('','BEKANNTE NOTRATIONS-PUNKTE:');
   WORLD_PICKUPS.filter(p=>p.crate).forEach(p=>{
    const zone=p.zone==='level0'?'Level 0':p.zone==='poolrooms'?'Level 37':'Level Fun';
-   L.push(zone+' \u00b7 '+sectorName(p.x,p.y)+(collected.has(p.uid)?' \u00b7 geleert':''));
+   const q=placedPickup(p);
+   L.push(zone+' \u00b7 '+sectorName(q.x,q.y)+(collected.has(p.uid)?' \u00b7 geleert':''));
   });
   L.push('','Hinweis: Versorgungspunkte sind begrenzt. Bereits gepl\u00fcnderte Kisten bleiben leer.');
  }
