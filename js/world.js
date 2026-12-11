@@ -1362,7 +1362,7 @@ function pickSurveyTeam(zone){
 }
 
 /* A*-PATHFINDING */
-// NPCs und Entities laufen um Fallgruben herum; nur Jonas faellt hinein.
+// Wege von NPCs und Entities (A*) fuehren um Fallgruben herum; Jonas faellt hinein.
 function isPitTile(x,y,zone){return zone==='level0'&&pitfalls.some(p=>p.x===x&&p.y===y);}
 function pathBlocked(x,y,zone){return isTileBlocked(x,y,zone)||isPitTile(x,y,zone);}
 function findPathAStar(sx,sy,gx,gy,zone){
@@ -1377,6 +1377,11 @@ let goalX=Math.max(0,Math.min(g.w-1,Math.floor(gx)));
 let goalY=Math.max(0,Math.min(g.h-1,Math.floor(gy)));
 if(pathBlocked(goalX,goalY,zone)){
 const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+// Liegt das Ziel auf einer Grube, gilt das freie Nachbarfeld, das dem Ziel am naechsten liegt.
+if(isPitTile(goalX,goalY,zone)){
+ const d=([dx,dy])=>hyp(goalX+dx+.5-gx,goalY+dy+.5-gy);
+ dirs.sort((a,b)=>d(a)-d(b));
+}
 let found=false;
 for(const [dx,dy] of dirs){
 if(!pathBlocked(goalX+dx,goalY+dy,zone)){goalX+=dx;goalY+=dy;found=true;break;}

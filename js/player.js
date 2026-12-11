@@ -384,7 +384,7 @@ startLevel0Expedition();
 msg.textContent='Hier gibt es gerade nichts zu benutzen. Suche nach Personen, T\u00fcren, Vorr\u00e4ten, Betten oder \u00dcberg\u00e4ngen.';
 }
 }
-// Teile von interact. true: die Aktion ist erledigt, interact endet.
+// Teile von interact. Liefern interactBoat oder interactKartOrPassage true, ist die Aktion erledigt.
 function interactBoat(){
 if(poolBoatMode&&worldZone==='poolrooms'){
  poolBoat={x:player.x,y:player.y,heading:poolBoat.heading};poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
