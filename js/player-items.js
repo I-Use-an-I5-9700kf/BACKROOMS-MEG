@@ -532,7 +532,13 @@ function takeCanteenItem(id){
 
 /* AUFSAMMELN: GEGENSTAENDE IN DER WELT */
 // Feste Fundorte in erzeugten Karten koennen je Seed in einer Wand liegen: dann auf das naechste freie Feld.
+// Eine Tuer zaehlt dabei immer als zu: der Platz haengt nur von der Karte ab, nicht davon, wann er zuerst gefragt wird.
 let pickupSpotCache={rows:null,spots:{}};
+function pickupBlocked(tx,ty,zone){
+const g=getActiveGrid(zone);
+if(zone==='level0'&&tx>=0&&ty>=0&&tx<g.w&&ty<g.h&&g.rows[ty][tx]==='D')return true;
+return isTileBlocked(tx,ty,zone,g);
+}
 function placedPickup(p){
 if(p.zone==='base')return p;
 const g=getActiveGrid(p.zone);
@@ -540,8 +546,8 @@ if(pickupSpotCache.rows!==g.rows)pickupSpotCache={rows:g.rows,spots:{}};
 let q=pickupSpotCache.spots[p.uid];
 if(!q){
  q=p;
- if(isTileBlocked(Math.floor(p.x),Math.floor(p.y),p.zone)){
-  const f=freeSpotNear(p.x,p.y,p.zone);
+ if(pickupBlocked(Math.floor(p.x),Math.floor(p.y),p.zone)){
+  const f=freeSpotNear(p.x,p.y,p.zone,pickupBlocked);
   if(f)q={...p,x:f.x,y:f.y};
  }
  pickupSpotCache.spots[p.uid]=q;

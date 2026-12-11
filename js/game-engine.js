@@ -38,18 +38,25 @@ let dtNow=16;
 /* SIMULATIONSSCHRITT: FESTER 60-HZ-TAKT, NACHHOLEN DER BILDZEIT */
 // Hinter Hauptmenue und Einfuehrung steht die Simulation still; die Schrittzahl laeuft dann nicht weiter.
 function simPaused(){return !mainMenu.classList.contains('hidden')||!introModal.classList.contains('hidden');}
+// Ein Spielstand zeigt immer das Ende eines Schritts ohne offenes Fenster und ohne Garagenfahrt:
+// save() im Schritt merkt nur vor, geschrieben wird am Ende des ersten passenden Schritts.
+let simInTick=false,saveWanted=false;
 function simStep(){
-applyCommands();
-pickZoneSpots(worldZone);
-const dt=TICK_MS;dtNow=dt;
-updateMarkusPing(dt);updateDoors(dt);updateDialog(dt);updateRadioBanner(dt);
-updateSleepAnim(dt);updateMedicalWake(dt);updateEating(dt);
-if(!mapOpen){
- updateNpcs(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);
- updateAmbient(dt);move();updateFov();
-}
-updateGarageParking();updateFovSetting();
-simTick++;
+simInTick=true;
+try{
+ applyCommands();
+ pickZoneSpots(worldZone);
+ const dt=TICK_MS;dtNow=dt;
+ updateMarkusPing(dt);updateDoors(dt);updateDialog(dt);updateRadioBanner(dt);
+ updateSleepAnim(dt);updateMedicalWake(dt);updateEating(dt);
+ if(!mapOpen){
+  updateNpcs(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);
+  updateAmbient(dt);move();updateFov();
+ }
+ updateGarageParking();updateFovSetting();
+ simTick++;
+}finally{simInTick=false;}
+if(saveWanted&&!uiOpen()&&!garageReturnPending)save();
 }
 let simAcc=0,prevPX=0,prevPY=0,prevZone='';
 // Holt die vergangene Bildzeit in festen Schritten nach.
@@ -321,7 +328,8 @@ function loadPart(fn){try{fn();}catch(e){console.warn('Teil des Spielstands \u00
 // Der Spielstand traegt den ganzen Simulationszustand: gleicher Stand plus gleiche Befehle ergibt
 // nach dem Laden denselben Ablauf. Gespeichert werden nur Laufzeitfelder, keine Stammdaten
 // (Name, Rolle, Tagesablauf, Wegpunkte), damit spaetere Aenderungen daran wirken.
-// Gilt fuer Spielstaende ohne offenes Fenster, Dialog, Schlaf oder Garagenfahrt.
+// Spielstaende aus der Simulation entstehen darum nur am Ende eines Schritts ohne offenes Fenster,
+// Dialog oder Garagenfahrt (simStep). Nur Verlassen oder Verbergen der Seite und das Hauptmenue speichern sofort.
 const ENTITY_FIELDS=['x','y','dir','lastDir','frame','walkT','moving','path','repathTimer','noPath','blockedT','stuckT',
  'farSimTimer','socialHold','actKind','currentAct','currentLoc','writing','writeTimer','alertedTimer','fleeingBacteria',
  'tranqAmmo','tranqCooldown','hp','attackCd','swingT','retreatT','wpIdx','active','spawnCooldown','despawnTimer',
@@ -330,6 +338,27 @@ const ENTITY_FIELDS=['x','y','dir','lastDir','frame','walkT','moving','path','re
  'autoOpen','idle','mealGot','mealT','passer','scaredT'];
 let npcStateLoaded=false;
 function entityState(e){const o={};for(const k of ENTITY_FIELDS)if(k in e)o[k]=e[k];return o;}
+// Laufzeitfelder aller Figuren und Tueren beim Seitenstart, vor dem Laden: ein neuer Lauf beginnt von dort,
+// nicht von dem, was der vorige Lauf hinterlassen hat.
+let entityBase=null;
+function allEntities(){return [...people,markus,bacteria,smiler,poolEntity,funPartygoer,...doors];}
+function captureEntityBase(){
+ entityBase=allEntities().map(e=>{
+  const o=entityState(e);
+  for(const k in o)if(Array.isArray(o[k]))o[k]=o[k].map(p=>({x:p.x,y:p.y}));
+  return o;
+ });
+}
+function restoreEntityBase(){
+ if(!entityBase)return;
+ allEntities().forEach((e,i)=>{
+  const b=entityBase[i];
+  for(const k of ENTITY_FIELDS){
+   if(k in b)e[k]=Array.isArray(b[k])?b[k].map(p=>({x:p.x,y:p.y})):b[k];
+   else delete e[k];
+  }
+ });
+}
 function validEntityField(v){
  if(v===null||typeof v==='boolean')return true;
  if(typeof v==='number')return Number.isFinite(v);
@@ -345,7 +374,7 @@ function simStateForSave(){
  const timers={npcDoorScanTimer,npcDoorScanElapsed,leonReactT,npcSocialScan,eventCooldown,baseEventCooldown,
   warnCooldown,drinkCooldown,markusPing,robertOilChangeEventTimer,shoutCooldown,shoutEffectTimer,hornCooldown,
   hornEffectTimer,medWakeT,
-  flickerBoost,fatigueLvl,walkT};
+  flickerBoost,fatigueLvl,walkT,radioTimer};
  return {
   people:people.map(p=>({id:p.id,...entityState(p)})),
   markus:entityState(markus),bacteria:entityState(bacteria),smiler:entityState(smiler),
@@ -356,7 +385,7 @@ function simStateForSave(){
   })),
   timers,npcSocialCooldowns:{...npcSocialCooldowns},npcBubbles,
   keys:{...keys},face,moving,suppressClick,radioBanner,fovDir:[fovDirX,fovDirY],
-  seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY]
+  seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY],invSel,sleepAnim
  };
 }
 // Spielstaende von vor dem Sichtfeld-Nebel: aus, er schaltet sich nach der naechsten Mission in der Basis ein.
@@ -421,6 +450,19 @@ function loadSimState(s){
   hornCooldown=num('hornCooldown',hornCooldown);hornEffectTimer=num('hornEffectTimer',hornEffectTimer);
   medWakeT=Math.max(0,Math.min(MED_WAKE_S,num('medWakeT',0)));
   flickerBoost=num('flickerBoost',flickerBoost);fatigueLvl=num('fatigueLvl',fatigueLvl);walkT=num('walkT',walkT);
+  radioTimer=num('radioTimer',radioTimer);
+ });
+ loadPart(()=>{
+  const v=st.invSel;
+  if(Number.isInteger(v)&&(v>=0&&v<invCapacity()||v>=100&&v<100+EQUIP_SLOTS.length))invSel=v;
+ });
+ loadPart(()=>{
+  const a=st.sleepAnim;
+  if(!a||typeof a!=='object')return;
+  if(![a.timer,a.duration,a.minutes,a.targetMinutes,a.bedX,a.bedY].every(Number.isFinite)||a.duration<=0)return;
+  sleepAnim={timer:Math.max(0,Math.min(a.duration,a.timer)),duration:a.duration,minutes:a.minutes,
+   targetMinutes:a.targetMinutes,bedName:String(a.bedName||'').slice(0,60),bedX:a.bedX,bedY:a.bedY};
+  if(a.nap===true)sleepAnim.nap=true;
  });
  loadPart(()=>{
   const c=st.npcSocialCooldowns;
@@ -524,6 +566,8 @@ function loadUpdate1State(s){
 }
 
 function save(){
+if(simInTick){saveWanted=true;return;}
+saveWanted=false;
 try{
  const prev=safeGetItem(SAVE_KEY);
  if(prev&&prev.indexOf('"v":"2.6"')<0)safeSetItem(SAVE_KEY+'_v25_backup',prev);
@@ -561,10 +605,11 @@ megSurveyReports:[...megSurveyReports],stats,
 hotbar:[...hotbar],
 hotbarSel,
 collected:[...collected],
-exploredTiles:[...exploredTiles],
-exploredPoolTiles:[...exploredPoolTiles],
-exploredFunTiles:[...exploredFunTiles],
-generatedChunks:[...generatedChunks],
+// Sortiert: Wandtaschen kommen je nach Ladezeitpunkt in anderer Reihenfolge dazu, der Inhalt ist derselbe.
+exploredTiles:[...exploredTiles].sort(),
+exploredPoolTiles:[...exploredPoolTiles].sort(),
+exploredFunTiles:[...exploredFunTiles].sort(),
+generatedChunks:[...generatedChunks].sort(),
 discoveredLandmarks:[...discoveredLandmarks],
 activeMissionIdx,
 completedMissions:[...completedMissions],
@@ -593,11 +638,17 @@ let expansionSaveQueued=false;
 function scheduleExpansionSave(){
  if(expansionSaveQueued)return;
  expansionSaveQueued=true;
- const flush=()=>{if(!expansionSaveQueued)return;expansionSaveQueued=false;save();};
+ const flush=()=>{
+  if(!expansionSaveQueued)return;
+  expansionSaveQueued=false;
+  if(uiOpen()||garageReturnPending)saveWanted=true;else save();
+ };
  if(typeof requestIdleCallback==='function')requestIdleCallback(flush,{timeout:1800});
  else setTimeout(flush,500);
 }
-window.addEventListener('pagehide',()=>{if(expansionSaveQueued){expansionSaveQueued=false;save();}});
+function flushPendingSave(){if(expansionSaveQueued||saveWanted){expansionSaveQueued=false;save();}}
+window.addEventListener('pagehide',flushPendingSave);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendingSave();});
 
 /* NEUES SPIEL: ZURUECKSETZEN MIT SICHERUNG */
 function saveHasProgress(raw){
@@ -612,6 +663,7 @@ function storedSave(){return safeGetItem(SAVE_KEY)||LEGACY_KEYS.map(k=>safeGetIt
 // Vor jedem absichtlichen Neustart den letzten Spielstand sichern. Ein Lauf ohne Fortschritt
 // ersetzt keine vorhandene Sicherung. Scheitert die Sicherung, Rueckgabe false: dann kein Neustart.
 function backupBeforeReset(){
+if(started)flushPendingSave();
 const backupKey=SAVE_KEY+'_last_run_backup';
 const previous=storedSave();
 if(previous&&(saveHasProgress(previous)||!safeGetItem(backupKey))){
@@ -627,6 +679,7 @@ return true;
 // Noch wartende Befehle behalten ihren Abstand zum neuen Schritt 0.
 function resetGameState(keepMenu=false,newSeed=null,rngSeed=null){
 safeRemoveItem(SAVE_KEY);LEGACY_KEYS.forEach(k=>safeRemoveItem(k));
+restoreEntityBase();face='down';moving=false;walkT=0;
 kartMode=false;parkedGolfKart=null;kartHeading=0;kartDistance=0;kartV=0;kartMX=0;kartMY=0;
 poolBoat=defaultPoolBoat();poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
 Object.assign(funPartygoer,FUN_PARTYGOER_START);
@@ -674,7 +727,7 @@ chapter3PoolStartCount=null;chapter3FunStartCount=null;chapter3Level0StartCount=
 chapter4PoolStartCount=null;chapter4FunStartCount=null;
 hotbar=['taschenlampe','wasserflasche',null];hotbarSel=0;
 mState=defaultMState();
-expStats=defaultExpStats();
+expStats=defaultExpStats();expeditionConfig.targetLevel='level0';
 lastExpeditionReport=null;
 markus.tranqAmmo=2;markus.tranqCooldown=0;markus.alertedTimer=0;markus.fleeingBacteria=false;
 bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=12;

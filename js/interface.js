@@ -1415,6 +1415,7 @@ function ambientExtras(){
 }
 
 /* SPIELSTART: SPIELSTAND LADEN, NPC-POSITIONEN, NEBEL & ANZEIGEN */
+captureEntityBase();
 const hasExistingSave=loadSave();
 if(!Object.keys(canteenStock).length)restockCanteen(dayNumber());
 if(!npcStateLoaded)people.forEach(p=>{const g=npcGoal(p,getDayPhase().key);p.x=g.x;p.y=g.y;p.path=[];});
@@ -1494,7 +1495,7 @@ document.getElementById('btnRestoreBackup').onclick=()=>{
   safeSetItem(backupKey,current);
   if(backupKey in memoryStore)delete memoryStore[backupKey];else safeRemoveItem(preKey);
  }
- expansionSaveQueued=false;started=false;
+ expansionSaveQueued=false;saveWanted=false;started=false;
  status.textContent='Sicherheitskopie wird wiederhergestellt \u2026';
  window.location.reload();
 };

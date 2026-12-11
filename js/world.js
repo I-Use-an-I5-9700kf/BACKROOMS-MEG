@@ -206,7 +206,8 @@ level0Furniture=list;level0FurnSolid=solid;
 const isWall=(x,y)=>x<0||y<0||x>=w||y>=h||rows[y][x]==='#';
 for(const a of areas){
  if(a.kind!==2||!a.door)continue;
- const rng=createRng((worldSeed^Math.imul(0x5bd1e995,a.door.y*w+a.door.x+1))>>>0);
+ // Schluessel mit der Breite der ersten Karte (72): er bleibt beim Erweitern gleich, die Moebel auch.
+ const rng=createRng((worldSeed^Math.imul(0x5bd1e995,a.door.y*72+a.door.x+1))>>>0);
  if(rng()>=0.2)continue;
  const style=rng()<0.5?'A':'B';
  const floor=a.tiles.filter(i=>{const x=i%w,y=(i-x)/w;return rows[y][x]==='.';});
@@ -620,11 +621,13 @@ function expandLevel0World(announce=true){
  // Jede Zeile nur einmal in ein Arbeitsarray umwandeln: vermeidet hunderte String-Neuaufbauten pro Sektor.
  const rows=MAP0.map(row=>(row+'#'.repeat(32)).split(''));W0=newW;
  const set=(x,y,ch)=>{if(y>0&&y<H0-1&&x>0&&x<W0-1)rows[y][x]=ch;};
+ // Gaenge brechen nur Wand auf; Tueren, Portale und Ausgaenge im alten Teil bleiben.
+ const dig=(x,y)=>{if(rows[y]&&rows[y][x]==='#')set(x,y,'.');};
  const path=(x1,y1,x2,y2)=>{
   let x=x1,y=y1;
-  while(x!==x2){set(x,y,'.');x+=x<x2?1:-1;}
-  while(y!==y2){set(x,y,'.');y+=y<y2?1:-1;}
-  set(x,y,'.');
+  while(x!==x2){dig(x,y);x+=x<x2?1:-1;}
+  while(y!==y2){dig(x,y);y+=y<y2?1:-1;}
+  dig(x,y);
  };
  path(oldW-12,gy,oldW+29,gy);
  for(let i=0;i<8;i++){
@@ -988,24 +991,26 @@ const g=getActiveGrid(zone),set=exploredSetOf(zone),m=pocketScanned[zone];
 if(!m||m.set!==set||m.rows!==g.rows||m.w!==g.w||m.h!==g.h){
  pocketScanned[zone]={set,rows:g.rows,w:g.w,h:g.h};keys=[...set];
 }
-const done=new Set();
+// Eine Tasche ist ein ganzer zusammenhaengender Block unentdeckter Wandfelder. Ob er gefuellt wird, haengt nur
+// von der Karte und der Erkundung ab, nicht von der Suchreihenfolge: so ergibt ein geladener Spielstand dieselbe Menge.
+// Felder eines Blocks, der keine Tasche ist, merkt sich failed; eine Suche, die eines erreicht, scheitert ebenso.
+const failed=new Set();
 for(const k of keys){
  const i=k.indexOf(','),x=+k.slice(0,i),y=+k.slice(i+1);
  for(const [dx,dy] of DIRS4){
   const sk=(x+dx)+','+(y+dy);
-  if(set.has(sk)||done.has(sk))continue;
-  done.add(sk);
-  const pocket=[],stack=[[x+dx,y+dy]];let ok=true;
+  if(set.has(sk)||failed.has(sk))continue;
+  const pocket=[],seen=new Set([sk]),stack=[[x+dx,y+dy]];let ok=true;
   while(stack.length){
    const [a,b]=stack.pop();
-   if(a<0||b<0||a>=g.w||b>=g.h||g.rows[b][a]!=='#'||pocket.length>=POCKET_MAX){ok=false;break;}
+   if(a<0||b<0||a>=g.w||b>=g.h||g.rows[b][a]!=='#'||pocket.length>=POCKET_MAX||failed.has(a+','+b)){ok=false;break;}
    pocket.push(a+','+b);
    for(const [ex,ey] of DIRS4){
     const nk=(a+ex)+','+(b+ey);
-    if(!set.has(nk)&&!done.has(nk)){done.add(nk);stack.push([a+ex,b+ey]);}
+    if(!set.has(nk)&&!seen.has(nk)){seen.add(nk);stack.push([a+ex,b+ey]);}
    }
   }
-  if(!ok)continue;
+  if(!ok){for(const sk2 of seen)failed.add(sk2);continue;}
   for(const pk of pocket)markExplored(set,pk,zone,null);
  }
 }
@@ -1322,7 +1327,22 @@ function nearVentHatch(){
  return best;
 }
 // Klappen und Feldteam einer Zone werden im ersten Schritt dort gewaehlt, auf allen Rechnern zur selben Zeit.
-function pickZoneSpots(zone){megSurveyTeam(zone);getVentHatches(zone);}
+// Liegt eine Klappe oder ein Feldteam inzwischen auf einem belegten Feld (neue Karte), wird neu gewaehlt,
+// wie beim Laden (loadSaveHideouts): laufendes und geladenes Spiel kommen so auf dieselben Stellen.
+function pickZoneSpots(zone){
+ const l=ventHatches[zone],t=surveyTeams[zone];
+ if(Array.isArray(l)&&l.some(h=>isTileBlocked(Math.floor(h.x),Math.floor(h.y),zone)))delete ventHatches[zone];
+ if(t&&isTileBlocked(Math.floor(t.x),Math.floor(t.y),zone))delete surveyTeams[zone];
+ megSurveyTeam(zone);
+ const hs=getVentHatches(zone);
+ if(playerHidden&&hiddenVent&&hiddenVent.zone===zone&&!hs.some(h=>h.id===hiddenVent.id)){
+  playerHidden=false;hiddenVent=null;
+  if(isTileBlocked(Math.floor(player.x),Math.floor(player.y),zone)){
+   const f=freeSpotNear(player.x,player.y,zone);
+   if(f)player=f;
+  }
+ }
+}
 // Winkel in (-PI, PI].
 function wrapAngle(a){
  a%=Math.PI*2;
