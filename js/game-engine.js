@@ -37,7 +37,7 @@ applyCommands();
 pickZoneSpots(worldZone);
 const dt=TICK_MS;dtNow=dt;
 updateMarkusPing(dt);updateDoors(dt);updateDialog(dt);updateRadioBanner(dt);updateSleepAnim(dt);updateMedicalWake(dt);updateEating(dt);
-if(!mapOpen){updateNpcs(dt);updatePartygoer(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);updateAmbient(dt);move();updateFov();}
+if(!mapOpen){updateNpcs(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);updateAmbient(dt);move();updateFov();}
 updateGarageParking();updateFovSetting();
 simTick++;
 }

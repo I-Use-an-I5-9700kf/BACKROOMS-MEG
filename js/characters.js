@@ -367,7 +367,7 @@ ent.repathTimer=0.25;
 }
 return false;
 }
-/* NPC-TAGESABLAUF, MARKUS-FLUCHT + BETAEUBUNGSPFEIL, BACTERIA, SMILER & POOLROOMS */
+/* TUEREN FUER NPCS (BASIS & LEVEL 0) UND LEONS BEGRUESSUNG */
 let npcDoorScanTimer=0,npcDoorScanElapsed=0;
 function updateNpcDoors(dt){
 if(worldZone!=='base')return;
@@ -490,80 +490,153 @@ function leonGreeting(){
  if(leonMemoryFlags.playedTogether)pool.push('Revanche heute Abend?');
  return pool[Math.floor(simRand()*pool.length)];
 }
+/* NPC-TAKT: ERST DIE BASIS-NPCS, DANN DIE BEWOHNER JEDES BACKROOMS-LEVELS */
+// Die Reihenfolge der Aufrufe bestimmt die Reihenfolge der simRand()-Zuege und muss gleich bleiben.
 function updateNpcs(dt){
-const sec=dt/1000;
-if(robertOilChangeEventTimer>0){robertOilChangeEventTimer=Math.max(0,robertOilChangeEventTimer-sec);if(robertOilChangeEventTimer===0){const r=people.find(p=>p.id==='robert');if(r){r.path=[];r.repathTimer=0;}setBubble('Robert','\u00d6lwechsel abgeschlossen. Das Golfkart ist wieder bereit f\u00fcr den n\u00e4chsten Einsatz.',7);msg.textContent='Robert hat den \u00d6lwechsel abgeschlossen und r\u00e4umt sein Werkzeug weg.';}}
-const ph=getDayPhase().key;
-if(ph==='night'&&!markusAtBase){
-markusAtBase=true;markus.moving=false;markus.path=[];
-const loc=document.getElementById('loc_Markus');if(loc)loc.textContent='Basis \u00b7 Quartier C (schl\u00e4ft)';
-if(worldZone==='level0')msg.textContent='Markus meldet sich ab: Er kehrt f\u00fcr die Nachtruhe zur M.E.G.-Basis zur\u00fcck.';
-save();
-}else if(ph==='morning'&&markusAtBase){
-markusAtBase=false;markus.x=11.5;markus.y=6.5;markus.wpIdx=0;markus.path=[];markus.moving=false;
-const loc=document.getElementById('loc_Markus');if(loc)loc.textContent='Level 0 (Feld)';
-msg.textContent='Markus ist ausgeruht und wieder in Level 0 im Einsatz.';save();
+ const sec=dt/1000;
+ updateRobertOilChange(sec);
+ const ph=getDayPhase().key;
+ updateMarkusShift(ph);
+ updateNpcDoors(dt);
+ updateLevel0Doors(dt);
+ tickNpcBubbles(sec);
+ updateBaseNpcs(dt,ph);
+ updateMarkusField(dt);
+ updateBacteria(dt);
+ updateSmiler(dt);
+ updatePoolEntity(dt);
+ updatePartygoer(dt);
 }
-if(markusAtBase&&ph!=='morning'){const loc=document.getElementById('loc_Markus'),t='Basis \u00b7 Quartier C (schl\u00e4ft)';if(loc&&loc.textContent!==t)loc.textContent=t;}
-updateNpcDoors(dt);updateLevel0Doors(dt);
-for(const k in npcBubbles){npcBubbles[k].t-=sec;if(npcBubbles[k].t<=0)delete npcBubbles[k];}
+function levelEntitiesActive(zone){
+ return worldZone===zone&&started&&!sleepAnim&&!uiOpen();
+}
 
-const claimed=new Set(),avoid=[...people,player];
-for(const p of people){
-if(worldZone!=='base'&&!(p.id==='leon'&&leonFollowing&&['level0','poolrooms','fun'].includes(worldZone))){p.moving=false;continue;}
-if(p.id==='robert'&&robertOilChangeEventTimer>0){p.actKind='work';p.moving=false;p.path=[];if(!p.locEl)p.locEl=document.getElementById('loc_Robert');if(p.locEl)p.locEl.textContent='\u00d6lwechsel am Golfkart \u00b7 Fahrzeuggarage';continue;}
-const goal=doorChore(p,canteenGoal(p,npcGoal(p,ph),claimed,sec));
-p.actKind=goal.kind;p.currentAct=goal.act||'';p.currentLoc=goal.loc||'';
-if(!p.locEl)p.locEl=document.getElementById('loc_'+p.name.replace(/[^A-Za-z0-9]+/g,'_'));
-const label=(goal.act?goal.act+' \u00b7 ':'')+(goal.loc||'');
-if(p.locEl&&p.locEl.textContent!==label)p.locEl.textContent=label;
-if(dlg&&dlg.npc.name===p.name){p.moving=false;continue;}
-if(p.id==='leon'&&leonFollowing)p.socialHold=0;
-if(p.socialHold>0){p.socialHold=Math.max(0,p.socialHold-sec);if(p.socialHold>0){p.moving=false;p.path=[];continue;}}
-if(p.id==='leon'&&leonFollowing&&['level0','poolrooms','fun'].includes(worldZone)){
- if(playerHidden){p.moving=false;p.path=[];continue;}
- if((kartMode&&worldZone==='level0')||(poolBoatMode&&worldZone==='poolrooms')){p.x=player.x;p.y=player.y;p.moving=false;p.path=[];continue;}
+function updateMarkusShift(ph){
+ if(ph==='night'&&!markusAtBase){
+  markusAtBase=true;markus.moving=false;markus.path=[];
+  const loc=document.getElementById('loc_Markus');
+  if(loc)loc.textContent='Basis \u00b7 Quartier C (schl\u00e4ft)';
+  if(worldZone==='level0')msg.textContent='Markus meldet sich ab: Er kehrt f\u00fcr die Nachtruhe zur M.E.G.-Basis zur\u00fcck.';
+  save();
+ }else if(ph==='morning'&&markusAtBase){
+  markusAtBase=false;markus.x=11.5;markus.y=6.5;markus.wpIdx=0;markus.path=[];markus.moving=false;
+  const loc=document.getElementById('loc_Markus');
+  if(loc)loc.textContent='Level 0 (Feld)';
+  msg.textContent='Markus ist ausgeruht und wieder in Level 0 im Einsatz.';
+  save();
+ }
+ if(markusAtBase&&ph!=='morning'){
+  const loc=document.getElementById('loc_Markus'),t='Basis \u00b7 Quartier C (schl\u00e4ft)';
+  if(loc&&loc.textContent!==t)loc.textContent=t;
+ }
+}
+function tickNpcBubbles(sec){
+ for(const k in npcBubbles){
+  npcBubbles[k].t-=sec;
+  if(npcBubbles[k].t<=0)delete npcBubbles[k];
+ }
+}
+
+/* BASIS-NPCS: TAGESABLAUF, WEGE, LEON ALS BEGLEITER */
+function updateRobertOilChange(sec){
+ if(robertOilChangeEventTimer>0){
+  robertOilChangeEventTimer=Math.max(0,robertOilChangeEventTimer-sec);
+  if(robertOilChangeEventTimer===0){
+   const r=people.find(p=>p.id==='robert');
+   if(r){r.path=[];r.repathTimer=0;}
+   setBubble('Robert','\u00d6lwechsel abgeschlossen. Das Golfkart ist wieder bereit f\u00fcr den n\u00e4chsten Einsatz.',7);
+   msg.textContent='Robert hat den \u00d6lwechsel abgeschlossen und r\u00e4umt sein Werkzeug weg.';
+  }
+ }
+}
+function updateBaseNpcs(dt,ph){
+ const claimed=new Set(),avoid=[...people,player];
+ for(const p of people)updateBaseNpc(p,ph,claimed,avoid,dt);
+ updateNpcSocial(dt);
+ updateLeonGreeting(dt/1000);
+}
+function updateBaseNpc(p,ph,claimed,avoid,dt){
+ const sec=dt/1000;
+ if(worldZone!=='base'&&!(p.id==='leon'&&leonFollowing&&['level0','poolrooms','fun'].includes(worldZone))){
+  p.moving=false;
+  return;
+ }
+ if(p.id==='robert'&&robertOilChangeEventTimer>0){
+  p.actKind='work';p.moving=false;p.path=[];
+  if(!p.locEl)p.locEl=document.getElementById('loc_Robert');
+  if(p.locEl)p.locEl.textContent='\u00d6lwechsel am Golfkart \u00b7 Fahrzeuggarage';
+  return;
+ }
+ const goal=doorChore(p,canteenGoal(p,npcGoal(p,ph),claimed,sec));
+ p.actKind=goal.kind;p.currentAct=goal.act||'';p.currentLoc=goal.loc||'';
+ if(!p.locEl)p.locEl=document.getElementById('loc_'+p.name.replace(/[^A-Za-z0-9]+/g,'_'));
+ const label=(goal.act?goal.act+' \u00b7 ':'')+(goal.loc||'');
+ if(p.locEl&&p.locEl.textContent!==label)p.locEl.textContent=label;
+ if(dlg&&dlg.npc.name===p.name){p.moving=false;return;}
+ if(p.id==='leon'&&leonFollowing)p.socialHold=0;
+ if(p.socialHold>0){
+  p.socialHold=Math.max(0,p.socialHold-sec);
+  if(p.socialHold>0){p.moving=false;p.path=[];return;}
+ }
+ if(p.id==='leon'&&leonFollowing&&['level0','poolrooms','fun'].includes(worldZone)){
+  leonFollowStep(p,dt);
+  return;
+ }
+ if(worldZone!=='base'){p.moving=false;return;}
+ walkBaseNpc(p,goal,dt,avoid);
+}
+function leonFollowStep(p,dt){
+ if(playerHidden){p.moving=false;p.path=[];return;}
+ if((kartMode&&worldZone==='level0')||(poolBoatMode&&worldZone==='poolrooms')){
+  p.x=player.x;p.y=player.y;p.moving=false;p.path=[];
+  return;
+ }
  const fx=face==='left'?1:(face==='right'?-1:0),fy=face==='up'?1:(face==='down'?-1:0);
  const gx=player.x+fx*0.9,gy=player.y+fy*0.9,zone=worldZone;
  let gap=hyp(gx-p.x,gy-p.y);
- if(gap>8){const f=freeSpotNear(gx,gy,zone);if(f){p.x=f.x;p.y=f.y;p.path=[];gap=hyp(gx-p.x,gy-p.y);}}
- if(gap>1.05)stepEntityAlongPath(p,gx,gy,gap>2.5?4.8:1.7,dt,zone,[]);else{p.moving=false;p.path=[];}
+ if(gap>8){
+  const f=freeSpotNear(gx,gy,zone);
+  if(f){p.x=f.x;p.y=f.y;p.path=[];gap=hyp(gx-p.x,gy-p.y);}
+ }
+ if(gap>1.05)stepEntityAlongPath(p,gx,gy,gap>2.5?4.8:1.7,dt,zone,[]);
+ else{p.moving=false;p.path=[];}
  if(zone==='level0')revealFogAt(p.x,p.y,2,'level0');
- continue;
+}
+function walkBaseNpc(p,goal,dt,avoid){
+ const sec=dt/1000;
+ // Entfernte Basis-NPCs werden abstrakt simuliert statt pro Schritt A*-Pfade zu berechnen.
+ const playerDist=hyp(p.x-player.x,p.y-player.y);
+ // Sichtbereich aus dem Kameraziel des Spielers, nicht aus der geglaetteten Kamera: die gehoert nur zur Darstellung.
+ const vx=Math.max(0,Math.min(W*tile-800,player.x*tile-400))/tile;
+ const vy=Math.max(0,Math.min(H*tile-520,player.y*tile-260))/tile;
+ const offView=(x,y)=>x<vx-2||y<vy-2||x>vx+22||y>vy+15;
+ if(playerDist>13&&offView(p.x,p.y)&&offView(goal.x,goal.y)){
+  p.farSimTimer=(p.farSimTimer||0)-sec;
+  if(p.farSimTimer<=0){
+   p.farSimTimer=3.5;
+   p.path=[];p.repathTimer=0;p.moving=false;
+   p.x=goal.x;p.y=goal.y;p.stuckT=0;
+  }
+  return;
  }
-if(worldZone!=='base'){p.moving=false;continue;}
-// Entfernte Basis-NPCs werden abstrakt simuliert statt pro Schritt A*-Pfade zu berechnen.
-const playerDist=hyp(p.x-player.x,p.y-player.y);
-// Sichtbereich aus dem Kameraziel des Spielers, nicht aus der geglaetteten Kamera: die gehoert nur zur Darstellung.
-const vx=Math.max(0,Math.min(W*tile-800,player.x*tile-400))/tile,vy=Math.max(0,Math.min(H*tile-520,player.y*tile-260))/tile;
-const offView=(x,y)=>x<vx-2||y<vy-2||x>vx+22||y>vy+15;
-if(playerDist>13&&offView(p.x,p.y)&&offView(goal.x,goal.y)){
- p.farSimTimer=(p.farSimTimer||0)-sec;
- if(p.farSimTimer<=0){
-  p.farSimTimer=3.5;
-  p.path=[];p.repathTimer=0;p.moving=false;
-  p.x=goal.x;p.y=goal.y;p.stuckT=0;
+ p.farSimTimer=0;
+ const distToGoal=hyp(goal.x-p.x,goal.y-p.y);
+ if(distToGoal>0.22){
+  stepEntityAlongPath(p,goal.x,goal.y,1.45,dt,'base',avoid);
+  p.stuckT=p.moving?0:(p.stuckT||0)+sec;
+  if(p.stuckT>4){
+   p.path=[];p.repathTimer=0;
+   if(isTileBlocked(Math.floor(p.x),Math.floor(p.y),'base')){const f=nearestFreeTile(p.x,p.y);p.x=f.x;p.y=f.y;}
+   if(p.stuckT>10&&hyp(p.x-player.x,p.y-player.y)>9){p.x=goal.x;p.y=goal.y;p.stuckT=0;}
+  }
+ }else{
+  p.moving=false;
+  p.path=[];
+  p.stuckT=0;
  }
- continue;
 }
-p.farSimTimer=0;
-const distToGoal=hyp(goal.x-p.x,goal.y-p.y);
-if(distToGoal>0.22){
-stepEntityAlongPath(p,goal.x,goal.y,1.45,dt,'base',avoid);
-p.stuckT=p.moving?0:(p.stuckT||0)+sec;
-if(p.stuckT>4){
- p.path=[];p.repathTimer=0;
- if(isTileBlocked(Math.floor(p.x),Math.floor(p.y),'base')){const f=nearestFreeTile(p.x,p.y);p.x=f.x;p.y=f.y;}
- if(p.stuckT>10&&hyp(p.x-player.x,p.y-player.y)>9){p.x=goal.x;p.y=goal.y;p.stuckT=0;}
-}
-}else{
-p.moving=false;
-p.path=[];
-p.stuckT=0;
-}
-}
-updateNpcSocial(dt);
-if(worldZone==='base'&&started&&!dlg){
+function updateLeonGreeting(sec){
+ if(!(worldZone==='base'&&started&&!dlg))return;
  leonReactT-=sec;
  const leon=people.find(q=>q.id==='leon');
  if(leon&&leonReactT<=0&&!leon.moving&&leon.actKind!=='sleep'&&hyp(leon.x-player.x,leon.y-player.y)<2.4){
@@ -572,21 +645,27 @@ if(worldZone==='base'&&started&&!dlg){
  }
 }
 
-// Markus in Level 0: Kampf gegen die Bacteria, Rueckzug unter 25 HP + Notfall-Betaeubungspfeil
-if(worldZone==='level0'&&!markusAtBase&&started&&!sleepAnim&&!uiOpen()){
-sanitizeNpcIdentity(markus);
-markus.alertedTimer=Math.max(0,markus.alertedTimer-sec);
-markus.tranqCooldown=Math.max(0,markus.tranqCooldown-sec);
-markus.attackCd=Math.max(0,markus.attackCd-sec);
-markus.swingT=Math.max(0,markus.swingT-sec);
-markus.retreatT=Math.max(0,markus.retreatT-sec);
-const bAlive=bacteria.active&&bacteria.state!=='defeated';
-const distB=bAlive?hyp(bacteria.x-markus.x,bacteria.y-markus.y):999;
-const seesB=bAlive&&bacteria.state!=='stunned'&&distB<7.5&&hasLineOfSight(markus.x,markus.y,bacteria.x,bacteria.y,'level0');
-const engage=bAlive&&(seesB||(bacteria.state==='stunned'&&distB<6)||(bacteria.targetKind==='markus'&&distB<8.5));
-if(!engage)markus.hp=Math.min(100,markus.hp+sec*1.5);
-
-if(engage){
+/* LEVEL 0: MARKUS IM FELD */
+// Kampf gegen die Bacteria, Rueckzug unter 25 HP + Notfall-Betaeubungspfeil
+function updateMarkusField(dt){
+ if(markusAtBase||!levelEntitiesActive('level0'))return;
+ const sec=dt/1000;
+ sanitizeNpcIdentity(markus);
+ markus.alertedTimer=Math.max(0,markus.alertedTimer-sec);
+ markus.tranqCooldown=Math.max(0,markus.tranqCooldown-sec);
+ markus.attackCd=Math.max(0,markus.attackCd-sec);
+ markus.swingT=Math.max(0,markus.swingT-sec);
+ markus.retreatT=Math.max(0,markus.retreatT-sec);
+ const bAlive=bacteria.active&&bacteria.state!=='defeated';
+ const distB=bAlive?hyp(bacteria.x-markus.x,bacteria.y-markus.y):999;
+ const seesB=bAlive&&bacteria.state!=='stunned'&&distB<7.5&&
+  hasLineOfSight(markus.x,markus.y,bacteria.x,bacteria.y,'level0');
+ const engage=bAlive&&(seesB||(bacteria.state==='stunned'&&distB<6)||(bacteria.targetKind==='markus'&&distB<8.5));
+ if(!engage)markus.hp=Math.min(100,markus.hp+sec*1.5);
+ if(engage)markusFight(distB,dt);
+ else markusPatrol(dt);
+}
+function markusFight(distB,dt){
  markus.alertedTimer=4.2;
  markus.writing=false;
  const weak=markus.hp<25;
@@ -618,11 +697,12 @@ if(engage){
    stepEntityAlongPath(markus,bacteria.x,bacteria.y,2.0,dt,'level0',[]);
   }
  }
-}else{
+}
+function markusPatrol(dt){
  markus.fleeingBacteria=false;
  if(markus.writing){
   markus.moving=false;
-  markus.writeTimer-=sec;
+  markus.writeTimer-=dt/1000;
   if(markus.writeTimer<=0){
    markus.writing=false;
    markus.wpIdx=(markus.wpIdx+1)%markus.waypoints.length;
@@ -638,37 +718,52 @@ if(engage){
   }
  }
 }
-}
 
-// Bacteria-KI in Level 0
-if(worldZone==='level0'&&started&&!sleepAnim&&!uiOpen()){
-bacteria.hurtT=Math.max(0,bacteria.hurtT-sec);
-bacteria.lashCd=Math.max(0,bacteria.lashCd-sec);bacteria.lashT=Math.max(0,bacteria.lashT-sec);
-bacteria.soundCooldown=Math.max(0,bacteria.soundCooldown-sec);
-if(!bacteria.active){
-bacteria.spawnCooldown-=sec;
-if(bacteria.spawnCooldown<=0)spawnBacteria();
-}else if(bacteria.state==='defeated'){
- bacteria.defeatT-=sec;
- bacteria.moving=false;
- if(bacteria.defeatT<=0){
-  bacteria.active=false;bacteria.state='patrol';bacteria.hp=bacteria.maxHp;
+/* LEVEL 0: BACTERIA-KI */
+function updateBacteria(dt){
+ if(!levelEntitiesActive('level0'))return;
+ const sec=dt/1000;
+ bacteria.hurtT=Math.max(0,bacteria.hurtT-sec);
+ bacteria.lashCd=Math.max(0,bacteria.lashCd-sec);
+ bacteria.lashT=Math.max(0,bacteria.lashT-sec);
+ bacteria.soundCooldown=Math.max(0,bacteria.soundCooldown-sec);
+ if(!bacteria.active){
+  bacteria.spawnCooldown-=sec;
+  if(bacteria.spawnCooldown<=0)spawnBacteria();
+  return;
  }
-}else{
-bacteria.despawnTimer-=sec;
-if(bacteria.state==='stunned'){
- bacteria.stunTimer-=sec;
- bacteria.moving=false;
- if(bacteria.stunTimer<=0){
-  bacteria.state='patrol';
-  bacteria.path=[];
-  if(bacteria.dartStun)msg.textContent='Die bet\u00e4ubende Wirkung l\u00e4sst nach \u2014 Bacteria regt sich wieder.';
-  bacteria.dartStun=false;
+ if(bacteria.state==='defeated'){
+  bacteria.defeatT-=sec;
+  bacteria.moving=false;
+  if(bacteria.defeatT<=0){
+   bacteria.active=false;bacteria.state='patrol';bacteria.hp=bacteria.maxHp;
+  }
+  return;
  }
-}else{
+ bacteria.despawnTimer-=sec;
+ if(bacteria.state==='stunned'){
+  bacteria.stunTimer-=sec;
+  bacteria.moving=false;
+  if(bacteria.stunTimer<=0){
+   bacteria.state='patrol';
+   bacteria.path=[];
+   if(bacteria.dartStun)msg.textContent='Die bet\u00e4ubende Wirkung l\u00e4sst nach \u2014 Bacteria regt sich wieder.';
+   bacteria.dartStun=false;
+  }
+ }else{
+  bacteriaHunt(dt);
+ }
+ if(bacteria.active&&bacteria.despawnTimer<=0&&bacteria.state==='patrol'){
+  bacteria.active=false;
+  bacteria.spawnCooldown=24+simRand()*14;
+ }
+}
+function bacteriaHunt(dt){
+ const sec=dt/1000;
  const dPlayer=playerHidden?999:hyp(player.x-bacteria.x,player.y-bacteria.y);
  // Die Tentakel reichen gut ein Feld weit: wer hineingeraet, bekommt einen Hieb, hoechstens einen pro Sekunde.
- if(dPlayer<BACTERIA_LASH_REACH&&dPlayer>=0.75&&bacteria.lashCd<=0&&hasLineOfSight(bacteria.x,bacteria.y,player.x,player.y,'level0')){
+ if(dPlayer<BACTERIA_LASH_REACH&&dPlayer>=0.75&&bacteria.lashCd<=0&&
+  hasLineOfSight(bacteria.x,bacteria.y,player.x,player.y,'level0')){
   const lDmg=Math.max(1,Math.round(3*equipEffect().dmg));
   health=Math.max(10,health-lDmg);bacteria.lashCd=1;bacteria.lashT=0.35;
   playSfx('bacteriaAttack');syncProfileUI();
@@ -678,12 +773,38 @@ if(bacteria.state==='stunned'){
  const dMarkus=hyp(markus.x-bacteria.x,markus.y-bacteria.y);
  const canSeeMarkus=!markusAtBase&&dMarkus<8.0&&hasLineOfSight(bacteria.x,bacteria.y,markus.x,markus.y,'level0');
  // Einmal umschalten: die Suche laeuft dann ab, und die Bacteria zieht weiter, statt vor der Klappe zu warten.
- if(playerHidden&&bacteria.targetKind==='player'&&(bacteria.state==='chase'||bacteria.state==='detected')){bacteria.state='search';bacteria.searchTimer=4.5;bacteria.targetKind=null;bacteria.path=[];}
-
+ if(playerHidden&&bacteria.targetKind==='player'&&(bacteria.state==='chase'||bacteria.state==='detected')){
+  bacteria.state='search';bacteria.searchTimer=4.5;bacteria.targetKind=null;bacteria.path=[];
+ }
  let spottedKind=null;
  if(canSeeMarkus&&(!canSeePlayer||dMarkus<=dPlayer))spottedKind='markus';
  else if(canSeePlayer)spottedKind='player';
-
+ bacteriaSight(spottedKind);
+ if(bacteria.state==='detected'){
+  bacteria.detectTimer-=sec;
+  bacteria.moving=false;
+  if(bacteria.detectTimer<=0){
+   bacteria.state='chase';
+   bacteria.searchTimer=6.5;
+   bacteria.path=[];
+  }
+ }else if(bacteria.state==='chase'){
+  bacteriaChase(dt,dPlayer,dMarkus);
+ }else if(bacteria.state==='search'){
+  bacteria.searchTimer-=sec;
+  stepEntityAlongPath(bacteria,bacteria.lastKnownX,bacteria.lastKnownY,1.75,dt,'level0',[]);
+  if(bacteria.searchTimer<=0){
+   bacteria.state='patrol';bacteria.targetKind=null;bacteria.path=[];
+  }
+ }else{
+  const wp=bacteria.waypoints[bacteria.wpIdx];
+  const reached=stepEntityAlongPath(bacteria,wp.x,wp.y,1.55,dt,'level0',[]);
+  if(reached||hyp(wp.x-bacteria.x,wp.y-bacteria.y)<0.25){
+   bacteria.wpIdx=(bacteria.wpIdx+1)%bacteria.waypoints.length;
+  }
+ }
+}
+function bacteriaSight(spottedKind){
  if(spottedKind){
   if(bacteria.state==='patrol'||bacteria.state==='search'){
    bacteria.state='detected';
@@ -710,90 +831,65 @@ if(bacteria.state==='stunned'){
   bacteria.path=[];
   msg.textContent='Bacteria hat den Sichtkontakt verloren und sucht den Bereich ab\u2026';
  }
-
- if(bacteria.state==='detected'){
-  bacteria.detectTimer-=sec;
-  bacteria.moving=false;
-  if(bacteria.detectTimer<=0){
-   bacteria.state='chase';
-   bacteria.searchTimer=6.5;
-   bacteria.path=[];
-  }
- }else if(bacteria.state==='chase'){
-  if(bacteria.soundCooldown<=0){playSfx('bacteria');bacteria.soundCooldown=5.5+simRand()*2.5;}
-  if(markusAtBase&&bacteria.targetKind==='markus')bacteria.targetKind='player';
-  const tx=bacteria.targetKind==='markus'?markus.x:player.x;
-  const ty=bacteria.targetKind==='markus'?markus.y:player.y;
-  bacteria.lastKnownX=tx;bacteria.lastKnownY=ty;
-  stepEntityAlongPath(bacteria,tx,ty,BACTERIA_CHASE_MPS/M_PER_TILE,dt,'level0',[]);
-  if(bacteria.targetKind==='markus'&&dMarkus<0.85){
-   markus.alertedTimer=4.5;
-   if(markus.attackCd<=0&&markus.hp>=25){
-    markusAttack();
+}
+function bacteriaChase(dt,dPlayer,dMarkus){
+ if(bacteria.soundCooldown<=0){playSfx('bacteria');bacteria.soundCooldown=5.5+simRand()*2.5;}
+ if(markusAtBase&&bacteria.targetKind==='markus')bacteria.targetKind='player';
+ const tx=bacteria.targetKind==='markus'?markus.x:player.x;
+ const ty=bacteria.targetKind==='markus'?markus.y:player.y;
+ bacteria.lastKnownX=tx;bacteria.lastKnownY=ty;
+ stepEntityAlongPath(bacteria,tx,ty,BACTERIA_CHASE_MPS/M_PER_TILE,dt,'level0',[]);
+ if(bacteria.targetKind==='markus'&&dMarkus<0.85){
+  markus.alertedTimer=4.5;
+  if(markus.attackCd<=0&&markus.hp>=25){
+   markusAttack();
+  }else{
+   if(simRand()<0.5){
+    msg.textContent='Markus weicht der Bacteria im letzten Moment aus!';
    }else{
-    if(simRand()<0.5){
-     msg.textContent='Markus weicht der Bacteria im letzten Moment aus!';
-    }else{
-     markus.hp=Math.max(10,markus.hp-10);markus.retreatT=1.2;
-     msg.textContent='Die Bacteria erwischt Markus! Er weicht zur\u00fcck (Zustand '+Math.round(markus.hp)+' %).';
-     playSfx('bacteria');
-    }
-    pushBacteria(markus.x,markus.y,0.6);bacteria.state='stunned';bacteria.stunTimer=1.0;
+    markus.hp=Math.max(10,markus.hp-10);markus.retreatT=1.2;
+    msg.textContent='Die Bacteria erwischt Markus! Er weicht zur\u00fcck (Zustand '+Math.round(markus.hp)+' %).';
+    playSfx('bacteria');
    }
-  }else if(bacteria.targetKind==='player'&&dPlayer<0.75){
-   const ef=equipEffect();
-   const bDmg=Math.round(18*ef.dmg);
-   health=Math.max(10,health-bDmg);
-   stamina=Math.max(10,stamina-20);
-   const inj=injure('kratzwunde');
-   playSfx('bacteriaAttack');
-   bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=25;
-   player={x:9.5,y:6.2};camSnap=true;revealFogAroundPlayer();
-   syncProfileUI();playSfx('bacteria');
-   msg.textContent='ANGRIFF DER BACTERIA! Du wurdest zum sicheren Startbereich von Level 0 zur\u00fcckgedr\u00e4ngt (-'+bDmg+' Gesundheit).'+inj;
-   save();
+   pushBacteria(markus.x,markus.y,0.6);bacteria.state='stunned';bacteria.stunTimer=1.0;
   }
- }else if(bacteria.state==='search'){
-  bacteria.searchTimer-=sec;
-  stepEntityAlongPath(bacteria,bacteria.lastKnownX,bacteria.lastKnownY,1.75,dt,'level0',[]);
-  if(bacteria.searchTimer<=0){
-   bacteria.state='patrol';bacteria.targetKind=null;bacteria.path=[];
-  }
- }else{
-  const wp=bacteria.waypoints[bacteria.wpIdx];
-  const reached=stepEntityAlongPath(bacteria,wp.x,wp.y,1.55,dt,'level0',[]);
-  if(reached||hyp(wp.x-bacteria.x,wp.y-bacteria.y)<0.25){
-   bacteria.wpIdx=(bacteria.wpIdx+1)%bacteria.waypoints.length;
-  }
+ }else if(bacteria.targetKind==='player'&&dPlayer<0.75){
+  const ef=equipEffect();
+  const bDmg=Math.round(18*ef.dmg);
+  health=Math.max(10,health-bDmg);
+  stamina=Math.max(10,stamina-20);
+  const inj=injure('kratzwunde');
+  playSfx('bacteriaAttack');
+  bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=25;
+  player={x:9.5,y:6.2};camSnap=true;revealFogAroundPlayer();
+  syncProfileUI();playSfx('bacteria');
+  msg.textContent='ANGRIFF DER BACTERIA! Du wurdest zum sicheren Startbereich von Level 0 zur\u00fcckgedr\u00e4ngt (-'+bDmg+' Gesundheit).'+inj;
+  save();
  }
 }
 
-if(bacteria.active&&bacteria.despawnTimer<=0&&bacteria.state==='patrol'){
- bacteria.active=false;
- bacteria.spawnCooldown=24+simRand()*14;
-}
-}
-}
-
-// Smiler in dunklen Zonen (Level 0)
-if(worldZone==='level0'&&started&&!sleepAnim&&!uiOpen()){
-if(smiler.scareTimer>0)smiler.scareTimer=Math.max(0,smiler.scareTimer-sec);
-if(!smiler.active){
-smiler.spawnCooldown-=sec;
-if(smiler.spawnCooldown<=0&&smiler.scareTimer<=0){
- const okSpots=SMILER_DARK_SPOTS.filter(pt=>isDarkTile(Math.floor(pt.x),Math.floor(pt.y))&&hyp(pt.x-player.x,pt.y-player.y)>4.5);
- if(okSpots.length>0){
-  const chosen=okSpots[Math.floor(simRand()*okSpots.length)];
-  smiler.x=chosen.x;smiler.y=chosen.y;smiler.active=true;
-  msg.textContent='In einer dunklen Zone gl\u00fchen zwei Augen und ein breites Grinsen\u2026 (Dr\u00fccke H zum Schreien!)';
-  playSfx('spook');
- }else{
-  smiler.spawnCooldown=7;
+/* LEVEL 0: SMILER IN DUNKLEN ZONEN */
+function updateSmiler(dt){
+ if(!levelEntitiesActive('level0'))return;
+ const sec=dt/1000;
+ if(smiler.scareTimer>0)smiler.scareTimer=Math.max(0,smiler.scareTimer-sec);
+ if(!smiler.active){
+  smiler.spawnCooldown-=sec;
+  if(smiler.spawnCooldown<=0&&smiler.scareTimer<=0){
+   const okSpots=SMILER_DARK_SPOTS.filter(pt=>isDarkTile(Math.floor(pt.x),Math.floor(pt.y))&&hyp(pt.x-player.x,pt.y-player.y)>4.5);
+   if(okSpots.length>0){
+    const chosen=okSpots[Math.floor(simRand()*okSpots.length)];
+    smiler.x=chosen.x;smiler.y=chosen.y;smiler.active=true;
+    msg.textContent='In einer dunklen Zone gl\u00fchen zwei Augen und ein breites Grinsen\u2026 (Dr\u00fccke H zum Schreien!)';
+    playSfx('spook');
+   }else{
+    smiler.spawnCooldown=7;
+   }
+  }
+  return;
  }
-}
-}else{
-const dSm=playerHidden?999:hyp(player.x-smiler.x,player.y-smiler.y);
-if(dSm<7.5){
+ const dSm=playerHidden?999:hyp(player.x-smiler.x,player.y-smiler.y);
+ if(dSm>=7.5)return;
  const dx=player.x-smiler.x,dy=player.y-smiler.y,len=Math.max(0.01,hyp(dx,dy));
  const nx=smiler.x+(dx/len)*1.35*sec,ny=smiler.y+(dy/len)*1.35*sec;
  moveBody(smiler,nx,ny,'level0');
@@ -805,26 +901,27 @@ if(dSm<7.5){
   msg.textContent='Der Smiler hat dich im Dunkeln erwischt (-'+smDmg+' Gesundheit)! Mit H kannst du ihn rechtzeitig verscheuchen.'+smInj;
  }
 }
-}
-}
 
-// Poolrooms-Entity (Stroemungsschatten in Level 37)
-if(worldZone==='poolrooms'&&started&&!sleepAnim&&!uiOpen()){
-if(!poolEntity.active){
-poolEntity.spawnCooldown-=sec;
-if(poolEntity.spawnCooldown<=0){
- const wp=poolEntity.waypoints[Math.floor(simRand()*poolEntity.waypoints.length)];
- if(hyp(wp.x-player.x,wp.y-player.y)>8){
-  poolEntity.x=wp.x;poolEntity.y=wp.y;poolEntity.active=true;
-  msg.textContent='Unter der Wasseroberfl\u00e4che zieht ein dunkler Str\u00f6mungsschatten vorbei\u2026';
-  playSfx('spook');
- }else{
-  poolEntity.spawnCooldown=7;
+/* POOLROOMS: STROEMUNGSSCHATTEN (LEVEL 37) */
+function updatePoolEntity(dt){
+ if(!levelEntitiesActive('poolrooms'))return;
+ const sec=dt/1000;
+ if(!poolEntity.active){
+  poolEntity.spawnCooldown-=sec;
+  if(poolEntity.spawnCooldown<=0){
+   const wp=poolEntity.waypoints[Math.floor(simRand()*poolEntity.waypoints.length)];
+   if(hyp(wp.x-player.x,wp.y-player.y)>8){
+    poolEntity.x=wp.x;poolEntity.y=wp.y;poolEntity.active=true;
+    msg.textContent='Unter der Wasseroberfl\u00e4che zieht ein dunkler Str\u00f6mungsschatten vorbei\u2026';
+    playSfx('spook');
+   }else{
+    poolEntity.spawnCooldown=7;
+   }
+  }
+  return;
  }
-}
-}else{
-const dPe=playerHidden?999:hyp(player.x-poolEntity.x,player.y-poolEntity.y);
-if(dPe<8.0){
+ const dPe=playerHidden?999:hyp(player.x-poolEntity.x,player.y-poolEntity.y);
+ if(dPe>=8.0)return;
  const dx=player.x-poolEntity.x,dy=player.y-poolEntity.y,len=Math.max(0.01,hyp(dx,dy));
  const nx=poolEntity.x+(dx/len)*1.4*sec,ny=poolEntity.y+(dy/len)*1.4*sec;
  moveBody(poolEntity,nx,ny,'poolrooms');
@@ -836,9 +933,6 @@ if(dPe<8.0){
   syncProfileUI();playSfx('splash');
   msg.textContent='Der Str\u00f6mungsschatten zieht dich kurz unter Wasser (-'+cuSta+' Ausdauer, -'+cuDmg+' Gesundheit)!';
  }
-}
-}
-}
 }
 
 /* NPC-GESPRAECHE ZWISCHEN DEN SCHICHTEN */
@@ -933,7 +1027,9 @@ function defeatBacteria(){
 
 /* NPCS IN LEVEL FUN UND IM POOLROOMS-AUSSENPOSTEN */
 const funGuideNPC={id:'pip_fun',name:'Pip',x:35.5,y:7.5,color:'#e6b45f',role:'M.E.G.-Scout \u00b7 Level-Fun-Kontakt',text:'Pip: Willkommen in Level Fun. Ich habe hier einen kleinen Au\u00dfenposten eingerichtet. Die Partydekoration war schon da, als ich ankam.'};
+const poolOutpostNPC={id:'mia_beta',name:'Mia',x:48.5,y:7.5,color:'#6d8d91',role:'Leiterin von Outpost Beta \u00b7 Poolrooms-Forschung',text:'Mia: Willkommen in Outpost Beta. Wir sichern diesen trockenen Raum als Zwischenstation. Hier kannst du dich orientieren, Funkkontakt halten und deine n\u00e4chste Erkundung vorbereiten.',path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false};
+
+/* LEVEL FUN: PARTYGOER */
 const FUN_PARTYGOER_START={x:25.5,y:8.5,dir:'down',walkT:0,targetX:25.5,targetY:8.5,alertT:0,scaredT:0,wanderT:0};
 const funPartygoer={...FUN_PARTYGOER_START};
 function updatePartygoer(dt){if(worldZone!=='fun'||!started||sleepAnim||missionOpen||invOpen||dlg||reportModalData)return;const sec=Math.min(.1,dt/1000),dist=playerHidden?999:hyp(player.x-funPartygoer.x,player.y-funPartygoer.y);funPartygoer.alertT=Math.max(0,funPartygoer.alertT-sec);funPartygoer.scaredT=Math.max(0,(funPartygoer.scaredT||0)-sec);if(funPartygoer.scaredT>0){const ax=funPartygoer.x-player.x,ay=funPartygoer.y-player.y,len=Math.max(.1,hyp(ax,ay));funPartygoer.targetX=funPartygoer.x+ax/len*5;funPartygoer.targetY=funPartygoer.y+ay/len*4;}else if(dist<7.5){funPartygoer.targetX=player.x;funPartygoer.targetY=player.y;}else if(hyp(funPartygoer.targetX-funPartygoer.x,funPartygoer.targetY-funPartygoer.y)<.45||(funPartygoer.wanderT=(funPartygoer.wanderT||0)-sec)<=0){for(let i=0;i<8;i++){funPartygoer.targetX=18.5+simRand()*9;funPartygoer.targetY=5+simRand()*5;if(!isTileBlocked(Math.floor(funPartygoer.targetX),Math.floor(funPartygoer.targetY),'fun'))break;}funPartygoer.wanderT=6;}const dx=funPartygoer.targetX-funPartygoer.x,dy=funPartygoer.targetY-funPartygoer.y,len=hyp(dx,dy);if(len>.18){const nx=funPartygoer.x+dx/len*.32*sec,ny=funPartygoer.y+dy/len*.32*sec;moveBody(funPartygoer,nx,ny,'fun');funPartygoer.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');funPartygoer.walkT+=dt;}if(dist<1.15&&funPartygoer.alertT<=0){funPartygoer.alertT=2.8;msg.textContent='Ein Partygoer hat dich bemerkt. Sein Grinsen wirkt irgendwie falsch\u2026';playSfx('alert');}}
-const poolOutpostNPC={id:'mia_beta',name:'Mia',x:48.5,y:7.5,color:'#6d8d91',role:'Leiterin von Outpost Beta \u00b7 Poolrooms-Forschung',text:'Mia: Willkommen in Outpost Beta. Wir sichern diesen trockenen Raum als Zwischenstation. Hier kannst du dich orientieren, Funkkontakt halten und deine n\u00e4chste Erkundung vorbereiten.',path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false};
