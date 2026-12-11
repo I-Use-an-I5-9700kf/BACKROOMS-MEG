@@ -108,6 +108,37 @@ const raw=safeGetItem(SAVE_KEY)||LEGACY_KEYS.map(k=>safeGetItem(k)).find(Boolean
 if(!raw)return false;
 try{
 const s=JSON.parse(raw);
+loadSaveWorldBasics(s);
+loadSaveMaps(s);
+loadSavePlayer(s);
+loadSaveProgress(s);
+if(s.mapV!==MAP_V){ // Karten-Migration: alte Layouts -> neuer Grundriss, Fortschritt bleibt erhalten
+ doors.forEach(d=>{d.open=false;d.t=0});
+ if(worldZone==='base')player={x:SPAWN.x,y:SPAWN.y};
+ msg.textContent='Die M.E.G.-Basis wurde umgebaut. Dein Fortschritt, Inventar und Missionen sind erhalten geblieben \u2013 du stehst im Hauptkorridor.';
+}
+loadUpdate1State(s);
+loadSimState(s);
+loadFovSetting(s);
+freePoolBoat();
+loadSaveHideouts(s);
+if(worldZone!=='base'&&isTileBlocked(Math.floor(player.x),Math.floor(player.y),worldZone)){
+ const f=freeSpotNear(player.x,player.y,worldZone);
+ if(f)player=f;
+}
+if(kartMode&&worldZone!=='base'&&worldZone!=='level0')kartMode=false;
+people.forEach(sanitizeNpcIdentity);
+sanitizeNpcIdentity(markus);
+return true;
+}catch(err){
+ try{safeSetItem(SAVE_KEY+'_load_error_backup',raw);}catch(e){}
+ console.warn('Spielstand konnte nicht geladen werden, Rohdaten gesichert:',err);
+ return false;
+}
+}
+// Teile von loadSave, in Aufrufreihenfolge: spaetere Teile bauen auf den Werten der frueheren auf.
+// Sie lesen s und setzen globale Zustaende. Fehler ausserhalb von loadPart erreichen das catch in loadSave.
+function loadSaveWorldBasics(s){
 if(typeof s.worldSeed==='number')worldSeed=s.worldSeed;
 simTick=Number.isFinite(s.simTick)?Math.max(0,Math.floor(s.simTick)):0;
 if(Number.isInteger(s.simRngState))simRngState=s.simRngState|0;else seedSimRng(worldSeed);
@@ -133,6 +164,8 @@ parkedGolfKart=s.parkedGolfKart&&Number.isFinite(s.parkedGolfKart.x)&&Number.isF
  dir:['up','down','left','right'].includes(s.parkedGolfKart.dir)?s.parkedGolfKart.dir:'up',
  ...(Number.isFinite(s.parkedGolfKart.heading)?{heading:s.parkedGolfKart.heading}:{})
 }:null;
+}
+function loadSaveMaps(s){
 MAP0=buildLevel0Map(worldSeed);
 MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
 W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
@@ -160,6 +193,8 @@ funExpansions=Number.isFinite(s.funExpansions)?Math.max(0,Math.floor(s.funExpans
 mapMarkers=Array.isArray(s.mapMarkers)?
  s.mapMarkers.filter(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&
   ['level0','poolrooms','fun'].includes(m.zone)&&typeof m.label==='string').slice(0,80):[];
+}
+function loadSavePlayer(s){
 if(s.player&&typeof s.player.x==='number'&&typeof s.player.y==='number')player={x:s.player.x,y:s.player.y};
 talked=new Set(s.talked||[]);
 (s.doors||[]).forEach(id=>{const d=doors.find(q=>q.id===id);if(d){d.open=true;d.t=1}});
@@ -192,12 +227,14 @@ if(typeof s.health==='number')health=Math.max(0,Math.min(100,s.health));
 if(typeof s.stamina==='number')stamina=Math.max(0,Math.min(100,s.stamina));
 if(typeof s.hunger==='number')hunger=Math.max(0,Math.min(100,s.hunger));
 if(typeof s.thirst==='number')thirst=Math.max(0,Math.min(100,s.thirst));
- if(typeof s.leonBond==='number')leonBond=Math.max(0,Math.min(100,s.leonBond));
- if(s.leonMemoryFlags&&typeof s.leonMemoryFlags==='object')leonMemoryFlags={...leonMemoryFlags,...s.leonMemoryFlags};
- if(s.canteenStock&&typeof s.canteenStock==='object')
-  canteenStock=Object.fromEntries(Object.entries(s.canteenStock).filter(([id,q])=>
-   ITEM_DEFS[id]&&id!=='wasserflasche'&&Number.isFinite(q)&&q>=0));
- if(typeof s.canteenDay==='number')canteenDay=s.canteenDay;
+if(typeof s.leonBond==='number')leonBond=Math.max(0,Math.min(100,s.leonBond));
+if(s.leonMemoryFlags&&typeof s.leonMemoryFlags==='object')leonMemoryFlags={...leonMemoryFlags,...s.leonMemoryFlags};
+if(s.canteenStock&&typeof s.canteenStock==='object')
+ canteenStock=Object.fromEntries(Object.entries(s.canteenStock).filter(([id,q])=>
+  ITEM_DEFS[id]&&id!=='wasserflasche'&&Number.isFinite(q)&&q>=0));
+if(typeof s.canteenDay==='number')canteenDay=s.canteenDay;
+}
+function loadSaveProgress(s){
 if(typeof s.worldZone==='string'&&['base','level0','poolrooms','fun'].includes(s.worldZone)){
 worldZone=s.worldZone;
 }else if(typeof s.level0==='boolean'){
@@ -248,15 +285,8 @@ if(typeof s.bacteriaState.x==='number')bacteria.x=s.bacteriaState.x;
 if(typeof s.bacteriaState.y==='number')bacteria.y=s.bacteriaState.y;
 if(typeof s.bacteriaState.stunTimer==='number')bacteria.stunTimer=s.bacteriaState.stunTimer;
 }
-if(s.mapV!==MAP_V){ // Karten-Migration: alte Layouts -> neuer Grundriss, Fortschritt bleibt erhalten
- doors.forEach(d=>{d.open=false;d.t=0});
- if(worldZone==='base')player={x:SPAWN.x,y:SPAWN.y};
- msg.textContent='Die M.E.G.-Basis wurde umgebaut. Dein Fortschritt, Inventar und Missionen sind erhalten geblieben \u2013 du stehst im Hauptkorridor.';
 }
-loadUpdate1State(s);
-loadSimState(s);
-loadFovSetting(s);
-freePoolBoat();
+function loadSaveHideouts(s){
 ventHatches={};surveyTeams={};
 // Gespeicherte Stellen gelten nur, solange ihr Feld noch frei ist; sonst wird neu gewaehlt.
 loadPart(()=>{
@@ -284,19 +314,6 @@ hiddenVent=playerHidden&&s.hiddenVent&&s.hiddenVent.zone===worldZone&&
  {zone:worldZone,x:s.hiddenVent.x,y:s.hiddenVent.y,id:s.hiddenVent.id}:null;
 if(playerHidden&&(!hiddenVent||!getVentHatches(worldZone).some(h=>h.id===hiddenVent.id))){
  playerHidden=false;hiddenVent=null;
-}
-if(worldZone!=='base'&&isTileBlocked(Math.floor(player.x),Math.floor(player.y),worldZone)){
- const f=freeSpotNear(player.x,player.y,worldZone);
- if(f)player=f;
-}
-if(kartMode&&worldZone!=='base'&&worldZone!=='level0')kartMode=false;
-people.forEach(sanitizeNpcIdentity);
-sanitizeNpcIdentity(markus);
-return true;
-}catch(err){
- try{safeSetItem(SAVE_KEY+'_load_error_backup',raw);}catch(e){}
- console.warn('Spielstand konnte nicht geladen werden, Rohdaten gesichert:',err);
- return false;
 }
 }
 function loadPart(fn){try{fn();}catch(e){console.warn('Teil des Spielstands \u00fcbersprungen:',e);}}
