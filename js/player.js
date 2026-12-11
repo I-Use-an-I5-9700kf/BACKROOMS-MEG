@@ -461,29 +461,23 @@ if(activeMissionId==='m12_beyond_mapping'&&p.name==='Sara Khan'&&
 if(activeMissionId==='m15_beyond_pool_deep'&&p.name==='Elena'&&
   exploredPoolTiles.size-chapter2SurveyStartCount>=350)
  mState.chapter2ElenaDeepReport=true;
-if(activeMissionId==='m18_fun_report'&&p.name==='Elena'&&exploredFunTiles.size>=220)mState.chapter2ElenaFunReport=true;
+if(activeMissionId==='m18_fun_report'&&p.name==='Elena'&&activeStepDone('fun_map_220'))mState.chapter2ElenaFunReport=true;
 if(activeMissionId==='m19_ch3_signal'&&p.name==='Darwin')mState.chapter3Briefed=true;
 if(activeMissionId==='m19_ch3_signal'&&p.name==='Mia')mState.chapter3MiaInterview=true;
-if(activeMissionId==='m20_ch3_pool_scan'&&p.name==='Dr. Weber'&&chapter3PoolStartCount!==null&&
-  exploredPoolTiles.size-chapter3PoolStartCount>=260)
+if(activeMissionId==='m20_ch3_pool_scan'&&p.name==='Dr. Weber'&&activeStepDone('ch3_pool_scan'))
  mState.chapter3WeberReport=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Pip'&&chapter3FunStartCount!==null&&
-  exploredFunTiles.size-chapter3FunStartCount>=160)
+if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Pip'&&activeStepDone('ch3_fun_scan'))
  mState.chapter3PipDebrief=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Darwin'&&mState.chapter3PipDebrief&&chapter3FunStartCount!==null&&
-  exploredFunTiles.size-chapter3FunStartCount>=160)
+if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Darwin'&&mState.chapter3PipDebrief&&activeStepDone('ch3_fun_scan'))
  mState.chapter3FinalReport=true;
 if(activeMissionId==='m22_ch3_archive'&&p.name==='David')mState.chapter3DavidDebrief=true;
 if(activeMissionId==='m22_ch3_archive'&&p.name==='Elena'&&mState.chapter3DavidDebrief)mState.chapter3ElenaDebrief=true;
-if(activeMissionId==='m23_ch3_level0_trace'&&p.name==='Miller'&&chapter3Level0StartCount!==null&&
-  exploredTiles.size-chapter3Level0StartCount>=180)
+if(activeMissionId==='m23_ch3_level0_trace'&&p.name==='Miller'&&activeStepDone('ch3_level0_scan'))
  mState.chapter3MillerReport=true;
 if(activeMissionId==='m24_ch4_briefing'&&p.name==='Hayes')mState.chapter4HayesBriefing=true;
-if(activeMissionId==='m25_ch4_pool_scan'&&p.name==='Mia'&&chapter4PoolStartCount!==null&&
-  exploredPoolTiles.size-chapter4PoolStartCount>=300)
+if(activeMissionId==='m25_ch4_pool_scan'&&p.name==='Mia'&&activeStepDone('ch4_pool_scan'))
  mState.chapter4MiaReport=true;
-if(activeMissionId==='m26_ch4_fun_scan'&&p.name==='Pip'&&chapter4FunStartCount!==null&&
-  exploredFunTiles.size-chapter4FunStartCount>=200)
+if(activeMissionId==='m26_ch4_fun_scan'&&p.name==='Pip'&&activeStepDone('ch4_fun_scan'))
  mState.chapter4PipReport=true;
 if(activeMissionId==='m27_ch5_pool_signal'&&p.name==='Mia'){
  if(!mState.chapter5MiaContact)mState.chapter5MiaContact=true;

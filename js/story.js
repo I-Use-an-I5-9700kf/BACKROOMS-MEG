@@ -668,6 +668,8 @@ evaluateRankPromotion(true);
 syncProfileUI();
 }
 
+// Ist der Schritt stepId des aktiven Auftrags erfuellt?
+function activeStepDone(stepId){return MISSIONS[activeMissionIdx].steps.find(st=>st.id===stepId).done(mState);}
 function checkMissionProgress(){
 if(hasItem('verbandspaeckchen'))mState.gotMedkit=true;
 if(hasItem('wasserflasche'))mState.gotWater=true;
