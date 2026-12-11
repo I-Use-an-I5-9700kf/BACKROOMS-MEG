@@ -1177,7 +1177,7 @@ const poolOutpostNPC={
 const FUN_PARTYGOER_START={x:25.5,y:8.5,dir:'down',walkT:0,targetX:25.5,targetY:8.5,alertT:0,scaredT:0,wanderT:0};
 const funPartygoer={...FUN_PARTYGOER_START};
 function updatePartygoer(dt){
- if(worldZone!=='fun'||!started||sleepAnim||missionOpen||invOpen||dlg||reportModalData)return;
+ if(!levelEntitiesActive('fun'))return;
  const sec=Math.min(.1,dt/1000),dist=playerHidden?999:hyp(player.x-funPartygoer.x,player.y-funPartygoer.y);
  funPartygoer.alertT=Math.max(0,funPartygoer.alertT-sec);
  funPartygoer.scaredT=Math.max(0,(funPartygoer.scaredT||0)-sec);
