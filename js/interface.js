@@ -211,7 +211,7 @@ function worldMapLayer(g,set){
 function drawWorldMap(){
  const g=getActiveGrid(worldZone),
   set=worldZone==='level0'?exploredTiles:(worldZone==='poolrooms'?exploredPoolTiles:exploredFunTiles);
- const sw=590,sh=410,scale=Math.min(sw/g.w,sh/g.h),ox=20+(sw-g.w*scale)/2,oy=54+(sh-g.h*scale)/2;
+ const {scale,ox,oy}=worldMapGeom(g);
  ctx.save();ctx.fillStyle='rgba(4,8,7,.98)';ctx.fillRect(0,0,800,520);
  ctx.fillStyle='#d9e7d5';ctx.font='bold 17px system-ui';
  ctx.fillText('M.E.G. KARTENARCHIV \u00b7 '+(worldZone==='level0'?'LEVEL 0':

@@ -2237,10 +2237,15 @@ function finishDrag(d,p){
  rebuildInventory();checkMissionProgress();playSfx('menu');save();
 }
 let suppressClick=false;
+// Ausschnitt und Massstab der Weltkarte (M), fuer das Zeichnen (drawWorldMap) und fuer Klicks (mapTileAt).
+function worldMapGeom(g){
+ const sw=590,sh=410,scale=Math.min(sw/g.w,sh/g.h);
+ return {scale,ox:20+(sw-g.w*scale)/2,oy:54+(sh-g.h*scale)/2};
+}
 function mapTileAt(p){
  const g=getActiveGrid(worldZone),
   set=worldZone==='level0'?exploredTiles:(worldZone==='poolrooms'?exploredPoolTiles:exploredFunTiles),
-  sw=590,sh=410,scale=Math.min(sw/g.w,sh/g.h),ox=20+(sw-g.w*scale)/2,oy=54+(sh-g.h*scale)/2,
+  {scale,ox,oy}=worldMapGeom(g),
   tx=Math.floor((p.x-ox)/scale),ty=Math.floor((p.y-oy)/scale);
  return {tx,ty,ok:tx>=0&&ty>=0&&tx<g.w&&ty<g.h&&set.has(tx+','+ty)};
 }
