@@ -7,7 +7,7 @@ Game text and code comments are German.
 ## Layout
 
 - `BACKROOMS_MEG.html`: markup. It loads the game scripts in order.
-- `js/`: the game script, in 7 files (see below).
+- `js/`: the game script, in 12 files (see below).
 - `index.html`: redirect to the game, for web hosting. Nothing else goes in it.
 - `style.css`: the only stylesheet.
 - `assets/`: music (`.mp3`) and textures (`.webp`).
@@ -15,7 +15,7 @@ Game text and code comments are German.
 
 ## Game script files
 
-Load order, as in the HTML. The first five run in ticks, the last two in frames.
+Load order, as in the HTML. The first seven run in ticks, the last five in frames.
 Each file has sections; grep the `/* UPPERCASE TITLE */` headers.
 
 - `game-engine.js`: tick clock, sim random numbers, math, `simStep()`, `advanceSim()`,
@@ -24,11 +24,20 @@ Each file has sections; grep the `/* UPPERCASE TITLE */` headers.
   (`updateFov()`, `fovVisible`), collision, pathfinding, level changes, area names.
   Scale: one tile is 1 m (`M_PER_TILE`).
 - `characters.js`: NPC data, routines and AI, Markus, Bacteria, Smiler, Poolrooms entity, NPC talk.
-- `player.js`: player state, `move()` and speeds, survival, sleep, interactions, furniture use,
-  items, inventory, hotbar, equipment, storage, canteen, command handlers (`runCommand()`).
+- `player.js`: player state, `move()` and speeds, survival, sleep, shout and horn, interactions,
+  doors, terminal, pitfalls, furniture use, reading.
+- `player-items.js`: item definitions, inventory, hotbar, equipment, storage, canteen, meals,
+  pickups, item use.
+- `player-commands.js`: command handlers (`runCommand()`), keyboard and mouse, drag and drop,
+  world map clicks.
 - `story.js`: missions, ranks, side quests, messages, dialog logic, random events.
-- `graphics-render.js`: render engine: canvas, textures, world and sprite drawing, lighting,
-  camera, frame loop `loop()` and FPS display.
+- `graphics-render.js`: canvas, textures, `draw()` and `drawWorld()`, speech bubbles, prompts,
+  camera, frame loop `loop()` and FPS display. First of the drawing files: the others use its canvas.
+- `graphics-figures.js`: people and creature sprites, palette, lying and sleeping figures,
+  item icons, field teams.
+- `graphics-world.js`: doors, floors, furniture, tile layers, Level 0, Poolrooms and Level Fun
+  scenery, neon, darkness, vents, atmosphere.
+- `graphics-fov.js`: field-of-view light and shade, sound marks, simple fog.
 - `interface.js`: DOM HUD, canvas windows (inventory, storage, terminal, stats, mission log,
   dialog, report, world map), minimap, overlays, sound and music, the game start
   (the save loads there), main menu, settings, DOM listeners that queue commands, touch.
@@ -38,7 +47,7 @@ Each file has sections; grep the `/* UPPERCASE TITLE */` headers.
 
 - The files are classic scripts. They share one global scope.
   Read large files with offset and limit.
-- Ticks and frames stay apart. Sim code goes to the tick files, drawing to `graphics-render.js` or `interface.js`.
+- Ticks and frames stay apart. Sim code goes to the tick files, drawing to the `graphics-*.js` files or `interface.js`.
   Drawing never changes game state. Sim code never draws to the canvas.
   Known debt: sim code still writes HUD text to the DOM (`msg`, `area`, `syncProfileUI()`).
 - No ES modules and no wrapper function: `type="module"` fails on `file://`.
