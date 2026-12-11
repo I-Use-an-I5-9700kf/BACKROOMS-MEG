@@ -316,7 +316,7 @@ function triggerPitfall(pit){
 playSfx('pitfall');
 const ef=equipEffect(),pitDmg=Math.round(14*ef.dmg*ef.pit),pitSta=Math.round(18*ef.pit);
 health=Math.max(0,health-pitDmg);
-stamina=Math.max(10,stamina-pitSta);
+stamina=Math.min(stamina,Math.max(10,stamina-pitSta));
 const pitInj=simRand()<(ef.pit<1?0.2:0.5)?injure('prellung'):'';
 hunger=Math.max(0,hunger-4);
 thirst=Math.max(0,thirst-5);
@@ -543,7 +543,7 @@ stamina=Math.min(100,stamina+sec*2.2*fm);
 }
 
 if(hunger<=0||thirst<=0){
-health=Math.max(5,health-sec*1.1);
+health=Math.min(health,Math.max(5,health-sec*1.1));
 }else if(hunger>65&&thirst>65&&health<100&&!injuries.some(j=>j.type==='kratzwunde')){
 health=Math.min(100,health+sec*0.35);
 }

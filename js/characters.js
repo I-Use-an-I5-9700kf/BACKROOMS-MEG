@@ -869,7 +869,7 @@ function bacteriaHunt(dt){
  if(dPlayer<BACTERIA_LASH_REACH&&dPlayer>=0.75&&bacteria.lashCd<=0&&
   hasLineOfSight(bacteria.x,bacteria.y,player.x,player.y,'level0')){
   const lDmg=Math.max(1,Math.round(3*equipEffect().dmg));
-  health=Math.max(10,health-lDmg);bacteria.lashCd=1;bacteria.lashT=0.35;
+  health=Math.min(health,Math.max(10,health-lDmg));bacteria.lashCd=1;bacteria.lashT=0.35;
   playSfx('bacteriaAttack');syncProfileUI();
   msg.textContent='Ein Tentakel der Bacteria trifft dich! (-'+lDmg+' Gesundheit)';
  }
@@ -960,8 +960,8 @@ function bacteriaChase(dt,dPlayer,dMarkus){
  }else if(bacteria.targetKind==='player'&&dPlayer<0.75){
   const ef=equipEffect();
   const bDmg=Math.round(18*ef.dmg);
-  health=Math.max(10,health-bDmg);
-  stamina=Math.max(10,stamina-20);
+  health=Math.min(health,Math.max(10,health-bDmg));
+  stamina=Math.min(stamina,Math.max(10,stamina-20));
   const inj=injure('kratzwunde');
   playSfx('bacteriaAttack');
   bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=25;
@@ -1001,7 +1001,7 @@ function updateSmiler(dt){
  moveBody(smiler,nx,ny,'level0');
  if(dSm<0.75){
   const ef=equipEffect(),smDmg=Math.round(15*ef.dmg*ef.smiler),smInj=injure('schock');
-  health=Math.max(12,health-smDmg);
+  health=Math.min(health,Math.max(12,health-smDmg));
   smiler.active=false;smiler.spawnCooldown=18;
   syncProfileUI();playSfx('spook');
   msg.textContent='Der Smiler hat dich im Dunkeln erwischt (-'+smDmg+
@@ -1034,8 +1034,8 @@ function updatePoolEntity(dt){
  moveBody(poolEntity,nx,ny,'poolrooms');
  if(dPe<0.75){
   const ef=equipEffect(),cuSta=Math.round(24*ef.current),cuDmg=Math.round(10*ef.dmg);
-  stamina=Math.max(10,stamina-cuSta);
-  health=Math.max(15,health-cuDmg);
+  stamina=Math.min(stamina,Math.max(10,stamina-cuSta));
+  health=Math.min(health,Math.max(15,health-cuDmg));
   poolEntity.active=false;poolEntity.spawnCooldown=20;
   syncProfileUI();playSfx('splash');
   msg.textContent='Der Str\u00f6mungsschatten zieht dich kurz unter Wasser (-'+cuSta+
