@@ -698,7 +698,7 @@ function leonFollowStep(p,dt){
  const gx=player.x+fx*0.9,gy=player.y+fy*0.9,zone=worldZone;
  let gap=hyp(gx-p.x,gy-p.y);
  if(gap>8){
-  const f=freeSpotNear(gx,gy,zone);
+  const f=freeSpotNear(gx,gy,zone,pathBlocked);
   if(f){p.x=f.x;p.y=f.y;p.path=[];gap=hyp(gx-p.x,gy-p.y);}
  }
  if(gap>1.05)stepEntityAlongPath(p,gx,gy,gap>2.5?4.8:1.7,dt,zone,[]);

@@ -1220,11 +1220,11 @@ for(let k=1;k<=4;k++){
 }
 return null;
 }
-function freeSpotNear(x,y,zone=worldZone){
+function freeSpotNear(x,y,zone=worldZone,blocked=isTileBlocked){
 const tx0=Math.floor(x),ty0=Math.floor(y);
 for(let r=0;r<=12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
- if(!isTileBlocked(tx0+dx,ty0+dy,zone))return{x:tx0+dx+.5,y:ty0+dy+.5};
+ if(!blocked(tx0+dx,ty0+dy,zone))return{x:tx0+dx+.5,y:ty0+dy+.5};
 }
 return null;
 }
@@ -1362,6 +1362,9 @@ function pickSurveyTeam(zone){
 }
 
 /* A*-PATHFINDING */
+// NPCs und Entities laufen um Fallgruben herum; nur Jonas faellt hinein.
+function isPitTile(x,y,zone){return zone==='level0'&&pitfalls.some(p=>p.x===x&&p.y===y);}
+function pathBlocked(x,y,zone){return isTileBlocked(x,y,zone)||isPitTile(x,y,zone);}
 function findPathAStar(sx,sy,gx,gy,zone){
 const prev=npcIgnoreDoors;npcIgnoreDoors=(zone==='base'||zone==='level0');
 try{return findPathAStarCore(sx,sy,gx,gy,zone)}finally{npcIgnoreDoors=prev}
@@ -1372,11 +1375,11 @@ const startX=Math.max(0,Math.min(g.w-1,Math.floor(sx)));
 const startY=Math.max(0,Math.min(g.h-1,Math.floor(sy)));
 let goalX=Math.max(0,Math.min(g.w-1,Math.floor(gx)));
 let goalY=Math.max(0,Math.min(g.h-1,Math.floor(gy)));
-if(isTileBlocked(goalX,goalY,zone)){
+if(pathBlocked(goalX,goalY,zone)){
 const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
 let found=false;
 for(const [dx,dy] of dirs){
-if(!isTileBlocked(goalX+dx,goalY+dy,zone)){goalX+=dx;goalY+=dy;found=true;break;}
+if(!pathBlocked(goalX+dx,goalY+dy,zone)){goalX+=dx;goalY+=dy;found=true;break;}
 }
 if(!found)return [];
 }
@@ -1412,7 +1415,7 @@ return pts;
 
 for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
 const nx=cur.x+dx,ny=cur.y+dy;
-if(isTileBlocked(nx,ny,zone))continue;
+if(pathBlocked(nx,ny,zone))continue;
 const nk=key(nx,ny);
 if(closed.has(nk))continue;
 const ng=cur.g+1;
