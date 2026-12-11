@@ -1062,8 +1062,12 @@ function makeGlowSprite(inner,outer,stops){
 }
 // Lichtschein von Taschenlampe oder Golfkart, je Lichtzelle berechnet: auf dunklem Boden voll, auf hellem nur
 // ein Hauch (TORCH_LIT_GAIN), denn dort leuchtet schon die Deckenbeleuchtung. Kleines Bild, weich hochskaliert.
+// Das Hochskalieren mit Glaettung geschieht in Viertelaufloesung auf torchGlowBC (wie bei drawSimpleFog);
+// von dort kommt nur das Rechteck des Scheins ohne Glaettung ins Bild.
 const TORCH_LIT_GAIN=0.18;
 const torchGlowC=document.createElement('canvas'),torchGlowX=torchGlowC.getContext('2d');
+const torchGlowBC=document.createElement('canvas'),torchGlowBX=torchGlowBC.getContext('2d');
+torchGlowBC.width=400;torchGlowBC.height=260;
 let torchGlowImg=null,torchGlowPx=null;
 function drawTorchGlow(outer,a0,a1){
  const inv=1/FOV_CPX,pcx=player.x*tile*inv,pcy=player.y*tile*inv,rc=outer*inv;
@@ -1085,8 +1089,17 @@ function drawTorchGlow(outer,a0,a1){
   }
  }
  torchGlowX.putImageData(torchGlowImg,0,0);
- ctx.imageSmoothingEnabled=true;
- ctx.drawImage(torchGlowC,i0*FOV_CPX,j0*FOV_CPX,n*FOV_CPX,n*FOV_CPX);
+ const cxr=Math.round(camX),cyr=Math.round(camY),gx=i0*FOV_CPX,gy=j0*FOV_CPX,gs=n*FOV_CPX;
+ const bx0=Math.max(0,Math.floor((gx-cxr)/2)),by0=Math.max(0,Math.floor((gy-cyr)/2));
+ const bx1=Math.min(400,Math.ceil((gx+gs-cxr)/2)),by1=Math.min(260,Math.ceil((gy+gs-cyr)/2));
+ if(bx1<=bx0||by1<=by0)return;
+ const b=torchGlowBX;
+ b.setTransform(1,0,0,1,0,0);b.clearRect(bx0,by0,bx1-bx0,by1-by0);b.setTransform(.5,0,0,.5,-cxr/2,-cyr/2);
+ b.imageSmoothingEnabled=true;
+ b.drawImage(torchGlowC,gx,gy,gs,gs);
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(torchGlowBC,bx0,by0,bx1-bx0,by1-by0,cxr+bx0*2,cyr+by0*2,(bx1-bx0)*2,(by1-by0)*2);
+ ctx.restore();
 }
 function drawLevel0Light(now){
  if(!lightSprites)lightSprites={haze:makeGlowSprite(20,240,[[0,'rgba(232,224,170,0.045)'],[1,'rgba(232,224,170,0)']])};
