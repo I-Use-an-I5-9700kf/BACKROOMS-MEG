@@ -1077,12 +1077,14 @@ function drawTorchGlow(outer,a0,a1){
   torchGlowPx=new Uint32Array(torchGlowImg.data.buffer);
  }
  if(!fovActive())smoothDarkMap();
+ // Bis zum halben Radius sinkt die Helligkeit von a0 auf a1, danach faellt sie bis zum Rand auf 0.
+ const half=outer/2;
  for(let j=0;j<n;j++){
   const cj=j0+j,dy=cj+.5-pcy;
   for(let i=0;i<n;i++){
-   const ci=i0+i,t=(hyp(ci+.5-pcx,dy)*FOV_CPX-10)/(outer-10);
-   if(t>=1){torchGlowPx[j*n+i]=0;continue;}
-   const a=t<=0?a0:(t<0.65?a0+(a1-a0)*t/0.65:a1*(1-t)/0.35);
+   const ci=i0+i,d=hyp(ci+.5-pcx,dy)*FOV_CPX;
+   if(d>=outer){torchGlowPx[j*n+i]=0;continue;}
+   const a=d<=10?a0:(d<half?a0+(a1-a0)*(d-10)/(half-10):a1*(outer-d)/half);
    const k=ci>=0&&cj>=0&&ci<fovLightW&&cj<fovLightH?fovDark[cj*fovLightW+ci]:0;
    const al=a*(TORCH_LIT_GAIN+(1-TORCH_LIT_GAIN)*k);
    torchGlowPx[j*n+i]=((al*255+.5|0)<<24|208<<16|248<<8|255)>>>0;
@@ -1103,9 +1105,9 @@ function drawTorchGlow(outer,a0,a1){
 }
 function drawLevel0Light(now){
  if(!lightSprites)lightSprites={haze:makeGlowSprite(20,240,[[0,'rgba(232,224,170,0.045)'],[1,'rgba(232,224,170,0)']])};
- if(kartMode)drawTorchGlow(420,0.56,0.26);
- else if(hasItem('taschenlampe')&&torchCharge>0)drawTorchGlow(240,0.56,0.26);
- else drawTorchGlow(85,0.14,0.05);
+ if(kartMode)drawTorchGlow(6*tile,0.56,0.26);
+ else if(hasItem('taschenlampe')&&torchCharge>0)drawTorchGlow(4*tile,0.56,0.26);
+ else drawTorchGlow(2*tile,0.14,0.05);
  const sx=Math.round(camX),sy=Math.round(camY),S=RENDER_SCALE;
  ctx.save();ctx.setTransform(1,0,0,1,0,0);
  const blob=(cv,wx,wy)=>ctx.drawImage(cv,Math.round((wx-sx)*S-cv.width/2),Math.round((wy-sy)*S-cv.height/2));
