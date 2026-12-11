@@ -758,7 +758,7 @@ else if(worldZone==='level0'&&nearLevel0Return()){
  setObj('R\u00fcckweg zur M.E.G.-Basis: Dr\u00fccke E, um die Schleuse zu nutzen.');
 }
 else if(ventToHide(target())){setObj('L\u00fcftungsklappe: Dr\u00fccke E, um dich vor den Entities zu verstecken.');}
-else if(worldZone==='base'&&player.y<.8&&player.x>9&&player.x<11){
+else if(worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11){
  setObj('Nordtor nach Level 0: Dr\u00fccke E, um die Expedition zu starten.');
 }
 else updateObjectivePanel();
