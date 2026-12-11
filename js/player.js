@@ -351,6 +351,41 @@ if(playerHidden){
  msg.textContent='Du kletterst aus der L\u00fcftungsklappe. Der Weg ist wieder frei.';
  playSfx('interact');save();return;
 }
+if(interactBoat())return;
+if(seat){standUp();return;}
+if(interactKartOrPassage())return;
+const t=target(),vent=ventToHide(t);
+if(vent){
+ playerHidden=true;hiddenVent={zone:vent.zone,x:vent.x,y:vent.y,id:vent.id};
+ player.x=vent.x;player.y=vent.y;moving=false;walkT=0;keys={};
+ msg.textContent='Du versteckst dich in der L\u00fcftungsklappe. Dr\u00fccke E, um wieder herauszukommen.';
+ playSfx('interact');save();return;
+}
+if(t&&t.kind==='survey'){giveSurveyReport();playSfx('interact');save();return;}
+if(t&&t.kind==='pickup'){collectPickup(t.obj);return;}
+if(t&&t.kind==='door'){toggleDoor(t.obj);return;}
+if(t&&t.kind==='rest'){if(t.obj.kind==='sofa')startNap(t.obj,60);else startSleepAtBed(t.obj);return;}
+if(t&&t.kind==='prop'){usePropAction(t.obj);return;}
+let p=t&&t.kind==='person'?(worldZone==='poolrooms'?t.obj:nearest()):null;
+if(p){
+sanitizeNpcIdentity(p);
+talked.add(p.name);
+markTalkProgress(p);
+startDialog(p);
+checkMissionProgress();
+save();
+return;
+}
+if(worldZone==='base'&&player.x>=35&&player.x<=42&&player.y>=1&&player.y<=5.7){
+openCanteen();
+}else if(player.y<1.2&&player.x>9&&player.x<11&&worldZone==='base'){
+startLevel0Expedition();
+}else{
+msg.textContent='Hier gibt es gerade nichts zu benutzen. Suche nach Personen, T\u00fcren, Vorr\u00e4ten, Betten oder \u00dcberg\u00e4ngen.';
+}
+}
+// Teile von interact. true: die Aktion ist erledigt, interact endet.
+function interactBoat(){
 if(poolBoatMode&&worldZone==='poolrooms'){
  poolBoat={x:player.x,y:player.y,heading:poolBoat.heading};poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
  const exits=[[.72,0],[-.72,0],[0,.72],[0,-.72]];
@@ -359,18 +394,20 @@ if(poolBoatMode&&worldZone==='poolrooms'){
   if(!isTileBlocked(Math.floor(x),Math.floor(y),'poolrooms')){player.x=x;player.y=y;break;}
  }
  msg.textContent='Du steigst aus dem M.E.G.-Schlauchboot. Dr\u00fccke E am Boot, um wieder einzusteigen.';
- playSfx('interact');save();return;
+ playSfx('interact');save();return true;
 }
 // Ein Gegenstand oder eine Person in Reichweite geht vor dem Einsteigen.
 if(nearPoolBoat()&&!target()){
  player={x:poolBoat.x,y:poolBoat.y};poolBoatMode=true;boatV=0;boatMX=0;boatMY=0;face='up';
  if(MISSIONS[activeMissionIdx]?.id==='m27_ch5_pool_signal')mState.chapter5BoatBoarded=true;
  msg.textContent='Du steigst ins M.E.G.-Schlauchboot. WASD / Pfeiltasten zum Steuern, Shift: schneller, E: aussteigen.';
- playSfx('interact');checkMissionProgress();save();return;
+ playSfx('interact');checkMissionProgress();save();return true;
 }
-if(seat){standUp();return;}
-if(worldZone==='poolrooms'&&nearPoolExit()){exitPoolroomsToLevel0();return;}
-if(worldZone==='fun'&&nearFunExit()){exitFunToLevel0();return;}
+return false;
+}
+function interactKartOrPassage(){
+if(worldZone==='poolrooms'&&nearPoolExit()){exitPoolroomsToLevel0();return true;}
+if(worldZone==='fun'&&nearFunExit()){exitFunToLevel0();return true;}
 if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65){
  player={x:parkedGolfKart.x,y:parkedGolfKart.y};face=parkedGolfKart.dir;
  kartHeading=typeof parkedGolfKart.heading==='number'?
@@ -379,17 +416,17 @@ if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.
  msg.textContent='Du steigst wieder in den Golfkart. '+(leonFollowing?
   'Leon nimmt erneut auf dem Beifahrersitz Platz.':
   'Der Beifahrersitz bleibt frei.');
- playSfx('interact');save();return;
+ playSfx('interact');save();return true;
 }
 // Das Golfkart passt nicht durch die Uebergaenge und bleibt davor geparkt.
 if(worldZone==='level0'&&(nearPoolPortal()||nearFunPortal())&&kartMode){
  parkedGolfKart={x:player.x,y:player.y,dir:face,heading:kartHeading};kartMode=false;
 }
-if(worldZone==='level0'&&nearPoolPortal()){enterPoolroomsFromLevel0();return;}
-if(worldZone==='level0'&&nearFunPortal()){enterFunFromLevel0();return;}
+if(worldZone==='level0'&&nearPoolPortal()){enterPoolroomsFromLevel0();return true;}
+if(worldZone==='level0'&&nearFunPortal()){enterFunFromLevel0();return true;}
 if(worldZone==='level0'&&nearLevel0Return()){
- if(kartMode){beginGarageParking();return;}
- returnToBaseFromLevel0(false);return;
+ if(kartMode){beginGarageParking();return true;}
+ returnToBaseFromLevel0(false);return true;
 }
 if(kartMode&&worldZone==='level0'){
  parkedGolfKart={x:player.x,y:player.y,dir:face,heading:kartHeading};
@@ -401,16 +438,11 @@ if(kartMode&&worldZone==='level0'){
  }
  kartMode=false;
  msg.textContent='Du steigst aus. Das Golfkart bleibt hier geparkt. Dr\u00fccke E am Fahrzeug, um wieder einzusteigen.';
- playSfx('interact');save();return;
+ playSfx('interact');save();return true;
 }
-const t=target(),vent=ventToHide(t);
-if(vent){
- playerHidden=true;hiddenVent={zone:vent.zone,x:vent.x,y:vent.y,id:vent.id};
- player.x=vent.x;player.y=vent.y;moving=false;walkT=0;keys={};
- msg.textContent='Du versteckst dich in der L\u00fcftungsklappe. Dr\u00fccke E, um wieder herauszukommen.';
- playSfx('interact');save();return;
+return false;
 }
-if(t&&t.kind==='survey'){
+function giveSurveyReport(){
  const zone=worldZone;
  if(!megSurveyReports.has(zone)){
   const reports={
@@ -423,23 +455,16 @@ if(t&&t.kind==='survey'){
   addMessage('M.E.G.-Feldteam','Feldbericht \u00b7 '+names[zone],reports[zone],true);
   msg.textContent='Das Feldteam \u00fcbergibt dir einen Bericht. Du findest ihn jetzt im Funkger\u00e4t unter Nachrichten.';
  }else msg.textContent='Das Feldteam hat seinen Bericht f\u00fcr diesen Bereich bereits \u00fcbermittelt. Im Funkger\u00e4t kannst du ihn erneut lesen.';
- playSfx('interact');save();return;
 }
-if(t&&t.kind==='pickup'){collectPickup(t.obj);return;}
-if(t&&t.kind==='door'){toggleDoor(t.obj);return;}
-if(t&&t.kind==='rest'){if(t.obj.kind==='sofa')startNap(t.obj,60);else startSleepAtBed(t.obj);return;}
-if(t&&t.kind==='prop'){usePropAction(t.obj);return;}
-let p=t&&t.kind==='person'?(worldZone==='poolrooms'?t.obj:nearest()):null;
-if(p){
-sanitizeNpcIdentity(p);
-talked.add(p.name);
-if(MISSIONS[activeMissionIdx]?.id==='m12_beyond_mapping'&&p.name==='Sara Khan'&&
+// Missionsfortschritt, der beim Ansprechen einer Person zaehlt.
+function markTalkProgress(p){
+const activeMissionId=MISSIONS[activeMissionIdx]?.id;
+if(activeMissionId==='m12_beyond_mapping'&&p.name==='Sara Khan'&&
   exploredTiles.size-chapter2SurveyStartCount>=110)
  mState.chapter2SaraDebrief=true;
-if(MISSIONS[activeMissionIdx]?.id==='m15_beyond_pool_deep'&&p.name==='Elena'&&
+if(activeMissionId==='m15_beyond_pool_deep'&&p.name==='Elena'&&
   exploredPoolTiles.size-chapter2SurveyStartCount>=350)
  mState.chapter2ElenaDeepReport=true;
-const activeMissionId=MISSIONS[activeMissionIdx]?.id;
 if(activeMissionId==='m18_fun_report'&&p.name==='Elena'&&exploredFunTiles.size>=220)mState.chapter2ElenaFunReport=true;
 if(activeMissionId==='m19_ch3_signal'&&p.name==='Darwin')mState.chapter3Briefed=true;
 if(activeMissionId==='m19_ch3_signal'&&p.name==='Mia')mState.chapter3MiaInterview=true;
@@ -471,18 +496,6 @@ if(activeMissionId==='m27_ch5_pool_signal'&&p.name==='Mia'){
 if(activeMissionId==='m28_ch5_fun_distraction'&&p.name==='Pip'){
  if(!mState.chapter5PipBriefing)mState.chapter5PipBriefing=true;
  else if(mState.chapter5PartySignal)mState.chapter5PipDebrief=true;
-}
-startDialog(p);
-checkMissionProgress();
-save();
-return;
-}
-if(worldZone==='base'&&player.x>=35&&player.x<=42&&player.y>=1&&player.y<=5.7){
-openCanteen();
-}else if(player.y<1.2&&player.x>9&&player.x<11&&worldZone==='base'){
-startLevel0Expedition();
-}else{
-msg.textContent='Hier gibt es gerade nichts zu benutzen. Suche nach Personen, T\u00fcren, Vorr\u00e4ten, Betten oder \u00dcberg\u00e4ngen.';
 }
 }
 
@@ -621,7 +634,15 @@ if(keys.a||keys.ArrowLeft)dx--;
 if(keys.d||keys.ArrowRight)dx++;
 if(dx&&dy){dx*=.707;dy*=.707}
 if(dx||dy){fovDirX=dx;fovDirY=dy;}
-if(poolBoatMode&&worldZone==='poolrooms'){
+if(poolBoatMode&&worldZone==='poolrooms'){moveBoat(dx,dy);return;}
+movePlayerBody(dx,dy);
+faceFromInput(dx,dy);
+if(exploreAfterMove())return;
+showMoveHint();
+updatePositionHud();
+}
+// Teile von move, in Aufrufreihenfolge.
+function moveBoat(dx,dy){
  const dt=dtNow/1000,ox=player.x,oy=player.y;
  let turn=0;
  if(dx||dy){const desired=kartInputAngle(dx,dy)-Math.PI/2;turn=wrapAngle(desired-poolBoat.heading);}
@@ -647,11 +668,9 @@ if(poolBoatMode&&worldZone==='poolrooms'){
  if(moving){stats.distance+=moved;ensurePoolroomsExpansion();revealFogAroundPlayer();checkMissionProgress();}
  walkT+=moving?dtNow:0;if(!moving)walkT=0;
  setObj(boatHint());
- updateArea();
- const sector='SEKTOR '+String.fromCharCode(65+Math.min(17,Math.floor(player.x/4)))+'-'+(Math.floor(player.y/4)+1);
- if(sector!==positionEl.textContent)positionEl.textContent=sector;
- return;
+ updatePositionHud();
 }
+function movePlayerBody(dx,dy){
 const pDepth=getPoolDepthAt(player.x,player.y);
 const depthFactor=kartMode?1:(pDepth===2?0.68:(pDepth===1?0.86:1.0));
 const sprinting=!kartMode&&Boolean(keys.Shift)&&(dx||dy)&&stamina>1;
@@ -714,37 +733,35 @@ if(moving){
  stats.distance+=travelled;
  if(kartMode&&worldZone==='level0')kartDistance+=travelled;
 }else walkT=0;
-if(dx||dy){
- if(kartMode){
-  const reversing=(face==='up'&&dy>0&&!dx)||(face==='down'&&dy<0&&!dx)||
-   (face==='left'&&dx>0&&!dy)||(face==='right'&&dx<0&&!dy);
-  if(!reversing){
-   if(dx&&!dy)face=dx>0?'right':'left';
-   else if(dy&&!dx)face=dy>0?'down':'up';
-   else if(face==='up'||face==='down')face=dx>0?'right':'left'
-  }
- }else{
-  if(dx&&!dy)face=dx>0?'right':'left';
-  else if(dy&&!dx)face=dy>0?'down':'up';
-  else if(face==='up'||face==='down')face=dx>0?'right':'left'
- }
 }
-
+function faceFromInput(dx,dy){
+if(!(dx||dy))return;
+const reversing=kartMode&&(
+ (face==='up'&&dy>0&&!dx)||(face==='down'&&dy<0&&!dx)||
+ (face==='left'&&dx>0&&!dy)||(face==='right'&&dx<0&&!dy)
+);
+if(reversing)return;
+if(dx&&!dy)face=dx>0?'right':'left';
+else if(dy&&!dx)face=dy>0?'down':'up';
+else if(face==='up'||face==='down')face=dx>0?'right':'left'
+}
+// Erweitert die Karte, deckt Nebel auf und prueft Fallgruben. true: Jonas ist in eine Grube gefallen.
+function exploreAfterMove(){
 if(worldZone==='level0'&&moving){
 ensureLevel0Expansion();
 revealFogAroundPlayer();checkMissionProgress();
 if(kartMode&&leonFollowing)revealFogAt(player.x,player.y,2,'level0');
 const hitPit=pitfalls.find(p=>hyp(p.x+.5-player.x,p.y+.5-player.y)<0.52);
-if(hitPit){triggerPitfall(hitPit);return;}
+if(hitPit){triggerPitfall(hitPit);return true;}
 }else if(worldZone==='poolrooms'&&moving){
 ensurePoolroomsExpansion();
 revealFogAroundPlayer();checkMissionProgress();
 }
 else if(worldZone==='fun'&&moving){ensureFunExpansion();revealFogAroundPlayer();checkMissionProgress();}
-
-if(playerHidden){setObj('Du bist in der L\u00fcftungsklappe versteckt. Dr\u00fccke E zum Herauskommen.');}
-else if(worldZone==='poolrooms'&&poolBoatMode){setObj(boatHint());}
-else if(nearPoolBoat()&&!target()){setObj('M.E.G.-Schlauchboot: Dr\u00fccke E zum Einsteigen.');}
+return false;
+}
+function showMoveHint(){
+if(nearPoolBoat()&&!target()){setObj('M.E.G.-Schlauchboot: Dr\u00fccke E zum Einsteigen.');}
 else if(worldZone==='poolrooms'&&nearPoolExit()){
  setObj('\u00dcbergang nach Level 0: Dr\u00fccke E, um zur\u00fcckzukehren.');
 }
@@ -762,6 +779,8 @@ else if(worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11){
  setObj('Nordtor nach Level 0: Dr\u00fccke E, um die Expedition zu starten.');
 }
 else updateObjectivePanel();
+}
+function updatePositionHud(){
 updateArea();
 const sector='SEKTOR '+String.fromCharCode(65+Math.min(17,Math.floor(player.x/4)))+'-'+(Math.floor(player.y/4)+1);
 if(sector!==positionEl.textContent)positionEl.textContent=sector;
