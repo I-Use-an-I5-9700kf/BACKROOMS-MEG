@@ -325,7 +325,7 @@ for(const p of list){
  else if(k==='shelf'){F('#3f372f',0,0,pw,ph);F('#58503f',2,2,pw-4,ph-4);
   const vert=ph>pw;
   for(let i=0;i<(vert?ph:pw)/8;i++){
-   const c=['#a14f4a','#4f7a9a','#c8b062','#5c8a63','#8a6fa5'][(hashTile(p.tx+i,p.ty)>>>3)%5];
+   const c=BOOK_COLS[(hashTile(p.tx+i,p.ty)>>>3)%5];
    if(vert)F(c,5,3+i*8,pw-10,6);else F(c,3+i*8,5,6,ph-10)
   }}
  else if(k==='crate'){
@@ -442,14 +442,9 @@ function drawClutter(p,px,py,F){
 /* KACHELN DER HINTERRAEUME */
 // Eine Kachel der Hinterraeume (Boden, Wand, Wasser oder Unerkundetes) auf den Kontext k, in Spielkoordinaten.
 function drawZoneTile(k,g,x,y){
-if(worldZone==='level0'&&!exploredTiles.has(x+','+y)){
-k.fillStyle='#161710';k.fillRect(x*tile,y*tile,tile,tile);return;
-}
-if(worldZone==='poolrooms'&&!exploredPoolTiles.has(x+','+y)){
-k.fillStyle='#0c1a1e';k.fillRect(x*tile,y*tile,tile,tile);return;
-}
-if(worldZone==='fun'&&!exploredFunTiles.has(x+','+y)){
-k.fillStyle='#17101b';k.fillRect(x*tile,y*tile,tile,tile);return;
+const fog=SIMPLE_FOG_RGB[worldZone];
+if(fog&&!exploredSetOf(worldZone).has(x+','+y)){
+k.fillStyle='rgb('+fog+')';k.fillRect(x*tile,y*tile,tile,tile);return;
 }
 const isWall=g.rows[y][x]==='#';
 if(worldZone==='poolrooms'){
@@ -840,8 +835,6 @@ function drawRobertOilChange(now){
  ctx.fillText('\u00d6LWECHSEL \u00b7 '+Math.ceil(robertOilChangeEventTimer)+'s',x-8,y+38);
 }
 
-// Die HD-Farbtoenung je Zone liegt als CSS-Ebene ueber dem Bild: der Browser mischt sie ohne Zeichenaufwand.
-// Hier wird nur die Klasse gewechselt, wenn sich Zone oder HD-Schalter aendern.
 // HD-Farbtoenung je Zone: ein Hauch Farbe ueber dem ganzen Bild, als letzte Flaeche gezeichnet.
 const HD_TINT={
  level0:'rgba(245,207,120,0.018)',
@@ -956,8 +949,7 @@ const FURN_DRAW=(()=>{
  }
  function shelf(){
   box('#3f372f',-14,-30,28,60);box('#58503f',-12,-28,24,56);
-  const c=['#a14f4a','#4f7a9a','#c8b062','#5c8a63','#8a6fa5'];
-  for(let i=0;i<7;i++)box(c[i%5],-9,-26+i*8,18,6);
+  for(let i=0;i<7;i++)box(BOOK_COLS[i%5],-9,-26+i*8,18,6);
  }
  // Halb im Teppich versunken: der untere Teil verblasst in Bodenfarbe, ein dunkler Rand zeigt die Einsinkstelle.
  // Das Verblassen geschieht auf einem eigenen Sprite, damit nur der Stuhl und nicht der Boden darunter getoent wird.

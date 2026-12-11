@@ -83,6 +83,19 @@ if(k>=1)return fovShape(cs,d,R);
 const a=fovLitShape(cs,d);
 return a+(fovShape(cs,d,R)-a)*k;
 }
+// Wert von fovDark unter Jonas.
+function darkAtPlayer(){
+const pci=Math.min(fovLightW-1,Math.max(0,Math.floor(player.x*FOV_CELL))),
+ pcj=Math.min(fovLightH-1,Math.max(0,Math.floor(player.y*FOV_CELL)));
+return fovDark[pcj*fovLightW+pci];
+}
+// Dunkelheit am Standort (cur) folgt kv langsam. An Tueren und in dunklen Raeumen wechselt die Stimmung
+// fast sofort: harter Hell-Dunkel-Kontrast.
+function adaptViewDark(cur,kv,dt){
+const ptx=Math.floor(player.x),pty=Math.floor(player.y),
+ hard=worldZone==='level0'&&(darkKindAt(ptx,pty)===2||(MAP0[pty]&&MAP0[pty][ptx]==='D'));
+return cur===null||Math.abs(kv-cur)<0.002?kv:cur+(kv-cur)*(1-Math.exp(-dt/(hard?FOV_ADAPT_HARD_MS:FOV_ADAPT_MS)));
+}
 function updateFovLight(now){
 const g=getActiveGrid(worldZone);
 if(g.rows!==fovLightRows||!fovLight){
@@ -98,14 +111,7 @@ if(fovViewAng===null)fovViewAng=target;
 let diff=target-fovViewAng;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
 fovViewAng+=diff*(1-Math.exp(-dt/FOV_TURN_MS));
 const dx=Math.cos(fovViewAng),dy=Math.sin(fovViewAng);fovViewX=dx;fovViewY=dy;
-const pci=Math.min(fovLightW-1,Math.max(0,Math.floor(player.x*FOV_CELL))),
- pcj=Math.min(fovLightH-1,Math.max(0,Math.floor(player.y*FOV_CELL)));
-const kv=fovDark[pcj*fovLightW+pci];
-// An Tueren und in dunklen Raeumen wechselt die Stimmung fast sofort: harter Hell-Dunkel-Kontrast.
-const ptx=Math.floor(player.x),pty=Math.floor(player.y),
- hard=worldZone==='level0'&&(darkKindAt(ptx,pty)===2||(MAP0[pty]&&MAP0[pty][ptx]==='D'));
-fovViewDark=fovViewDark===null||Math.abs(kv-fovViewDark)<0.002?kv:
- fovViewDark+(kv-fovViewDark)*(1-Math.exp(-dt/(hard?FOV_ADAPT_HARD_MS:FOV_ADAPT_MS)));
+fovViewDark=adaptViewDark(fovViewDark,darkAtPlayer(),dt);
 const vd=fovViewDark,R=getFogRadius(),RD=R*FOV_FWD,RM=vd>=1?RD:Math.max(RD,FOV_LIT_REACH),
  SC=vd>=1?FOV_DARK_COS:FOV_LIT_COS;
 const px=player.x,py=player.y,gw=g.w;
@@ -526,14 +532,9 @@ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
 }
 // Dunkelheit am Standort, wie in updateFovLight nachgefuehrt.
 smoothDarkMap();
-const pci=Math.min(fovLightW-1,Math.max(0,Math.floor(player.x*FOV_CELL))),
- pcj=Math.min(fovLightH-1,Math.max(0,Math.floor(player.y*FOV_CELL)));
-const kv=fovDark[pcj*fovLightW+pci]||0,dt=simpleLastNow===null?16.7:Math.max(0,Math.min(100,now-simpleLastNow));
+const dt=simpleLastNow===null?16.7:Math.max(0,Math.min(100,now-simpleLastNow));
 simpleLastNow=now;
-const ptx=Math.floor(player.x),pty=Math.floor(player.y),
- hard=worldZone==='level0'&&(darkKindAt(ptx,pty)===2||(MAP0[pty]&&MAP0[pty][ptx]==='D'));
-simpleViewDark=simpleViewDark===null||Math.abs(kv-simpleViewDark)<0.002?kv:
- simpleViewDark+(kv-simpleViewDark)*(1-Math.exp(-dt/(hard?FOV_ADAPT_HARD_MS:FOV_ADAPT_MS)));
+simpleViewDark=adaptViewDark(simpleViewDark,darkAtPlayer()||0,dt);
 }
 function drawSimpleFog(){
 if(fovActive()||!fogZone()||!simpleSeen)return;
@@ -567,9 +568,4 @@ ctx.imageSmoothingEnabled=true;
 ctx.drawImage(simpleFogC,0,0,nw,nh,(x0+.5)*tile,(y0+.5)*tile,nw*tile,nh*tile);
 }
 // Zeichnet fn mit der Deckkraft des Felds bei (x,y); unsichtbar bleibt es ungezeichnet.
-function drawSeen(x,y,fn){
-const al=seenAlpha(x,y);
-if(al<=0.01)return;
-if(al>=1){fn();return;}
-ctx.save();ctx.globalAlpha*=al;fn();ctx.restore();
-}
+function drawSeen(x,y,fn){drawAlpha(seenAlpha(x,y),fn);}
