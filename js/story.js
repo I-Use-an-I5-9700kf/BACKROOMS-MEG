@@ -1136,15 +1136,32 @@ let eventsEnabled=true;
 
 let flickerBoost=0;
 function updateRandomEvents(dt){
-if(!eventsEnabled||(worldZone!=='level0'&&worldZone!=='poolrooms')||!started||sleepAnim||uiOpen())return;
+if(!eventsEnabled||!['level0','poolrooms','fun'].includes(worldZone)||!started||sleepAnim||uiOpen())return;
 const sec=dt/1000;
 flickerBoost=Math.max(0,flickerBoost-sec);
 eventCooldown-=sec;
 if(eventCooldown>0)return;
 eventCooldown=EVENT_MIN_GAP_S*(1+simRand()*0.5);
 
+if(worldZone==='fun'){
+ const r=Math.floor(simRand()*4);
+ if(r===0){
+  triggerRadioMessage('M.E.G.-Trupp Fun: Wir haben frische Markierungen an einer Tischreihe entdeckt. Die Halle ist ruhig.');
+  addMessage('M.E.G.-Trupp Fun','Markierungen entdeckt','Unser Team hat alte M.E.G.-Markierungen an einer Tischreihe gefunden. Sie zeigen einen sicheren Rueckweg zum letzten Sammelpunkt.');
+ }else if(r===1){
+  triggerRadioMessage('M.E.G. Leitstelle: Level Fun bleibt unuebersichtlich. Haltet Abstand zwischen den Teammitgliedern.');
+  addMessage('M.E.G. Leitstelle','Hinweis zu Level Fun','Dekoration und Musik sind keine verlaesslichen Orientierungspunkte. Nutzt Kartenmarker und bestaetigt Kreuzungen.');
+ }else if(r===2){
+  triggerRadioMessage('M.E.G.-Trupp Fun: Funkkontakt kurz gestoert. Wir sammeln uns am letzten markierten Raum.');
+ }else{
+  addMessage('M.E.G.-Trupp Fun','Kurzer Lagebericht','Keine neue Auffaelligkeit. Wir dokumentieren den Bereich weiter und lassen grosse Hallen bewusst frei.');
+  triggerRadioMessage('M.E.G.-Trupp Fun: Lage ruhig. Keine Veraenderung am Einsatzplan.');
+ }
+ return;
+}
+
 if(worldZone==='poolrooms'){
-const r=Math.floor(simRand()*4);
+const r=Math.floor(simRand()*5);
 if(r===0){
  triggerRadioMessage(
   'M.E.G.-Trupp 37: Funk l\u00e4uft \u2014 Moment, dieser Beckengang sah beim Hinweg anders aus\u2026');
@@ -1156,15 +1173,18 @@ if(r===0){
  playSfx('splash');
 }else if(r===2){
  triggerRadioMessage('M.E.G. Leitstelle: Bleib in flachen Bereichen, wenn deine Ausdauer sinkt.');
-}else if(canAddItem('wasserflasche')){
+}else if(r===3&&canAddItem('wasserflasche')){
  addItem('wasserflasche');stats.itemsFound++;
  msg.textContent='EREIGNIS: An einer Fliesenstufe liegt eine frische Wasserflasche!';
  playSfx('pickup');save();
+}else if(r===4){
+ triggerRadioMessage('M.E.G.-Trupp 37: Wir haben einen alten Versorgungspunkt markiert. Koordinaten stehen im Feldoperations-Terminal.');
+ addMessage('M.E.G.-Trupp 37','Versorgungspunkt bestaetigt','Ein alter Notrationspunkt wurde wiedergefunden. Der Standort ist im Feldoperations-Terminal unter Versorgungspunkte vermerkt.');
 }
 return;
 }
 
-const roll=Math.floor(simRand()*5);
+const roll=Math.floor(simRand()*6);
 if(roll===0){
 flickerBoost=3.2;
 msg.textContent='EREIGNIS: Eine Deckenleuchte \u00fcber dem gelben Korridor beginnt unruhig zu flackern\u2026';
@@ -1176,10 +1196,13 @@ triggerRadioMessage('M.E.G. Funk: Achte auf gruppenweise Pitfalls und dunkle Zon
 }else if(roll===3){
 msg.textContent='EREIGNIS: Der Korridor hinter dir wirkt pl\u00f6tzlich stiller und enger als zuvor.';
 playSfx('spook');
-}else if(canAddItem('ersatzbatterien')){
+}else if(roll===4&&canAddItem('ersatzbatterien')){
 addItem('ersatzbatterien');stats.itemsFound++;
 msg.textContent='EREIGNIS: In einer Wandfuge entdeckst du eine noch funktionierende Batterie!';
 playSfx('pickup');save();
+}else if(roll===5){
+ triggerRadioMessage('M.E.G.-Feldteam: Wir haben einen alten Notrationspunkt bestaetigt. Details stehen im Feldoperations-Terminal.');
+ addMessage('M.E.G.-Feldteam','Notrationspunkt bestaetigt','Ein kleiner Versorgungspunkt aus einer frueheren Expedition wurde wiedergefunden. Die bekannten Standorte sind im Feldoperations-Terminal verzeichnet.');
 }
 }
 
