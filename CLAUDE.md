@@ -36,7 +36,7 @@ Each file has sections; grep the `/* UPPERCASE TITLE */` headers.
 
 ## Working on the code
 
-- The files are classic scripts. They share one global scope, about 6,500 dense lines in all.
+- The files are classic scripts. They share one global scope.
   Read large files with offset and limit.
 - Ticks and frames stay apart. Sim code goes to the tick files, drawing to `graphics-render.js` or `interface.js`.
   Drawing never changes game state. Sim code never draws to the canvas.
