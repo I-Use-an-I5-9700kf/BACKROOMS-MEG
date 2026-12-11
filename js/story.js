@@ -1027,7 +1027,10 @@ function runDialogAction(a){
    return 'Dr. Weber: Ich habe dich heute schon untersucht. Schlaf dich aus und komm morgen wieder.';
   const names=injuries.map(j=>INJURY_TYPES[j.type].label);
   injuries=[];health=Math.min(100,health+(names.length?30:10));
-  if(names.length&&canAddItem('schmerzmittel'))addItem('schmerzmittel');
+  if(names.length){
+   if(canAddItem('schmerzmittel'))addItem('schmerzmittel');
+   else dropItem('schmerzmittel',1,player.x,player.y,worldZone);
+  }
   return names.length?
    'Dr. Weber: '+names.join(' und ')+
     ' \u2013 versorgt. Nimm die Schmerzmittel, falls es nachts wehtut. (Gesundheit +30)':
@@ -1045,7 +1048,9 @@ function runDialogAction(a){
   if(id==='lena_bandages'){
    if(countItem('verbandspaeckchen')<2)
     return 'Lena Vogt: Ich brauche zwei Verbandrollen. Im Medizinischen Lagerraum liegen manchmal welche.';
-   removeItem('verbandspaeckchen',2);if(canAddItem('isotonisches_getraenk'))addItem('isotonisches_getraenk');
+   removeItem('verbandspaeckchen',2);
+   if(canAddItem('isotonisches_getraenk'))addItem('isotonisches_getraenk');
+   else dropItem('isotonisches_getraenk',1,player.x,player.y,worldZone);
   }else if(id==='archive_pages'){
    if(countItem('archivseite')<3)
     return 'Hayes: Ich brauche alle drei Archivseiten. Sie liegen im ausgefallenen Archiv in Level 0.';
