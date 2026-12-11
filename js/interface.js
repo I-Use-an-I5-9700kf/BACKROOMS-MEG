@@ -621,11 +621,11 @@ function drawTerminal(){
  ctx.textAlign='left';
  const unread=megMessages.filter(m=>!m.read).length;
  TERM_TABS.forEach((t,i)=>{
-  const tx=px+14+i*132,ty=py+42,sel=i===termOpen.tab;
-  ctx.fillStyle=sel?'#1f5a2c':'#0f2416';ctx.fillRect(tx,ty,124,24);
-  ctx.strokeStyle=sel?'#7ff08a':'#2f6b3a';ctx.lineWidth=1;ctx.strokeRect(tx,ty,124,24);
-  ctx.fillStyle=sel?'#c8ffd0':'#6fbf7a';ctx.font='bold 11px monospace';ctx.textAlign='center';
-  ctx.fillText(t+(i===0&&unread?' ('+unread+')':''),tx+62,ty+16);ctx.textAlign='left';
+  const tabW=102,tabGap=5,tx=px+14+i*(tabW+tabGap),ty=py+42,sel=i===termOpen.tab;
+  ctx.fillStyle=sel?'#1f5a2c':'#0f2416';ctx.fillRect(tx,ty,tabW,24);
+  ctx.strokeStyle=sel?'#7ff08a':'#2f6b3a';ctx.lineWidth=1;ctx.strokeRect(tx,ty,tabW,24);
+  ctx.fillStyle=sel?'#c8ffd0':'#6fbf7a';ctx.font='bold 10px monospace';ctx.textAlign='center';
+  ctx.fillText(t+(i===0&&unread?' ('+unread+')':''),tx+tabW/2,ty+16);ctx.textAlign='left';
  });
  const cx=px+16,cy=py+84,cw=pw-32;
  ctx.font='12.5px monospace';
