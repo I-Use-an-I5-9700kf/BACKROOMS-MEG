@@ -73,7 +73,7 @@ drawHDAtmosphere();
 // Bildgrund in der Farbe des Seitenhintergrunds.
 function clearFrame(){ctx.fillStyle='#080d0a';ctx.fillRect(0,0,800,520);}
 
-/* WELTBILD: ABLAUF VON drawWorld */
+/* WELTBILD: DRAWWORLD UND SEINE TEILE */
 function drawWorld(now){
 const g=getActiveGrid(worldZone);
 if(fovActive())updateFovLight(now);else if(fogZone())updateSimpleSight(now);

@@ -293,6 +293,7 @@ if(pal.notebook){
 }
 }
 
+/* FIGUREN IM BETT & INFUSIONSSTAND */
 // Schlafende NPCs stehen im Sim neben dem Bett (Betten sind solide); gezeichnet liegen sie darin.
 // Liegend erst, wenn sie am Schlafplatz angekommen sind: nicht im kurzen Halt an der Tuer, blockiert oder im Gespraech.
 function npcLying(p){
@@ -314,7 +315,6 @@ function bedBlanketColor(p){
  return p.blanket||(/Kranken|OP/.test(p.name||'')?'#dfe6e3':(/Leon/.test(p.name||'')?'#6f9a74':'#6f93a6'))
 }
 
-/* FIGUREN IM BETT & INFUSIONSSTAND */
 function restPropAt(x,y){return BASE_PROPS.find(b=>b.rest&&b.x===x&&b.y===y)||null}
 // Zu zweit im Bett: wer zuerst lag, oben; Jonas kommt unten dazu.
 const BED_SHARE_OFF=[-8,9];

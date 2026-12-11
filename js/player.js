@@ -589,6 +589,7 @@ saveTimer+=sec;
 if(saveTimer>=10){saveTimer=0;save();}
 }
 
+/* BEWEGUNG: BOOT, GOLFKART & ZU FUSS */
 function boatRadioReady(){return hotbar[hotbarSel]==='funkgeraet'&&hasItem('funkgeraet');}
 function boatHint(){
  return 'M.E.G.-Schlauchboot: WASD / Pfeiltasten steuern \u00b7 Shift: schneller \u00b7 E: '+(boatRadioReady()?

@@ -615,6 +615,7 @@ ctx.drawImage(ztCanvas,(cxr-ztX*tile)*RENDER_SCALE,(cyr-ztY*tile)*RENDER_SCALE,8
 ctx.imageSmoothingEnabled=true;
 }
 
+/* SCHREI-EFFEKT & LAMPENLICHT IN LEVEL 0 */
 function drawShoutEffect(now){
 if(shoutEffectTimer<=0)return;
 const p=1-shoutEffectTimer/1.1;
