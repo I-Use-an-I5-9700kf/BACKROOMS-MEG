@@ -754,7 +754,7 @@ R('training','Trainingshalle',32,46,18,23,38,'N','conc','#b89a8a','Trainingshall
  // Doppelt breites Rolltor (Felder 52 und 53), davor ein zwei Felder breiter Zugang bis in den Korridor.
  DOOR_DEFS[DOOR_DEFS.length-1].w=2;g[15][53]='.';g[16][53]='.';
 // Bibliothek im Ostfluegel, direkt ueber der Fahrzeuggarage.
-R('bibliothek','Bibliothek',48,56,9,14,52,'S','wood','#a58b68','Bibliotheks-Tuer');
+R('bibliothek','Bibliothek',48,56,9,14,52,'S','wood','#a58b68','Bibliotheks-T\u00fcr');
 // Drei Felder breiter, offener Eingang zum Hauptkorridor statt einer normalen Zimmertuer.
 DOOR_DEFS.pop();
 for(let ly=9;ly<=14;ly++)for(let lx=48;lx<=56;lx++)FLOORS[ly][lx]='library_red';
@@ -1585,7 +1585,7 @@ save();
 function beginGarageParking(){
 if(garageReturnPending||worldZone!=='level0'||!kartMode)return;
 garageReturnPending=true;garageBlinkStarted=simNow();keys={};moving=false;hornEffectTimer=0;
-msg.textContent='Du parkst den Golfkart an der Level-0-Schleuse. Ruecktransport zur M.E.G.-Garage wird vorbereitet...';
+msg.textContent='Du parkst den Golfkart an der Level-0-Schleuse. R\u00fccktransport zur M.E.G.-Garage wird vorbereitet...';
 playSfx('door');
 }
 function updateGarageParking(){

@@ -216,7 +216,7 @@ hornCooldown=6;hornEffectTimer=0.85;
 playTone(520,0.22,'square',0.075,-90);playTone(390,0.28,'triangle',0.055,-70);
 if(smiler.active&&hyp(smiler.x-player.x,smiler.y-player.y)<=9){
  smiler.active=false;smiler.scareTimer=9;smiler.spawnCooldown=18;
- msg.textContent='HUUUP! Der Smiler schreckt vor dem lauten Hupen zurueck und verschwindet in den Schatten!';
+ msg.textContent='HUUUP! Der Smiler schreckt vor dem lauten Hupen zur\u00fcck und verschwindet in den Schatten!';
 }
 else if(bacteria.active&&bacteria.state!=='defeated'){
  const h=hornReach(bacteria.x,bacteria.y),d=h.d;
@@ -233,8 +233,8 @@ else if(bacteria.active&&bacteria.state!=='defeated'){
    defeatBacteria();
    msg.textContent='HUUUP! Die Bacteria wird durch die Druckwelle des Golfkarts besiegt!';
   }
-  else msg.textContent='HUUUP! Die Bacteria wird '+(strong?'voll getroffen und weit zurueckgeschleudert':
-   'nur gestreift und kurz zurueckgedraengt')+' ('+Math.round(bacteria.hp)+' / '+bacteria.maxHp+' HP).';
+  else msg.textContent='HUUUP! Die Bacteria wird '+(strong?'voll getroffen und weit zur\u00fcckgeschleudert':
+   'nur gestreift und kurz zur\u00fcckgedr\u00e4ngt')+' ('+Math.round(bacteria.hp)+' / '+bacteria.maxHp+' HP).';
  }
 }
 else msg.textContent='HUUUP! Die Hupe des M.E.G.-Golfkarts hallt durch Level 0.';
