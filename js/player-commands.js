@@ -302,7 +302,7 @@ function worldMapGeom(g){
 }
 function mapTileAt(p){
  const g=getActiveGrid(worldZone),
-  set=worldZone==='base'?exploredFunTiles:exploredSetOf(worldZone),
+  set=mapExploredSet(),
   {scale,ox,oy}=worldMapGeom(g),
   tx=Math.floor((p.x-ox)/scale),ty=Math.floor((p.y-oy)/scale);
  return {tx,ty,ok:tx>=0&&ty>=0&&tx<g.w&&ty<g.h&&set.has(tx+','+ty)};

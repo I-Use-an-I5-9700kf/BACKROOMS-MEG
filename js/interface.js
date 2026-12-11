@@ -208,7 +208,7 @@ function worldMapLayer(g,set){
 }
 function drawWorldMap(){
  const g=getActiveGrid(worldZone),
-  set=worldZone==='base'?exploredFunTiles:exploredSetOf(worldZone);
+  set=mapExploredSet();
  const {scale,ox,oy}=worldMapGeom(g);
  ctx.save();ctx.fillStyle='rgba(4,8,7,.98)';ctx.fillRect(0,0,800,520);
  ctx.fillStyle='#d9e7d5';ctx.font='bold 17px system-ui';

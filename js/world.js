@@ -981,6 +981,8 @@ function markExplored(set,k,zone,fresh){
  if(zone==='level0'){const i=k.indexOf(',');generatedChunks.add(Math.floor(+k.slice(0,i)/8)+','+Math.floor(+k.slice(i+1)/8));}
 }
 function exploredSetOf(zone){return zone==='poolrooms'?exploredPoolTiles:(zone==='fun'?exploredFunTiles:exploredTiles);}
+// Erkundete Felder der Weltkarte (M). In der Basis ist die Karte zu; dort gilt die Level-Fun-Menge.
+function mapExploredSet(){return worldZone==='base'?exploredFunTiles:exploredSetOf(worldZone);}
 function fillWallPockets(zone,keys){
 const g=getActiveGrid(zone),set=exploredSetOf(zone),m=pocketScanned[zone];
 if(!m||m.set!==set||m.rows!==g.rows||m.w!==g.w||m.h!==g.h){
@@ -1486,7 +1488,10 @@ return hyp(poolExit.x+.5-player.x,poolExit.y+.5-player.y)<1.45;
 }
 function nearFunPortal(){return worldZone==='level0'&&hyp(funPortal.x+.5-player.x,funPortal.y+.5-player.y)<1.45;}
 function nearFunExit(){return worldZone==='fun'&&hyp(3.5-player.x,3.5-player.y)<2.2;}
-function nearParkedKart(){return worldZone==='level0'&&!!parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65;}
+function nearParkedKart(){
+ return worldZone==='level0'&&!!parkedGolfKart&&!kartMode&&
+  hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65;
+}
 function nearNorthGate(){return worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11;}
 function enterFunFromLevel0(){
 worldZone='fun';level0=false;camSnap=true;player={x:3.5,y:3.5};

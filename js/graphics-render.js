@@ -41,7 +41,7 @@ function drawTextureTile(img,x,y,alpha=1,tint=null,k=ctx){
 const worldSnap=document.createElement('canvas'),worldSnapCtx=worldSnap.getContext('2d');
 let worldSnapAge=99,mapDrawnKey='';
 function mapSignature(){
- const set=worldZone==='base'?exploredFunTiles:exploredSetOf(worldZone);
+ const set=mapExploredSet();
  return worldZone+'|'+set.size+'|'+getActiveGrid(worldZone).w+'|'+Math.floor(player.x)+','+Math.floor(player.y)+'|'+
   c.width+'|'+mapMarkers.map(m=>m.zone+m.x+','+m.y+m.label).join(';');
 }
