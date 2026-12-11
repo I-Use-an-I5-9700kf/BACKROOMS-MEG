@@ -20,6 +20,8 @@ const MAP0_BASE=[
 let worldSeed=20261124;
 let worldZone='base'; // 'base' | 'level0' | 'poolrooms' | 'fun'
 const FIELD_ZONES=['level0','poolrooms','fun'];
+// Die vier Nachbarrichtungen eines Felds
+const DIRS4=[[1,0],[-1,0],[0,1],[0,-1]];
 let leonFollowing=false,kartMode=false;
 let parkedGolfKart=null;
 function defaultPoolBoat(){return {x:18.5,y:7.5,heading:-Math.PI/2};}
@@ -63,7 +65,6 @@ const rows=MAP0,h=rows.length,w=h?rows[0].length:0,m=new Uint8Array(w*h),areas=[
 darkMapRows=rows;darkMap=m;darkAreas=areas;
 if(!w)return;
 const open=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&rows[y][x]!=='#';
-const N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const area=(kind,list)=>{
  const a={kind,tiles:list,x0:w,y0:h,x1:0,y1:0};
  for(const i of list){const x=i%w,y=(i-x)/w;if(x<a.x0)a.x0=x;if(y<a.y0)a.y0=y;if(x>a.x1)a.x1=x;if(y>a.y1)a.y1=y;}
@@ -72,13 +73,13 @@ const area=(kind,list)=>{
 // Raeume: von jeder Tuer aus die Seite fuellen, die nach hoechstens DARK_ROOM_MAX Feldern abgeschlossen ist.
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){
  if(rows[y][x]!=='D')continue;
- for(const [dx,dy] of N4){
+ for(const [dx,dy] of DIRS4){
   const sx=x+dx,sy=y+dy;
   if(!open(sx,sy)||rows[sy][sx]==='D'||m[sy*w+sx])continue;
   const seen=new Set([sy*w+sx]),q=[sy*w+sx];let ok=true;
   for(let k=0;k<q.length&&ok;k++){
    const cx=q[k]%w,cy=(q[k]-cx)/w;
-   for(const [ex,ey] of N4){
+   for(const [ex,ey] of DIRS4){
     const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
     if(!open(nx,ny)||rows[ny][nx]==='D'||seen.has(ni))continue;
     seen.add(ni);q.push(ni);if(q.length>DARK_ROOM_MAX){ok=false;break;}
@@ -108,7 +109,7 @@ for(const c of cores){
   const next=[];
   for(const i of ring){
    const cx=i%w,cy=(i-cx)/w;
-   for(const [ex,ey] of N4){
+   for(const [ex,ey] of DIRS4){
     const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
     if(!open(nx,ny)||rows[ny][nx]==='D'||m[ni])continue;
     m[ni]=1;next.push(ni);list.push(ni);
@@ -122,7 +123,7 @@ for(const c of cores){
   const drop=kept.filter(i=>{
    if(i===start)return false;
    const cx=i%w,cy=(i-cx)/w;let n=0;
-   for(const [ex,ey] of N4){const nx=cx+ex,ny=cy+ey;if(nx>=0&&ny>=0&&nx<w&&ny<h&&m[ny*w+nx]===1)n++;}
+   for(const [ex,ey] of DIRS4){const nx=cx+ex,ny=cy+ey;if(nx>=0&&ny>=0&&nx<w&&ny<h&&m[ny*w+nx]===1)n++;}
    return n<2;
   });
   if(!drop.length)break;
@@ -142,7 +143,7 @@ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
  const comp=[s0];pocketSeen[s0]=1;let into=-1;
  for(let k=0;k<comp.length;k++){
   const cx=comp[k]%w,cy=(comp[k]-cx)/w;
-  for(const [ex,ey] of N4){
+  for(const [ex,ey] of DIRS4){
    const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
    if(!open(nx,ny))continue;
    if(m[ni]){if(owner[ni]>=0&&(into<0||(areas[into].kind===2&&m[ni]===1)))into=owner[ni];continue;}
@@ -194,10 +195,15 @@ level0DarkMap();
 const h=MAP0.length,w=h?MAP0[0].length:0;
 return tx>=0&&ty>=0&&tx<w&&ty<h&&level0FurnSolid[ty*w+tx]===1;
 }
+// Mischt arr an Ort und Stelle (Fisher-Yates) mit dem Zufallsgenerator rng.
+function shuffleRng(arr,rng){
+ for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=arr[i];arr[i]=arr[j];arr[j]=t;}
+ return arr;
+}
 function buildLevel0Furniture(rows,w,h,areas){
 const solid=new Uint8Array(w*h),list=[];
 level0Furniture=list;level0FurnSolid=solid;
-const N4=[[1,0],[-1,0],[0,1],[0,-1]],isWall=(x,y)=>x<0||y<0||x>=w||y>=h||rows[y][x]==='#';
+const isWall=(x,y)=>x<0||y<0||x>=w||y>=h||rows[y][x]==='#';
 for(const a of areas){
  if(a.kind!==2||!a.door)continue;
  const rng=createRng((worldSeed^Math.imul(0x5bd1e995,a.door.y*w+a.door.x+1))>>>0);
@@ -207,7 +213,7 @@ for(const a of areas){
  const inRoom=new Set(floor),dist=new Map([[a.entry,0]]),q=[a.entry];
  for(let k=0;k<q.length;k++){
   const cx=q[k]%w,cy=(q[k]-cx)/w;
-  for(const [ex,ey] of N4){
+  for(const [ex,ey] of DIRS4){
    const ni=(cy+ey)*w+cx+ex;
    if(inRoom.has(ni)&&!dist.has(ni)){dist.set(ni,dist.get(q[k])+1);q.push(ni);}
   }
@@ -217,7 +223,7 @@ for(const a of areas){
  const allReachable=()=>{const seen=new Set([a.entry]),s=[a.entry];
   for(let k=0;k<s.length;k++){
    const cx=s[k]%w,cy=(s[k]-cx)/w;
-   for(const [ex,ey] of N4){
+   for(const [ex,ey] of DIRS4){
     const ni=(cy+ey)*w+cx+ex;
     if(inRoom.has(ni)&&!used.has(ni)&&!seen.has(ni)){seen.add(ni);s.push(ni);}
    }
@@ -245,13 +251,13 @@ for(let k=0;k<=level0Expansions;k++){
  let count=k===0?1+(rng()<0.5?1:0):(rng()<0.5?1:0);
  const cand=[];
  for(let y=2;y<h-2;y++)for(let x=xa+2;x<xb-2;x++)if(!(x<22&&y<15)&&interior(x,y))cand.push({x,y});
- for(let i=cand.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=cand[i];cand[i]=cand[j];cand[j]=t;}
+ shuffleRng(cand,rng);
  for(const c of cand){
   if(count<=0)break;
   if(!interior(c.x,c.y)||centers.some(o=>Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<12))continue;
   const tiles=[c],used=new Set([c.y*w+c.x]),size=2+Math.floor(rng()*3);
   for(let g=0;g<12&&tiles.length<size;g++){
-   const b=tiles[Math.floor(rng()*tiles.length)],[dx,dy]=N4[Math.floor(rng()*4)],nx=b.x+dx,ny=b.y+dy;
+   const b=tiles[Math.floor(rng()*tiles.length)],[dx,dy]=DIRS4[Math.floor(rng()*4)],nx=b.x+dx,ny=b.y+dy;
    if(!used.has(ny*w+nx)&&interior(nx,ny)){used.add(ny*w+nx);tiles.push({x:nx,y:ny});}
   }
   centers.push(c);count--;
@@ -330,7 +336,7 @@ for(let rh=3;rh<=5;rh++)for(let rw=4;rw<=6;rw++)for(let y0=2;y0+rh<h-1;y0++)for(
  if(x0<22&&y0<15)continue;
  if(rock(x0-1,y0-1,x0+rw,y0+rh)&&doorsOf(x0,y0,rw,rh).length)cand.push([x0,y0,rw,rh]);
 }
-for(let i=cand.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=cand[i];cand[i]=cand[j];cand[j]=t;}
+shuffleRng(cand,rng);
 const placed=[];
 for(const [x0,y0,rw,rh] of cand){
  if(placed.length>=count)break;
@@ -507,7 +513,7 @@ for(let i=0;i<w*h;i++){
  const id=sizes.length,st=[i];comp[i]=id;let n=0;
  while(st.length){
   const j=st.pop(),x=j%w,y=(j/w)|0;n++;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  for(const [dx,dy] of DIRS4){
    const a=x+dx,b=y+dy,k=b*w+a;
    if(a<0||b<0||a>=w||b>=h||comp[k]>=0||rows[b][a]==='#')continue;
    comp[k]=id;st.push(k);
@@ -905,7 +911,7 @@ const connected=()=>{
  const seen=new Uint8Array(W*H),st=[[Math.floor(SPAWN.x),Math.floor(SPAWN.y)]];let n=0;
  seen[st[0][1]*W+st[0][0]]=1;
  while(st.length){const [x,y]=st.pop();n++;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
+  for(const [dx,dy] of DIRS4){const nx=x+dx,ny=y+dy;
    if(passable(nx,ny)&&!grid[ny][nx]&&!seen[ny*W+nx]){seen[ny*W+nx]=1;st.push([nx,ny])}}}
  return n===free};
 for(const p of list){
@@ -946,7 +952,7 @@ function getFogRadius(){
 return (kartMode?16:(hasItem('taschenlampe')&&torchCharge>0?8:4))+equipEffect().sight;
 }
 function revealFogAt(worldX,worldY,rad,zone=worldZone){
-if(zone!=='level0'&&zone!=='poolrooms'&&zone!=='fun')return;
+if(!fogZone(zone))return;
 rad=Math.ceil(rad);
 const px=Math.floor(worldX),py=Math.floor(worldY);
 const Wc=zone==='poolrooms'?WP:(zone==='fun'?WF:W0);
@@ -957,8 +963,7 @@ for(let dx=-rad;dx<=rad;dx++){
 if(dx*dx+dy*dy<=rad*rad+1){
 const tx=px+dx,ty=py+dy;
 if(tx>=0&&ty>=0&&tx<Wc&&ty<Hc){
-const key=tx+','+ty;if(!set.has(key)){set.add(key);miniMapDirty=true;fresh.push(key);}
-if(zone==='level0')generatedChunks.add(Math.floor(tx/8)+','+Math.floor(ty/8));
+markExplored(set,tx+','+ty,zone,fresh);
 }
 }
 }
@@ -968,8 +973,13 @@ fillWallPockets(zone,fresh);
 // Geschlossene Wandtaschen: unentdeckte Wandfelder, die ringsum nur an Entdecktes grenzen (das Innere eines
 // Pfeilers), gelten als entdeckt. Jonas sieht sie nie, sie verraten aber nichts Neues.
 // Gesucht wird von neu entdeckten Feldern aus; einmal je Spielstand und Kartengroesse auch ueber alle.
-const POCKET_MAX=120,DIRS4=[[1,0],[-1,0],[0,1],[0,-1]];
+const POCKET_MAX=120;
 let pocketScanned={};
+// Feld k ("x,y") gilt als entdeckt; in Level 0 zaehlt sein 8x8-Abschnitt (generatedChunks) immer mit.
+function markExplored(set,k,zone,fresh){
+ if(!set.has(k)){set.add(k);miniMapDirty=true;if(fresh)fresh.push(k);}
+ if(zone==='level0'){const i=k.indexOf(',');generatedChunks.add(Math.floor(+k.slice(0,i)/8)+','+Math.floor(+k.slice(i+1)/8));}
+}
 function exploredSetOf(zone){return zone==='poolrooms'?exploredPoolTiles:(zone==='fun'?exploredFunTiles:exploredTiles);}
 function fillWallPockets(zone,keys){
 const g=getActiveGrid(zone),set=exploredSetOf(zone),m=pocketScanned[zone];
@@ -994,13 +1004,7 @@ for(const k of keys){
    }
   }
   if(!ok)continue;
-  for(const pk of pocket){
-   set.add(pk);miniMapDirty=true;
-   if(zone==='level0'){
-    const j=pk.indexOf(',');
-    generatedChunks.add(Math.floor(+pk.slice(0,j)/8)+','+Math.floor(+pk.slice(j+1)/8));
-   }
-  }
+  for(const pk of pocket)markExplored(set,pk,zone,null);
  }
 }
 }
@@ -1104,12 +1108,7 @@ if(key===fovKey)return;
 fovKey=key;fovVisible=computeFov();
 const set=exploredSetOf(worldZone),fresh=[];
 for(const k of fovVisible){
- if(set.has(k))continue;
- set.add(k);miniMapDirty=true;fresh.push(k);
- if(worldZone==='level0'){
-  const i=k.indexOf(',');
-  generatedChunks.add(Math.floor(+k.slice(0,i)/8)+','+Math.floor(+k.slice(i+1)/8));
- }
+ if(!set.has(k))markExplored(set,k,worldZone,fresh);
 }
 fillWallPockets(worldZone,fresh);
 }
@@ -1303,13 +1302,10 @@ function pickVentHatches(zone){
  for(let y=2;y<g.h-2;y++)for(let x=2;x<g.w-2;x++){
   if(!plainFloor(zone,x,y)||!spotClear(zone,x+.5,y+.5))continue;
   if(team&&hyp(x+.5-team.x,y+.5-team.y)<3.2)continue;
-  if(![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!isTileBlocked(x+dx,y+dy,zone)))continue;
+  if(!DIRS4.some(([dx,dy])=>!isTileBlocked(x+dx,y+dy,zone)))continue;
   candidates.push({zone,x:x+.5,y:y+.5,id:zone+'_'+x+'_'+y});
  }
- for(let i=candidates.length-1;i>0;i--){
-  const j=Math.floor(rng()*(i+1)),t=candidates[i];
-  candidates[i]=candidates[j];candidates[j]=t;
- }
+ shuffleRng(candidates,rng);
  const items=[];
  for(const p of candidates){if(items.length>=3)break;if(items.every(q=>hyp(q.x-p.x,q.y-p.y)>=9))items.push(p);}
  return items;
@@ -1425,7 +1421,7 @@ pts.reverse();
 return pts;
 }
 
-for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+for(const [dx,dy] of DIRS4){
 const nx=cur.x+dx,ny=cur.y+dy;
 if(pathBlocked(nx,ny,zone))continue;
 const nk=key(nx,ny);
@@ -1455,10 +1451,8 @@ return true;
 /* LEVELWECHSEL: LEVEL 0, POOLROOMS, LEVEL FUN, BASIS & GARAGE */
 function nearLevel0Return(){
 if(worldZone!=='level0')return false;
-for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){
-if(MAP0[y][x]==='R'&&hyp(x+.5-player.x,y+.5-player.y)<1.45)return true;
-}
-return false;
+const r=level0Exit();
+return !!r&&hyp(r.x+.5-player.x,r.y+.5-player.y)<1.45;
 }
 function nearPoolPortal(){
 if(worldZone!=='level0'||!poolPortal)return false;
@@ -1631,16 +1625,16 @@ if(x>=45&&y>=9)return 'OST-KORRIDOR';
 return 'HAUPTKORRIDOR'
 }
 let lastArea='';
+function setAreaText(txt){if(txt!==lastArea){lastArea=txt;area.textContent=txt;}}
 function updateArea(){
 if(!stats.levelsVisited.includes(worldZone))stats.levelsVisited.push(worldZone);
 if(worldZone==='fun'){
-const txt='LEVEL FUN \u00b7 PARTY-KORRIDOR';if(txt!==lastArea){lastArea=txt;area.textContent=txt;}return;
+setAreaText('LEVEL FUN \u00b7 PARTY-KORRIDOR');return;
 }
 if(worldZone==='poolrooms'){
 const d=getPoolDepthAt(player.x,player.y);
 const depthLbl=d===2?' \u00b7 TIEFES WASSER':(d===1?' \u00b7 FLACHES WASSER':' \u00b7 DECK');
-const txt='LEVEL 37 \u00b7 POOLROOMS'+depthLbl;
-if(txt!==lastArea){lastArea=txt;area.textContent=txt;}
+setAreaText('LEVEL 37 \u00b7 POOLROOMS'+depthLbl);
 return;
 }
 if(worldZone==='level0'){
@@ -1652,14 +1646,12 @@ for(const z of level0Zones){
 }
 const dk=darkKindAt(Math.floor(player.x),Math.floor(player.y)),
  darkSuffix=dk===2?' \u00b7 DUNKLER RAUM':(dk?' \u00b7 DUNKELZONE':'');
-const txt='LEVEL 0 \u00b7 '+zName+darkSuffix;
-if(txt!==lastArea){lastArea=txt;area.textContent=txt}
+setAreaText('LEVEL 0 \u00b7 '+zName+darkSuffix);
 return;
 }
 let n=null;for(const z of ZONES)if(player.x>=z[1]&&player.x<z[3]&&player.y>=z[2]&&player.y<z[4]){n=z[0];break}
-const txt='M.E.G. BASIS \u00b7 '+(n||corridorName());
 if(n&&!stats.roomsVisited.includes(n))stats.roomsVisited.push(n);
-if(txt!==lastArea){lastArea=txt;area.textContent=txt;}
+setAreaText('M.E.G. BASIS \u00b7 '+(n||corridorName()));
 if(n==='MEDIZINSTATION'&&!mState.visited.med){mState.visited.med=true;checkMissionProgress();save();}
 if(n==='TRAININGSHALLE'&&!mState.visited.train){mState.visited.train=true;checkMissionProgress();save();}
 if(n==='KANTINE'&&!mState.visited.kantine){mState.visited.kantine=true;checkMissionProgress();save();}
