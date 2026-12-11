@@ -191,5 +191,5 @@ Never invent test results. Say what was not tested.
 - Write clear commit messages.
 - Never overwrite a working version without a fallback.
 - File names carry no version.
-  The game version (0.18) is in `<title>`, the header tag and the main menu tag.
-  It matches the release tag (`v0.18`). The save format has its own version `v` (2.6).
+  The game version (0.18.1) is in `<title>`, the header tag and the main menu tag.
+  It matches the release tag (`v0.18.1`). The save format has its own version `v` (2.6).
