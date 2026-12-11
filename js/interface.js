@@ -546,7 +546,7 @@ function drawStorage(){
 }
 
 /* M.E.G.-TERMINAL: NACHRICHTEN, MISSIONEN, BASIS, PERSONAL, TECHNIK */
-const TERM_TABS=['NACHRICHTEN','MISSIONEN','BASIS','PERSONAL','TECHNIK'];
+const TERM_TABS=['NACHRICHTEN','MISSIONEN','BASIS','PERSONAL','TECHNIK','FELD OPS'];
 function termLines(tab){
  const L=[];
  if(tab===1){
@@ -592,6 +592,18 @@ function termLines(tab){
    'ST\u00d6RUNG: Lagemonitor in der Leitstelle flackert.'+(termOpen&&termOpen.repair?
     ' Dr\u00fccke R zum Reparieren (Werkzeugset + 1 Ersatzteil).':
     ' Reparatur direkt am Lagemonitor.'));
+ }else if(tab===5){
+  L.push('M.E.G. FELDOPERATIONSZENTRUM','',
+   'FELDTEAM-BERICHTE:');
+  const reports=megMessages.filter(m=>/Feldteam|Trupp 37|Trupp Fun/.test(m.from));
+  if(!reports.length)L.push('Noch keine zusaetzlichen Feldberichte eingegangen.');
+  reports.slice(0,8).forEach(m=>L.push('T'+String(m.day).padStart(2,'0')+' · '+m.from+': '+m.subject));
+  L.push('','BEKANNTE NOTRATIONS-PUNKTE:');
+  WORLD_PICKUPS.filter(p=>p.crate).forEach(p=>{
+   const zone=p.zone==='level0'?'Level 0':p.zone==='poolrooms'?'Level 37':'Level Fun';
+   L.push(zone+' · '+Math.floor(p.x)+', '+Math.floor(p.y));
+  });
+  L.push('','Hinweis: Versorgungspunkte sind begrenzt. Bereits gepluenderte Kisten bleiben leer.');
  }
  return L;
 }
