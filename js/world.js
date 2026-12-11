@@ -1154,8 +1154,7 @@ if(zone==='level0')return{rows:MAP0,w:W0,h:H0};
 return{rows:map,w:W,h:H};
 }
 let npcIgnoreDoors=false;
-function isTileBlocked(tx,ty,zone=worldZone){
-const g=getActiveGrid(zone);
+function isTileBlocked(tx,ty,zone=worldZone,g=getActiveGrid(zone)){
 if(tx<0||ty<0||tx>=g.w||ty>=g.h)return true;
 if(zone==='fun'&&FUN_SOLID_TILES.has(tx+','+ty))return true;
 if(zone==='level0'){
@@ -1393,44 +1392,67 @@ if(!found)return [];
 }
 if(startX===goalX&&startY===goalY)return [{x:goalX+0.5,y:goalY+0.5}];
 
-const key=(x,y)=>y*g.w+x;
-const open=[{x:startX,y:startY,g:0,f:Math.abs(goalX-startX)+Math.abs(goalY-startY)}];
-const cameFrom=new Map();
-const gScore=new Map([[key(startX,startY),0]]);
-const closed=new Set();
+const W=g.w,n=W*g.h,key=(x,y)=>y*W+x;
+const pits=zone==='level0'?new Set(pitfalls.map(p=>key(p.x,p.y))):null;
+const blocked=(x,y)=>isTileBlocked(x,y,zone,g)||(pits!==null&&pits.has(key(x,y)));
+const cameFrom=new Int32Array(n).fill(-1),gScore=new Int32Array(n).fill(-1),closed=new Uint8Array(n);
+// Offene Liste als binaerer Heap aus Zahlen f*65536+i; i zaehlt die Eintraege (Feld ks[i], Weglaenge gs[i]).
+// So kommt das kleinste f zuerst, bei gleichem f der fruehere Eintrag. i bleibt unter 65536:
+// hoechstens 4 Eintraege je Runde.
+const heap=[],ks=[],gs=[];
+const push=(k,gv,f)=>{
+ const v=f*65536+ks.length;ks.push(k);gs.push(gv);
+ let i=heap.length;heap.push(v);
+ while(i>0){const p=(i-1)>>1;if(heap[p]<v)break;heap[i]=heap[p];i=p;}
+ heap[i]=v;
+};
+const pop=()=>{
+ const top=heap[0],v=heap.pop(),len=heap.length;
+ if(len){
+  let i=0;
+  for(;;){
+   let c=2*i+1;if(c>=len)break;
+   if(c+1<len&&heap[c+1]<heap[c])c++;
+   if(v<heap[c])break;
+   heap[i]=heap[c];i=c;
+  }
+  heap[i]=v;
+ }
+ return top%65536;
+};
+gScore[key(startX,startY)]=0;
+push(key(startX,startY),0,Math.abs(goalX-startX)+Math.abs(goalY-startY));
 let iterations=0;
 
-while(open.length>0&&iterations<1100){
+while(heap.length>0&&iterations<1100){
 iterations++;
-open.sort((a,b)=>a.f-b.f);
-const cur=open.shift();
-const ck=key(cur.x,cur.y);
-if(closed.has(ck))continue;
-closed.add(ck);
+const e=pop(),ck=ks[e],curG=gs[e],curX=ck%W,curY=(ck-curX)/W;
+if(closed[ck])continue;
+closed[ck]=1;
 
-if(cur.x===goalX&&cur.y===goalY){
+if(curX===goalX&&curY===goalY){
 const pts=[];
-let cx=cur.x,cy=cur.y;
+let cx=curX,cy=curY;
 while(!(cx===startX&&cy===startY)){
 pts.push({x:cx+0.5,y:cy+0.5});
-const prev=cameFrom.get(key(cx,cy));
-if(!prev)break;
-cx=prev.x;cy=prev.y;
+const prev=cameFrom[key(cx,cy)];
+if(prev<0)break;
+cx=prev%W;cy=(prev-cx)/W;
 }
 pts.reverse();
 return pts;
 }
 
 for(const [dx,dy] of DIRS4){
-const nx=cur.x+dx,ny=cur.y+dy;
-if(pathBlocked(nx,ny,zone))continue;
+const nx=curX+dx,ny=curY+dy;
+if(blocked(nx,ny))continue;
 const nk=key(nx,ny);
-if(closed.has(nk))continue;
-const ng=cur.g+1;
-if(!gScore.has(nk)||ng<gScore.get(nk)){
-cameFrom.set(nk,{x:cur.x,y:cur.y});
-gScore.set(nk,ng);
-open.push({x:nx,y:ny,g:ng,f:ng+Math.abs(goalX-nx)+Math.abs(goalY-ny)});
+if(closed[nk])continue;
+const ng=curG+1;
+if(gScore[nk]<0||ng<gScore[nk]){
+cameFrom[nk]=ck;
+gScore[nk]=ng;
+push(nk,ng,ng+Math.abs(goalX-nx)+Math.abs(goalY-ny));
 }
 }
 }
