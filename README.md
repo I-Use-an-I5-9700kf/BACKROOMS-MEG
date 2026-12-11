@@ -42,12 +42,30 @@ A change takes effect after your next finished mission, back in the base.
 ## Files
 
 - `BACKROOMS_MEG.html`: the game page
-- `js/`: game code, loaded in order
+- `js/`: game code, loaded in this order (see below)
 - `style.css`: stylesheet
 - `index.html`: redirect for web hosting
 - `assets/`: music and textures
 - `.claude/plans/`: development plans
 - `LICENSE`: AGPL-3.0 text
+
+### Game code
+
+The first seven files hold the game logic.
+The last five draw the game and run the page.
+
+- `game-engine.js`: fixed time steps, random numbers, commands, save and load, new game
+- `world.js`: maps and level generation, base layout, darkness, fog, collision, paths, level changes
+- `characters.js`: NPCs and their daily routines, Markus, the Bacteria, the Smiler, the pool entity
+- `player.js`: Jonas: movement, survival, sleep, doors, traps, furniture use
+- `player-items.js`: items, inventory, hotbar, equipment, storage, canteen and meals
+- `player-commands.js`: keyboard and mouse input as commands, drag and drop
+- `story.js`: missions, ranks, side tasks, messages, dialogs, random events
+- `graphics-render.js`: canvas, camera, the frame loop and the main drawing order
+- `graphics-figures.js`: people, creatures and item icons
+- `graphics-world.js`: floors, walls, doors, furniture and the look of each level
+- `graphics-fov.js`: field of view, fog and sound marks
+- `interface.js`: HUD, windows, map, menus, sound and music, touch controls
 
 ## Saves
 
