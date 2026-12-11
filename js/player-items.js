@@ -415,7 +415,7 @@ function ensureRoomRations(){
 }
 function ensureCanteenRestock(){
  ensureRoomRations();
- const day=Math.floor(worldMinutes/1440)+1;
+ const day=dayNumber();
  if(day>canteenDay){
   restockCanteen(day);
   msg.textContent='KANTINE: Die Tageslieferung f\u00fcr Tag '+String(day).padStart(2,'0')+

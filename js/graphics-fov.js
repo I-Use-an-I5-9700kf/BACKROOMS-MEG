@@ -328,7 +328,7 @@ return s;
 function drawFovShade(){
 if(!fovActive()||!fovLight)return;
 const g=getActiveGrid(worldZone),
- set=worldZone==='poolrooms'?exploredPoolTiles:(worldZone==='fun'?exploredFunTiles:exploredTiles);
+ set=exploredSetOf(worldZone);
 const RM=getFogRadius()*FOV_FWD,px=player.x,py=player.y,inv=1/FOV_CELL;
 const cx0=Math.max(0,Math.floor(camX/FOV_CPX)-1),cy0=Math.max(0,Math.floor(camY/FOV_CPX)-1);
 const cw=Math.min(fovLightW-cx0,Math.ceil(800/FOV_CPX)+3),ch=Math.min(fovLightH-cy0,Math.ceil(520/FOV_CPX)+3);

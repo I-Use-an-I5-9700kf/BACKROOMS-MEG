@@ -19,6 +19,7 @@ const MAP0_BASE=[
 ];
 let worldSeed=20261124;
 let worldZone='base'; // 'base' | 'level0' | 'poolrooms' | 'fun'
+const FIELD_ZONES=['level0','poolrooms','fun'];
 let leonFollowing=false,kartMode=false;
 let parkedGolfKart=null;
 let poolBoat={x:18.5,y:7.5,heading:-Math.PI/2};
@@ -1285,7 +1286,7 @@ function plainFloor(zone,x,y){
 // Bodenfeldern gewaehlt und liegen im Spielstand: der Anbau eines Sektors verschiebt sie nicht.
 let playerHidden=false,hiddenVent=null,ventHatches={};
 function getVentHatches(zone=worldZone){
- if(!['level0','poolrooms','fun'].includes(zone))return [];
+ if(!fogZone(zone))return [];
  if(!ventHatches[zone])ventHatches[zone]=pickVentHatches(zone);
  return ventHatches[zone];
 }
@@ -1308,7 +1309,7 @@ function pickVentHatches(zone){
  return items;
 }
 function nearVentHatch(){
- if(!['level0','poolrooms','fun'].includes(worldZone)||kartMode||poolBoatMode)return null;
+ if(!fogZone()||kartMode||poolBoatMode)return null;
  let best=null,bd=1.35;
  const g=getActiveGrid(worldZone);
  for(const h of ventHatches[worldZone]||[]){
@@ -1330,7 +1331,7 @@ function wrapAngle(a){
 // Der Standort wird je Welt einmal gewaehlt (auch "kein Team") und liegt im Spielstand.
 let surveyTeams={};
 function megSurveyTeam(zone=worldZone){
- if(!['level0','poolrooms','fun'].includes(zone))return null;
+ if(!fogZone(zone))return null;
  if(surveyTeams[zone]===undefined)surveyTeams[zone]=pickSurveyTeam(zone);
  return surveyTeams[zone];
 }

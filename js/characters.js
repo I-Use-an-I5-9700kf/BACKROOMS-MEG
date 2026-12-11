@@ -442,7 +442,7 @@ const moved=moveBody(ent,nx,ny,zone);
 if(moved){
 ent.moving=true;
 ent.walkT=(ent.walkT||0)+dt;
-ent.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+ent.dir=faceDir(dx,dy);
 ent.lastDir=ent.dir;
 }else{
 ent.moving=false;
@@ -510,8 +510,7 @@ function closeDoorBehind(d,cx,cy){
  }
  if(!closer)return;
  d.open=false;d.autoOpen=false;d.idle=0;d.passer='';
- const dx=cx-closer.x,dy=cy-closer.y;
- closer.dir=closer.lastDir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+ closer.dir=closer.lastDir=faceTo(closer.x,closer.y,cx,cy);
  closer.moving=false;closer.socialHold=Math.max(closer.socialHold||0,0.6);
  if(dist(player)<6)playSfx('door');
 }
@@ -660,7 +659,7 @@ function updateBaseNpcs(dt,ph){
 }
 function updateBaseNpc(p,ph,claimed,avoid,dt){
  const sec=dt/1000;
- if(worldZone!=='base'&&!(p.id==='leon'&&leonFollowing&&['level0','poolrooms','fun'].includes(worldZone))){
+ if(worldZone!=='base'&&!(p.id==='leon'&&leonFollowing&&fogZone())){
   p.moving=false;
   return;
  }
@@ -681,7 +680,7 @@ function updateBaseNpc(p,ph,claimed,avoid,dt){
   p.socialHold=Math.max(0,p.socialHold-sec);
   if(p.socialHold>0){p.moving=false;p.path=[];return;}
  }
- if(p.id==='leon'&&leonFollowing&&['level0','poolrooms','fun'].includes(worldZone)){
+ if(p.id==='leon'&&leonFollowing&&fogZone()){
   leonFollowStep(p,dt);
   return;
  }
@@ -1093,9 +1092,8 @@ function updateNpcSocial(dt){
    if(hyp(a.x-b.x,a.y-b.y)>1.55)continue;
    const pair=[a.id,b.id].sort().join('|');
    if(npcSocialCooldowns[pair]>0)continue;
-   const meals=/Fr\u00fchst\u00fcck|Mittagspause|Abendessen/;
    const talkReady=a.actKind==='talk'||b.actKind==='talk'
-    ||(meals.test(a.currentAct||'')&&meals.test(b.currentAct||''));
+    ||(MEAL_ACT.test(a.currentAct||'')&&MEAL_ACT.test(b.currentAct||''));
    if(!talkReady)continue;
    const lines=NPC_SOCIAL_LINES[pair]||[[a.name,'Alles ruhig heute?'],[b.name,'Ja. Hoffentlich bleibt es so.']];
    a.socialHold=3.8;b.socialHold=3.8;
@@ -1114,7 +1112,7 @@ function spawnBacteria(){
  const cands=[{x:28.5,y:12.5},{x:35.5,y:18.5},{x:43.5,y:15.5},{x:35.5,y:32.5},{x:24.5,y:29.5}];
  const ok=cands.filter(pt=>{
   const tx=Math.floor(pt.x),ty=Math.floor(pt.y);
-  return !isTileBlocked(tx,ty,'level0')&&!pitfalls.some(p=>p.x===tx&&p.y===ty)
+  return !pathBlocked(tx,ty,'level0')
    &&hyp(pt.x-player.x,pt.y-player.y)>12&&(markusAtBase||hyp(pt.x-markus.x,pt.y-markus.y)>6);
  });
  if(!ok.length){bacteria.spawnCooldown=9;return;}
@@ -1201,7 +1199,7 @@ function updatePartygoer(dt){
  if(len>.18){
   const nx=funPartygoer.x+dx/len*.32*sec,ny=funPartygoer.y+dy/len*.32*sec;
   moveBody(funPartygoer,nx,ny,'fun');
-  funPartygoer.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+  funPartygoer.dir=faceDir(dx,dy);
   funPartygoer.walkT+=dt;
  }
  if(dist<1.15&&funPartygoer.alertT<=0){

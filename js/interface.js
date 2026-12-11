@@ -64,7 +64,7 @@ ctx.restore();
 /* KANTINE: FENSTER */
 function renderCanteen(){
  const list=document.getElementById('canteenList');
- const day=Math.floor(worldMinutes/1440)+1;
+ const day=dayNumber();
  document.getElementById('canteenDayLabel').textContent='Lieferung \u00b7 Tag '+String(day).padStart(2,'0');
  list.innerHTML='';
  const entries=Object.entries(canteenStock).filter(([,qty])=>qty>0);
@@ -118,12 +118,10 @@ setStyle(thirstBar,'background',th<25?'#d96868':'#6ba8d6');
   setStyle(refs[1],'background',col);
  });
  setText(leonBondVal,Math.round(leonBond)+' / 100');
- setText(sideDay,'TAG '+String(Math.floor(worldMinutes/1440)+1).padStart(2,'0'));
+ setText(sideDay,'TAG '+String(dayNumber()).padStart(2,'0'));
  const zoneNames={base:'M.E.G. BASIS',level0:'LEVEL 0',poolrooms:'LEVEL 37 \u00b7 POOLROOMS',fun:'LEVEL FUN'};
  setText(sideZone,zoneNames[worldZone]||'UNBEKANNT');
- const mapped=worldZone==='level0'?exploredTiles.size:
-  (worldZone==='poolrooms'?exploredPoolTiles.size:
-  (worldZone==='fun'?exploredFunTiles.size:0));
+ const mapped=fogZone()?exploredSetOf(worldZone).size:0;
  setText(sideExplored,mapped.toLocaleString('de-DE')+' FELDER');
  const bond=Math.max(0,Math.min(100,Math.round(leonBond)));
  setText(sideLeonBond,bond+'%');
@@ -144,7 +142,7 @@ const curIdx=RANKS.findIndex(r=>r.id===rank);
 const nextR=RANKS[curIdx+1];
 setText(rankHint,nextR?(nextR.id+' ('+nextR.minRep+' Pkt.)'):'H\u00f6chster Rang erreicht');
 
-const day=Math.floor(worldMinutes/1440)+1;
+const day=dayNumber();
 const hh=String(Math.floor((worldMinutes%1440)/60)).padStart(2,'0');
 const mm=String(Math.floor(worldMinutes%60)).padStart(2,'0');
 setText(clockEl,'TAG '+String(day).padStart(2,'0')+' \u00b7 '+hh+':'+mm+' ('+getDayPhase().label+')');
@@ -210,7 +208,7 @@ function worldMapLayer(g,set){
 }
 function drawWorldMap(){
  const g=getActiveGrid(worldZone),
-  set=worldZone==='level0'?exploredTiles:(worldZone==='poolrooms'?exploredPoolTiles:exploredFunTiles);
+  set=worldZone==='base'?exploredFunTiles:exploredSetOf(worldZone);
  const {scale,ox,oy}=worldMapGeom(g);
  ctx.save();ctx.fillStyle='rgba(4,8,7,.98)';ctx.fillRect(0,0,800,520);
  ctx.fillStyle='#d9e7d5';ctx.font='bold 17px system-ui';
@@ -1405,9 +1403,9 @@ function ambientExtras(){
 
 /* SPIELSTART: SPIELSTAND LADEN, NPC-POSITIONEN, NEBEL & ANZEIGEN */
 const hasExistingSave=loadSave();
-if(!Object.keys(canteenStock).length)restockCanteen(Math.floor(worldMinutes/1440)+1);
+if(!Object.keys(canteenStock).length)restockCanteen(dayNumber());
 if(!npcStateLoaded)people.forEach(p=>{const g=npcGoal(p,getDayPhase().key);p.x=g.x;p.y=g.y;p.path=[];});
-if(worldZone==='level0'||worldZone==='poolrooms'||worldZone==='fun')revealFogAroundPlayer();
+if(fogZone())revealFogAroundPlayer();
 syncProfileUI();
 updateObjectivePanel();
 if(walkBlocked(player.x,player.y))player=worldZone==='base'?nearestFreeTile(player.x,player.y):{x:9.5,y:6.2};
@@ -1608,15 +1606,14 @@ mainMenu.classList.remove('hidden');
 
 /* TASTATUR: TASTEN WERDEN ZU BEFEHLEN */
 function willOpenGuestbook(){
- if(!started||worldZone!=='base'||invOpen||dlg||missionOpen||reportModalData||sleepAnim||readerOpen||storageOpen||
-  termOpen||statsOpen||mapOpen||canteenOpen)return false;
+ if(!started||worldZone!=='base'||sleepAnim||uiOpen())return false;
  const t=target();return !!(t&&t.kind==='prop'&&t.obj.act==='library_desk');
 }
 window.addEventListener('keydown',e=>{
  // F3 schaltet nur die lokale FPS-Anzeige um und ist deshalb kein Spielbefehl.
  if(e.key==='F3'){e.preventDefault();if(!e.repeat)toggleFpsCounter();return;}
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
- if(!mainMenu.classList.contains('hidden')||!introModal.classList.contains('hidden'))return;
+ if(simPaused())return;
  if(!canteenOpen&&(e.key==='Tab'||e.key==='Enter'))e.preventDefault();
  const cmd={t:'kd',key:e.key,repeat:e.repeat,shift:e.shiftKey};
  if((e.key==='e'||e.key==='E'||e.key==='Enter')&&!e.repeat&&willOpenGuestbook()){

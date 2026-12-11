@@ -100,10 +100,8 @@ if(medWakeT<=0)return;
 medWakeT=Math.max(0,medWakeT-dt/1000);
 if(medWakeT===0)msg.textContent='Dr. Weber nimmt dir die Infusion ab. Du kannst wieder aufstehen.';
 }
-function faceTo(fx,fy,tx,ty){
- const dx=tx-fx,dy=ty-fy;
- return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')
-}
+function faceDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
+function faceTo(fx,fy,tx,ty){return faceDir(tx-fx,ty-fy);}
 
 /* INTERAKTION: ZIEL IN DER NAEHE, TUEREN, HUPE & SCHREI */
 function nearest(){
@@ -325,7 +323,7 @@ let safePos=null;
 const candidates=[[2,0],[-2,0],[0,2],[0,-2],[3,0],[-3,0],[0,3],[0,-3],[1,1],[-1,-1]];
 for(const [ox,oy] of candidates){
 const tx=pit.x+ox,ty=pit.y+oy;
-if(!isTileBlocked(tx,ty,'level0')&&!pitfalls.some(p=>p.x===tx&&p.y===ty)){
+if(!pathBlocked(tx,ty,'level0')){
  safePos={x:tx+0.5,y:ty+0.5};
  break;
 }

@@ -192,7 +192,7 @@ if(s.mapV===MAP_V&&Array.isArray(s.funMap)&&s.funMap.length===HF&&
 funExpansions=Number.isFinite(s.funExpansions)?Math.max(0,Math.floor(s.funExpansions)):0;
 mapMarkers=Array.isArray(s.mapMarkers)?
  s.mapMarkers.filter(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&
-  ['level0','poolrooms','fun'].includes(m.zone)&&typeof m.label==='string').slice(0,80):[];
+  FIELD_ZONES.includes(m.zone)&&typeof m.label==='string').slice(0,80):[];
 }
 function loadSavePlayer(s){
 if(s.player&&typeof s.player.x==='number'&&typeof s.player.y==='number')player={x:s.player.x,y:s.player.y};
@@ -291,7 +291,7 @@ ventHatches={};surveyTeams={};
 // Gespeicherte Stellen gelten nur, solange ihr Feld noch frei ist; sonst wird neu gewaehlt.
 loadPart(()=>{
  if(!s.ventHatches||typeof s.ventHatches!=='object')return;
- for(const z of ['level0','poolrooms','fun']){
+ for(const z of FIELD_ZONES){
   const l=s.ventHatches[z];
   if(Array.isArray(l)&&l.length<=8&&l.every(h=>h&&Number.isFinite(h.x)&&Number.isFinite(h.y)&&typeof h.id==='string'&&
     !isTileBlocked(Math.floor(h.x),Math.floor(h.y),z)))
@@ -300,7 +300,7 @@ loadPart(()=>{
 });
 loadPart(()=>{
  if(!s.surveyTeams||typeof s.surveyTeams!=='object')return;
- for(const z of ['level0','poolrooms','fun']){
+ for(const z of FIELD_ZONES){
   const t=s.surveyTeams[z];
   if(t===null)surveyTeams[z]=null;
   else if(t&&Number.isFinite(t.x)&&Number.isFinite(t.y)&&Number.isFinite(t.seed)&&(t.count===3||t.count===4)&&
@@ -495,7 +495,7 @@ function loadUpdate1State(s){
    }));
   }
   megSurveyReports=new Set(Array.isArray(s.megSurveyReports)?
-   s.megSurveyReports.filter(z=>['level0','poolrooms','fun'].includes(z)):[]);
+   s.megSurveyReports.filter(z=>FIELD_ZONES.includes(z)):[]);
  });
  loadPart(()=>{
   if(s.stats&&typeof s.stats==='object'){

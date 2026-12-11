@@ -575,7 +575,7 @@ for(const p of pitfalls){
 }
 }
 function drawZoneTileLayer(g,cxr,cyr){
-const set=worldZone==='poolrooms'?exploredPoolTiles:(worldZone==='fun'?exploredFunTiles:exploredTiles);
+const set=exploredSetOf(worldZone);
 if(!ztCanvas){
  ztCanvas=ztMakeCanvas();ztCtx=ztCanvas.getContext('2d');
  ztSpare=ztMakeCanvas();ztSpareCtx=ztSpare.getContext('2d');

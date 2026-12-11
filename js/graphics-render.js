@@ -41,7 +41,7 @@ function drawTextureTile(img,x,y,alpha=1,tint=null,k=ctx){
 const worldSnap=document.createElement('canvas'),worldSnapCtx=worldSnap.getContext('2d');
 let worldSnapAge=99,mapDrawnKey='';
 function mapSignature(){
- const set=worldZone==='level0'?exploredTiles:(worldZone==='poolrooms'?exploredPoolTiles:exploredFunTiles);
+ const set=worldZone==='base'?exploredFunTiles:exploredSetOf(worldZone);
  return worldZone+'|'+set.size+'|'+getActiveGrid(worldZone).w+'|'+Math.floor(player.x)+','+Math.floor(player.y)+'|'+
   c.width+'|'+mapMarkers.map(m=>m.zone+m.x+','+m.y+m.label).join(';');
 }
@@ -190,7 +190,7 @@ if(markusAtBase){const mb=restPropAt(14,21.5),share=Boolean(mb&&mb===jonasBed);i
   n:'Markus',x:14,y:21.5,shirt:markus.color,i:12,
   isMarkus:true,isMarkusBase:true,bed:mb,off:share?BED_SHARE_OFF[0]:0
  });}
-}else if(['level0','poolrooms','fun'].includes(worldZone)){
+}else if(fogZone()){
 if(leonFollowing&&!(poolBoatMode&&worldZone==='poolrooms')){
  const leon=people.find(q=>q.id==='leon');
  if(leon)ents.push({
@@ -342,7 +342,7 @@ function drawNpcBubble(e,now){
     people.some(q=>q!==p&&q.actKind==='talk'&&!q.moving&&hyp(q.x-p.x,q.y-p.y)<1.8))
    text=Math.floor(now/900+e.i)%2?'\u2026':'!?';
   else if(p&&p.currentAct&&!p.moving){
-   if(/Fr\u00fchst\u00fcck|Mittagspause|Abendessen/.test(p.currentAct))text='MAHLZEIT';
+   if(MEAL_ACT.test(p.currentAct))text='MAHLZEIT';
    else if(/Lesen|B\u00fccher|Archiv/.test(p.currentAct))text='LIEST';
    else if(/Visite|Patienten|Verb\u00e4nde|Medizin/.test(p.currentAct))text='MEDIZIN';
    else if(/Wartung|pr\u00fcfen|Reparatur|Werkzeug|Systemdiagnose/.test(p.currentAct))text='ARBEIT';
