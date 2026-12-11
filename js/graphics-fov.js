@@ -508,6 +508,8 @@ const SIMPLE_FOG_RGB={level0:[22,23,16],poolrooms:[12,26,30],fun:[23,16,27]};
 let simpleRows=null,simpleW=0,simpleH=0,simpleExp=null,simpleSeen=null,simpleT=null,
  simpleViewDark=null,simpleLastNow=null;
 const simpleFogC=document.createElement('canvas'),simpleFogX=simpleFogC.getContext('2d');
+const simpleFogBC=document.createElement('canvas'),simpleFogBX=simpleFogBC.getContext('2d');
+simpleFogBC.width=400;simpleFogBC.height=260;
 let simpleFogImg=null,simpleFogPx=null;
 function updateSimpleSight(now){
 const g=getActiveGrid(worldZone),set=exploredSetOf(worldZone);
@@ -564,8 +566,13 @@ for(let j=0;j<nh;j++)for(let i=0;i<nw;i++){
  simpleFogPx[j*nw+i]=((a*255+.5|0)<<24|(b+.5|0)<<16|(gg+.5|0)<<8|(r+.5|0))>>>0;
 }
 simpleFogX.putImageData(simpleFogImg,0,0);
-ctx.imageSmoothingEnabled=true;
-ctx.drawImage(simpleFogC,0,0,nw,nh,(x0+.5)*tile,(y0+.5)*tile,nw*tile,nh*tile);
+// Glaettendes Hochskalieren ist teuer: es geschieht in Viertelaufloesung (400 x 260) auf simpleFogBC,
+// das danach ohne Glaettung vergroessert ins Bild kommt. Der Nebel ist so weich, dass die Stufen nicht auffallen.
+const cxr=Math.round(camX),cyr=Math.round(camY),k=simpleFogBX;
+k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,400,260);k.setTransform(.5,0,0,.5,-cxr/2,-cyr/2);
+k.imageSmoothingEnabled=true;
+k.drawImage(simpleFogC,0,0,nw,nh,(x0+.5)*tile,(y0+.5)*tile,nw*tile,nh*tile);
+ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(simpleFogBC,cxr,cyr,800,520);ctx.restore();
 }
 // Zeichnet fn mit der Deckkraft des Felds bei (x,y); unsichtbar bleibt es ungezeichnet.
 function drawSeen(x,y,fn){drawAlpha(seenAlpha(x,y),fn);}
