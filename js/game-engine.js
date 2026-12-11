@@ -615,10 +615,11 @@ poolBoat={x:18.5,y:7.5,heading:-Math.PI/2};poolBoatMode=false;boatV=0;boatMX=0;b
 Object.assign(funPartygoer,FUN_PARTYGOER_START);
 playerHidden=false;hiddenVent=null;ventHatches={};
 leonFollowing=false;radioPlaying=false;radioNoteIndex=0;garageReturnPending=false;garageBlinkStarted=0;
-worldSeed=typeof newSeed==='number'?newSeed:(Math.floor(100000+Math.random()*900000));
+// Die Seeds kommen mit dem reset-Befehl; ohne sie bleibt der Lauf deterministisch (alter Weltseed, Zufallsseed 0).
+worldSeed=typeof newSeed==='number'?newSeed:worldSeed;
 // Jeder neue Lauf bekommt eigene Zufallsfolgen; der Zustand liegt im Spielstand, Mitspieler laden ihn von dort.
 for(const e of commandQueue)e.tick=Math.max(0,e.tick-simTick);
-simTick=0;seedSimRng(worldSeed^(typeof rngSeed==='number'?rngSeed:Math.floor(Math.random()*0x7fffffff)));
+simTick=0;seedSimRng(worldSeed^(typeof rngSeed==='number'?rngSeed:0));
 eventCooldown=EVENT_MIN_GAP_S;baseEventCooldown=240;leonReactT=20;saveTimer=0;warnCooldown=0;drinkCooldown=0;
 for(const k in npcSocialCooldowns)delete npcSocialCooldowns[k];
 npcDoorScanTimer=0;npcDoorScanElapsed=0;
