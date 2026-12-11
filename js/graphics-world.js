@@ -151,9 +151,12 @@ if(st==='wood'){
  if(h%7===0)F('rgba(0,0,0,.05)',0,0,40,40);
  F('#c1c1a3',3,3,12,2);
 }}
+function kartDirAngle(dir){return dir==='right'?Math.PI/2:(dir==='down'?Math.PI:(dir==='left'?-Math.PI/2:0))}
+// Drehwinkel des geparkten Karts: freier heading, sonst die Blickrichtung dir.
+function kartAngle(k){return typeof k.heading==='number'?k.heading:kartDirAngle(k.dir)}
 // Offenes M.E.G.-Golfkart von oben, Front nach -y: 32 x 60 Punkte (0,8 x 1,5 m). empty: geparkt, ohne Fahrer.
 function drawGolfKartWorld(x,y,dir,passenger,now,empty){
- const a=typeof dir==='number'?dir:(dir==='right'?Math.PI/2:(dir==='down'?Math.PI:(dir==='left'?-Math.PI/2:0)));
+ const a=typeof dir==='number'?dir:kartDirAngle(dir);
  ctx.save();ctx.translate(x,y);ctx.rotate(a);
  const F=(c,x0,y0,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x0,y0,w,h)};
  // Der Schatten faellt immer nach rechts unten, egal wohin das Kart zeigt.

@@ -113,8 +113,7 @@ function drawZoneDecor(now){
 if(worldZone==='level0'){
 drawLevel0Extras(now);
 if(parkedGolfKart&&!kartMode)drawSeen(parkedGolfKart.x,parkedGolfKart.y,()=>drawGolfKartWorld(
- parkedGolfKart.x*tile,parkedGolfKart.y*tile,
- typeof parkedGolfKart.heading==='number'?parkedGolfKart.heading:parkedGolfKart.dir,false,now,true
+ parkedGolfKart.x*tile,parkedGolfKart.y*tile,kartAngle(parkedGolfKart),false,now,true
 ));
 ctx.fillStyle='#d8d0a0';ctx.font='18px system-ui';ctx.fillText('LEVEL 0 \u00b7 SEED '+worldSeed,20,30);
 ctx.font='12px system-ui';
