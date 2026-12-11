@@ -594,14 +594,14 @@ function termLines(tab){
   L.push('M.E.G. FELDOPERATIONSZENTRUM','',
    'FELDTEAM-BERICHTE:');
   const reports=megMessages.filter(m=>/Feldteam|Trupp 37|Trupp Fun/.test(m.from));
-  if(!reports.length)L.push('Noch keine zusaetzlichen Feldberichte eingegangen.');
-  reports.slice(0,8).forEach(m=>L.push('T'+String(m.day).padStart(2,'0')+' · '+m.from+': '+m.subject));
+  if(!reports.length)L.push('Noch keine zus\u00e4tzlichen Feldberichte eingegangen.');
+  reports.slice(0,8).forEach(m=>L.push('T'+String(m.day).padStart(2,'0')+' \u00b7 '+m.from+': '+m.subject));
   L.push('','BEKANNTE NOTRATIONS-PUNKTE:');
   WORLD_PICKUPS.filter(p=>p.crate).forEach(p=>{
    const zone=p.zone==='level0'?'Level 0':p.zone==='poolrooms'?'Level 37':'Level Fun';
-   L.push(zone+' · '+Math.floor(p.x)+', '+Math.floor(p.y));
+   L.push(zone+' \u00b7 '+Math.floor(p.x)+', '+Math.floor(p.y));
   });
-  L.push('','Hinweis: Versorgungspunkte sind begrenzt. Bereits gepluenderte Kisten bleiben leer.');
+  L.push('','Hinweis: Versorgungspunkte sind begrenzt. Bereits gepl\u00fcnderte Kisten bleiben leer.');
  }
  return L;
 }
