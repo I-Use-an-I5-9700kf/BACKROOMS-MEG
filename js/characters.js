@@ -611,25 +611,26 @@ function levelEntitiesActive(zone){
  return worldZone===zone&&started&&!sleepAnim&&!uiOpen();
 }
 
+// Ortsanzeigen der NPCs (loc_...): der zuletzt geschriebene Text je Element. Geschrieben wird nur eine
+// Aenderung, ohne das DOM zu lesen.
+const locShown=new Map();
+function setLocText(el,t){if(el&&locShown.get(el)!==t){locShown.set(el,t);el.textContent=t;}}
+let markusLocEl=null;
+function markusLoc(){return markusLocEl||(markusLocEl=document.getElementById('loc_Markus'));}
 function updateMarkusShift(ph){
  if(ph==='night'&&!markusAtBase){
   markusAtBase=true;markus.moving=false;markus.path=[];
-  const loc=document.getElementById('loc_Markus');
-  if(loc)loc.textContent='Basis \u00b7 Quartier C (schl\u00e4ft)';
+  setLocText(markusLoc(),'Basis \u00b7 Quartier C (schl\u00e4ft)');
   if(worldZone==='level0')
    msg.textContent='Markus meldet sich ab: Er kehrt f\u00fcr die Nachtruhe zur M.E.G.-Basis zur\u00fcck.';
   save();
  }else if(ph==='morning'&&markusAtBase){
   markusAtBase=false;markus.x=11.5;markus.y=6.5;markus.wpIdx=0;markus.path=[];markus.moving=false;
-  const loc=document.getElementById('loc_Markus');
-  if(loc)loc.textContent='Level 0 (Feld)';
+  setLocText(markusLoc(),'Level 0 (Feld)');
   msg.textContent='Markus ist ausgeruht und wieder in Level 0 im Einsatz.';
   save();
  }
- if(markusAtBase&&ph!=='morning'){
-  const loc=document.getElementById('loc_Markus'),t='Basis \u00b7 Quartier C (schl\u00e4ft)';
-  if(loc&&loc.textContent!==t)loc.textContent=t;
- }
+ if(markusAtBase&&ph!=='morning')setLocText(markusLoc(),'Basis \u00b7 Quartier C (schl\u00e4ft)');
 }
 function tickNpcBubbles(sec){
  for(const k in npcBubbles){
@@ -666,14 +667,13 @@ function updateBaseNpc(p,ph,claimed,avoid,dt){
  if(p.id==='robert'&&robertOilChangeEventTimer>0){
   p.actKind='work';p.moving=false;p.path=[];
   if(!p.locEl)p.locEl=document.getElementById('loc_Robert');
-  if(p.locEl)p.locEl.textContent='\u00d6lwechsel am Golfkart \u00b7 Fahrzeuggarage';
+  setLocText(p.locEl,'\u00d6lwechsel am Golfkart \u00b7 Fahrzeuggarage');
   return;
  }
  const goal=doorChore(p,canteenGoal(p,npcGoal(p,ph),claimed,sec));
  p.actKind=goal.kind;p.currentAct=goal.act||'';p.currentLoc=goal.loc||'';
  if(!p.locEl)p.locEl=document.getElementById('loc_'+p.name.replace(/[^A-Za-z0-9]+/g,'_'));
- const label=(goal.act?goal.act+' \u00b7 ':'')+(goal.loc||'');
- if(p.locEl&&p.locEl.textContent!==label)p.locEl.textContent=label;
+ setLocText(p.locEl,(goal.act?goal.act+' \u00b7 ':'')+(goal.loc||''));
  if(dlg&&dlg.npc.name===p.name){p.moving=false;return;}
  if(p.id==='leon'&&leonFollowing)p.socialHold=0;
  if(p.socialHold>0){

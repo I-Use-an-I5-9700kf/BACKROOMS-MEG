@@ -771,10 +771,11 @@ else if(nearNorthGate()){
 }
 else updateObjectivePanel();
 }
+let lastSector='';
 function updatePositionHud(){
 updateArea();
 const sector='SEKTOR '+String.fromCharCode(65+Math.min(17,Math.floor(player.x/4)))+'-'+(Math.floor(player.y/4)+1);
-if(sector!==positionEl.textContent)positionEl.textContent=sector;
+if(sector!==lastSector){lastSector=sector;positionEl.textContent=sector;}
 }
 function injure(type){
  if(!INJURY_TYPES[type])return '';
