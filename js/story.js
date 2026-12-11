@@ -560,6 +560,7 @@ let lastExpeditionReport=null;
 /* NEBENAUFGABEN & M.E.G.-NACHRICHTEN */
 let sideQuests={};
 let megMessages=[];
+function unreadCount(){return megMessages.filter(m=>!m.read).length;}
 let megSurveyReports=new Set();
 
 const SIDE_QUESTS=[
@@ -960,7 +961,7 @@ function runDialogAction(a){
  if(a.startsWith('sq_start:')){startSideQuest(a.slice(9));return null;}
  if(a==='leonFollow'){
   leonFollowing=!leonFollowing;
-  const leon=people.find(q=>q.id==='leon');
+  const leon=leonNpc();
   if(leon){leon.path=[];leon.repathTimer=0;leon.moving=false;}
   return leonFollowing?
    'Leon: Klar, ich komme mit. Ich bleibe in deiner N\u00e4he und trage neue Bereiche in unsere Karte ein.':
@@ -997,7 +998,7 @@ function runDialogAction(a){
   return text;
  }
  if(a==='leonActivity'){
-  const ph=getDayPhase().key,leon=people.find(q=>q.id==='leon');
+  const ph=getDayPhase().key,leon=leonNpc();
   const inQuarters=player.x<8&&player.y<6&&leon.x<8&&leon.y<6;
   const inTraining=player.x>=32&&player.y>=18&&leon.x>=32&&leon.y>=18;
   if(ph==='evening'&&inQuarters)return playConsole();

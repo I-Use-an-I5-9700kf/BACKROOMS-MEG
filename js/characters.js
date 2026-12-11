@@ -533,7 +533,7 @@ if(worldZone!=='level0')return;
 const sec=dt/1000,walkers=[];
 if(!markusAtBase)walkers.push(markus);
 if(bacteria.active)walkers.push(bacteria);
-if(leonFollowing){const l=people.find(p=>p.id==='leon');if(l)walkers.push(l);}
+if(leonFollowing){const l=leonNpc();if(l)walkers.push(l);}
 for(const {x,y} of level0DoorTiles()){
  const cx=x+.5,cy=y+.5,cur=level0DoorState(x,y);
  let passing=false,near=false;
@@ -687,6 +687,14 @@ function updateBaseNpc(p,ph,claimed,avoid,dt){
  if(worldZone!=='base'){p.moving=false;return;}
  walkBaseNpc(p,goal,dt,avoid);
 }
+function leonNpc(){return people.find(q=>q.id==='leon');}
+// Beendet die Begleitung; Leon steht wieder in seinem Quartier.
+function sendLeonHome(){
+ if(!leonFollowing)return;
+ const l=leonNpc();
+ if(l){l.x=4.5;l.y=3.5;l.path=[];l.repathTimer=0;l.moving=false;}
+ leonFollowing=false;
+}
 function leonFollowStep(p,dt){
  if(playerHidden){p.moving=false;p.path=[];return;}
  if((kartMode&&worldZone==='level0')||(poolBoatMode&&worldZone==='poolrooms')){
@@ -740,7 +748,7 @@ function walkBaseNpc(p,goal,dt,avoid){
 function updateLeonGreeting(sec){
  if(!(worldZone==='base'&&started&&!dlg))return;
  leonReactT-=sec;
- const leon=people.find(q=>q.id==='leon');
+ const leon=leonNpc();
  if(leon&&leonReactT<=0&&!leon.moving&&leon.actKind!=='sleep'&&hyp(leon.x-player.x,leon.y-player.y)<2.4){
   leonReactT=70+simRand()*40;
   setBubble('Leon',leonGreeting(),4.5);

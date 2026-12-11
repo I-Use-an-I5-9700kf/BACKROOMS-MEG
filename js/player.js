@@ -102,6 +102,7 @@ if(medWakeT===0)msg.textContent='Dr. Weber nimmt dir die Infusion ab. Du kannst 
 }
 function faceDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
 function faceTo(fx,fy,tx,ty){return faceDir(tx-fx,ty-fy);}
+function headingOfFace(f){return ({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[f]||0;}
 
 /* INTERAKTION: ZIEL IN DER NAEHE, TUEREN, HUPE & SCHREI */
 function nearest(){
@@ -271,7 +272,7 @@ msg.textContent='Jonas st\u00f6\u00dft einen lauten Schrei aus (!!!).';
 
 /* M.E.G.-TERMINAL: OEFFNEN & REPARATUR */
 function openTerminal(p){
- const unread=megMessages.filter(m=>!m.read).length;
+ const unread=unreadCount();
  termOpen={name:p.name,tab:0,sel:0,detail:false,repair:p.name==='Lagemonitor'};
  keys={};moving=false;walkT=0;
  msg.textContent=p.name+': angemeldet als Jonas. '+unread+' ungelesene Nachricht(en).';
@@ -295,11 +296,7 @@ function recoverAtMedicalStation(pitDamage){
 worldZone='base';level0=false;player={x:35.75,y:11.5};camSnap=true;moving=false;keys={};
 // Das Golfkart wird von der Bergung in die Garage zurueckgebracht.
 kartMode=false;parkedGolfKart=null;garageReturnPending=false;garageBlinkStarted=0;
-if(leonFollowing){
- const leonHome=people.find(q=>q.id==='leon');
- if(leonHome){leonHome.x=4.5;leonHome.y=3.5;leonHome.path=[];leonHome.repathTimer=0;leonHome.moving=false;}
- leonFollowing=false;
-}
+sendLeonHome();
 health=45;stamina=40;medWakeT=MED_WAKE_S;deathBlinkStarted=simNow();
 bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=18;smiler.active=false;poolEntity.active=false;
 if(expStats.active)expStats.active=false;
@@ -376,7 +373,7 @@ return;
 }
 if(worldZone==='base'&&player.x>=35&&player.x<=42&&player.y>=1&&player.y<=5.7){
 openCanteen();
-}else if(player.y<1.2&&player.x>9&&player.x<11&&worldZone==='base'){
+}else if(nearNorthGate()){
 startLevel0Expedition();
 }else{
 msg.textContent='Hier gibt es gerade nichts zu benutzen. Suche nach Personen, T\u00fcren, Vorr\u00e4ten, Betten oder \u00dcberg\u00e4ngen.';
@@ -406,10 +403,10 @@ return false;
 function interactKartOrPassage(){
 if(worldZone==='poolrooms'&&nearPoolExit()){exitPoolroomsToLevel0();return true;}
 if(worldZone==='fun'&&nearFunExit()){exitFunToLevel0();return true;}
-if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65){
+if(nearParkedKart()){
  player={x:parkedGolfKart.x,y:parkedGolfKart.y};face=parkedGolfKart.dir;
  kartHeading=typeof parkedGolfKart.heading==='number'?
-  parkedGolfKart.heading:(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[face]||0);
+  parkedGolfKart.heading:headingOfFace(face);
  parkedGolfKart=null;kartMode=true;
  msg.textContent='Du steigst wieder in den Golfkart. '+(leonFollowing?
   'Leon nimmt erneut auf dem Beifahrersitz Platz.':
@@ -764,7 +761,7 @@ if(nearPoolBoat()&&!target()){setObj('M.E.G.-Schlauchboot: Dr\u00fccke E zum Ein
 else if(worldZone==='poolrooms'&&nearPoolExit()){
  setObj('\u00dcbergang nach Level 0: Dr\u00fccke E, um zur\u00fcckzukehren.');
 }
-else if(worldZone==='level0'&&parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65){
+else if(nearParkedKart()){
  setObj('Geparktes Golfkart: Dr\u00fccke E zum Einsteigen.');
 }
 else if(worldZone==='level0'&&nearPoolPortal()){
@@ -774,7 +771,7 @@ else if(worldZone==='level0'&&nearLevel0Return()){
  setObj('R\u00fcckweg zur M.E.G.-Basis: Dr\u00fccke E, um die Schleuse zu nutzen.');
 }
 else if(ventToHide(target())){setObj('L\u00fcftungsklappe: Dr\u00fccke E, um dich vor den Entities zu verstecken.');}
-else if(worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11){
+else if(nearNorthGate()){
  setObj('Nordtor nach Level 0: Dr\u00fccke E, um die Expedition zu starten.');
 }
 else updateObjectivePanel();
@@ -828,7 +825,7 @@ if(a==='library_desk'){
  }
 if(a==='inspect_golfcart'){
  kartMode=!kartMode;
- if(kartMode)kartHeading=({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[face]||0;
+ if(kartMode)kartHeading=headingOfFace(face);
  const recovered=kartMode&&!!parkedGolfKart;
  if(recovered)parkedGolfKart=null;
  msg.textContent=kartMode?
@@ -921,7 +918,7 @@ function watchTv(p){
  playSfx('menu');save();
 }
 function playConsole(){
- const leon=people.find(q=>q.id==='leon');
+ const leon=leonNpc();
  const leonHere=leon&&hyp(leon.x-player.x,leon.y-player.y)<4.5;
  worldMinutes+=30;stats.gamesPlayed++;fatigue=Math.min(100,fatigue+2);
  let txt='Du spielst eine Runde auf der Xbox (+30 Min.).';
@@ -970,7 +967,7 @@ function radioCall(){
   return 'Funk an die Leitstelle: \u201eSignal schwach \u2026 Becken haben sich bisher '+poolShiftCount+
    '\u00d7 verschoben. Bleib in flachem Wasser, wenn deine Ausdauer sinkt.\u201c';
  }
- const unread=megMessages.filter(m=>!m.read).length;
+ const unread=unreadCount();
  termOpen={name:'Funkger\u00e4t \u00b7 Nachrichten',tab:0,sel:0,detail:false};keys={};moving=false;
  return 'Du rufst die Nachrichten \u00fcber das Funkger\u00e4t ab ('+unread+' ungelesen).';
 }

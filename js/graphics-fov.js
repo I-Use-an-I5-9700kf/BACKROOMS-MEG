@@ -235,7 +235,7 @@ function soundSources(){
   });
   if(!markusAtBase)s.push({id:'markus',x:markus.x,y:markus.y,kind:'person',words:['tapp','tapp tapp']});
   if(leonFollowing&&!kartMode){
-   const l=people.find(q=>q.id==='leon');
+   const l=leonNpc();
    if(l)s.push({id:'leon',x:l.x,y:l.y,kind:'person',words:['tapp','tapp tapp']});
   }
  }else if(worldZone==='poolrooms'){

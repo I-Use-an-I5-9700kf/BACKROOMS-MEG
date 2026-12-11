@@ -104,7 +104,7 @@ function persistedItem(key){try{return localStorage.getItem(key);}catch(e){retur
 function isTileKey(k){return typeof k==='string'&&/^-?\d+,-?\d+$/.test(k);}
 
 function loadSave(){
-const raw=safeGetItem(SAVE_KEY)||LEGACY_KEYS.map(k=>safeGetItem(k)).find(Boolean);
+const raw=storedSave();
 if(!raw)return false;
 try{
 const s=JSON.parse(raw);
@@ -168,8 +168,7 @@ parkedGolfKart=s.parkedGolfKart&&Number.isFinite(s.parkedGolfKart.x)&&Number.isF
 function loadSaveMaps(s){
 MAP0=buildLevel0Map(worldSeed);
 MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
-W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
-level0Expansions=0;poolExpansions=0;funExpansions=0;mapMarkers=[];mapOpen=false;MAP_FUN=buildFunMap();
+resetMapSizes();
 if(s.mapV===MAP_V&&Array.isArray(s.level0Map)&&s.level0Map.length>=46&&s.level0Map.length<=5000&&
   s.level0Map.every(r=>typeof r==='string'&&r.length===s.level0Map[0].length&&/^[A-Z.#]+$/.test(r))){
  MAP0=s.level0Map.slice();H0=MAP0.length;W0=MAP0[0].length;
@@ -609,11 +608,12 @@ try{
  return true;
 }
 }
+function storedSave(){return safeGetItem(SAVE_KEY)||LEGACY_KEYS.map(k=>safeGetItem(k)).find(Boolean);}
 // Vor jedem absichtlichen Neustart den letzten Spielstand sichern. Ein Lauf ohne Fortschritt
 // ersetzt keine vorhandene Sicherung. Scheitert die Sicherung, Rueckgabe false: dann kein Neustart.
 function backupBeforeReset(){
 const backupKey=SAVE_KEY+'_last_run_backup';
-const previous=safeGetItem(SAVE_KEY)||LEGACY_KEYS.map(k=>safeGetItem(k)).find(Boolean);
+const previous=storedSave();
 if(previous&&(saveHasProgress(previous)||!safeGetItem(backupKey))){
  safeSetItem(backupKey,previous);
  if((backupKey in memoryStore)&&(persistedItem(SAVE_KEY)!==null||LEGACY_KEYS.some(k=>persistedItem(k)!==null))){
@@ -644,8 +644,7 @@ npcSocialScan=0;markusPing=0;suppressClick=false;
 shoutCooldown=0;shoutEffectTimer=0;hornCooldown=0;hornEffectTimer=0;flickerBoost=0;keys={};
 if(fovFogPending!==null){fovFog=fovFogPending;fovFogPending=null;}
 fovFogMissions=0;fovDirX=0;fovDirY=1;fovKey='';fovVisible=new Set();
-W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
-level0Expansions=0;poolExpansions=0;funExpansions=0;mapMarkers=[];mapOpen=false;MAP_FUN=buildFunMap();
+resetMapSizes();
 poolShiftCount=0;fatigue=0;fatigueLvl=0;
 MAP0=buildLevel0Map(worldSeed);
 MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);

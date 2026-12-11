@@ -1,7 +1,8 @@
 /* BEFEHLE: TASTATUR FUER OVERLAYS, INVENTAR, LAGER, TERMINAL & WELT */
 function clampInvSel(){if(invSel<100&&invSel>=invCapacity())invSel=invCapacity()-1;}
+function missionListLen(){return missionTab===0?MISSIONS.length:SIDE_QUESTS.length;}
 function keepMissionVisible(){
- const n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
+ const n=missionListLen();
  missionSel=Math.max(0,Math.min(n-1,missionSel));
  if(missionSel<missionScroll)missionScroll=missionSel;
  if(missionSel>=missionScroll+8)missionScroll=missionSel-7;
@@ -203,7 +204,7 @@ if(e.key==='Tab'||k==='ArrowRight'||k==='d'||k==='ArrowLeft'||k==='a'){
  missionTab=1-missionTab;missionSel=missionTab===0?activeMissionIdx:0;missionScroll=0;
  keepMissionVisible();playSfx('menu');return;
 }
-const listLen=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
+const listLen=missionListLen();
 if(k==='ArrowDown'||k==='s'){missionSel=(missionSel+1)%listLen;keepMissionVisible();playSfx('menu');return;}
 if(k==='ArrowUp'||k==='w'){missionSel=(missionSel+listLen-1)%listLen;keepMissionVisible();playSfx('menu');return;}
 if(k==='e'||e.key==='Enter'){missionOpen=false;playSfx('menu');return;}
@@ -218,9 +219,8 @@ if((k==='e'||e.key==='Enter')&&started&&!e.repeat){
  if(poolBoatMode||nearPoolBoat()||kartMode&&worldZone==='level0'||t||playerHidden||nearVentHatch()||
   (worldZone==='poolrooms'&&nearPoolExit())||
   (worldZone==='fun'&&nearFunExit())||
-  (worldZone==='level0'&&(nearPoolPortal()||nearFunPortal()||nearLevel0Return()||
-   (parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65)))||
-  (worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11)
+  (worldZone==='level0'&&(nearPoolPortal()||nearFunPortal()||nearLevel0Return()||nearParkedKart()))||
+  nearNorthGate()
  ){
   interact();
  }else{
@@ -283,7 +283,7 @@ function finishDrag(d,p){
    msg.textContent=storageDef(storageOpen.id).name+' ist voll.';
    playSfx('menu');return;
   }
-  if(id&&!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);
+  if(id)clearHotbarIfGone(id);
  }
  else if(d.area==='store'&&hit.area==='inv'){
   if(!transferInto(storageSlots(),d.idx,invSlots,hit.idx)){
@@ -328,7 +328,7 @@ function handlePointerUp(ev){
 }
 function handleWheel(ev){
  if(!missionOpen)return;
- const n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
+ const n=missionListLen();
  if(n>8){missionSel=Math.max(0,Math.min(n-1,missionSel+(ev.deltaY>0?1:-1)));keepMissionVisible();playSfx('menu');}
 }
 function handleCanvasClick(ev){
@@ -383,7 +383,7 @@ if(invSel===idx){
  clampInvSel();
 }else{invSel=idx;playSfx('menu');}
 }else if(missionOpen){
-const lx=64+14,ly=46+46,lw=248,n=missionTab===0?MISSIONS.length:SIDE_QUESTS.length;
+const lx=64+14,ly=46+46,lw=248,n=missionListLen();
 if(sx>=lx&&sx<=lx+lw&&sy>=ly&&sy<=ly+362){
  const top=Math.max(0,Math.min(missionScroll,Math.max(0,n-8))),idx=Math.floor((sy-ly)/45)+top;
  if(idx<n){missionSel=idx;keepMissionVisible();playSfx('menu');}

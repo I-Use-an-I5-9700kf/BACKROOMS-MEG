@@ -192,7 +192,7 @@ if(markusAtBase){const mb=restPropAt(14,21.5),share=Boolean(mb&&mb===jonasBed);i
  });}
 }else if(fogZone()){
 if(leonFollowing&&!(poolBoatMode&&worldZone==='poolrooms')){
- const leon=people.find(q=>q.id==='leon');
+ const leon=leonNpc();
  if(leon)ents.push({
   n:'Leon',
   x:kartMode&&worldZone==='level0'?player.x+0.22:leon.x,

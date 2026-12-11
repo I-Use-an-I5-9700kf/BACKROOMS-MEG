@@ -350,6 +350,7 @@ function removeItem(id,n=1){
 }
 function usedSlots(){return invSlots.filter(Boolean).length}
 function hasItem(id){return inventory.includes(id)||isEquipped(id)}
+function clearHotbarIfGone(id){if(!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);}
 function countItem(id){return inventory.filter(x=>x===id).length}
 invSlots=slotsFromList(inventory,MAX_INV);
 rebuildInventory();
@@ -774,7 +775,7 @@ function dropFromSlot(idx,all){
   d.n+n<=stackLimit(id));
  if(near)near.n+=n;
  else dropItem(id,n,spot.x,spot.y,worldZone);
- if(!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);
+ clearHotbarIfGone(id);
  msg.textContent=ITEM_DEFS[id].name+(n>1?' \u00d7'+n:'')+' auf den Boden gelegt. Mit E kannst du es wieder aufheben.';
  playSfx('door');save();
 }
@@ -809,10 +810,7 @@ function toggleEquip(id,slotIdx=-1){
   ' '+ITEM_DEFS[prev].name+' zur\u00fcck ins Inventar.':'');
  playSfx('interact');save();
 }
-function canDropBackpackSlots(){
- const used=invSlots.filter(Boolean).length;
- return used<MAX_INV;
-}
+function canDropBackpackSlots(){return usedSlots()<MAX_INV;}
 function shrinkBackpack(){
  const items=invSlots.filter(Boolean);
  invSlots=Array(MAX_INV).fill(null);
@@ -895,7 +893,7 @@ function storageTransfer(all){
  const n=transferItem(src,storageOpen.sel,dst,all);
  rebuildInventory();
  if(!n){msg.textContent=(fromInv?def.name:'Dein Inventar')+' ist voll.';playSfx('menu');return;}
- if(fromInv&&!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);
+ if(fromInv)clearHotbarIfGone(id);
  msg.textContent=ITEM_DEFS[id].name+(n>1?' \u00d7'+n:'')+(fromInv?
   ' eingelagert in: '+def.name:' aus '+def.name+' genommen')+'.';
  playSfx('pickup');checkMissionProgress();save();

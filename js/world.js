@@ -684,6 +684,11 @@ function buildFunMap(){
  return rows;
 }
 MAP_FUN=buildFunMap();
+// Startgroesse aller Karten, ohne Anbauten und Marker
+function resetMapSizes(){
+W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
+level0Expansions=0;poolExpansions=0;funExpansions=0;mapMarkers=[];mapOpen=false;MAP_FUN=buildFunMap();
+}
 
 function expandFunWorld(announce=true){
  const oldW=WF,newW=oldW+32,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),
@@ -1464,6 +1469,8 @@ return hyp(poolExit.x+.5-player.x,poolExit.y+.5-player.y)<1.45;
 }
 function nearFunPortal(){return worldZone==='level0'&&hyp(funPortal.x+.5-player.x,funPortal.y+.5-player.y)<1.45;}
 function nearFunExit(){return worldZone==='fun'&&hyp(3.5-player.x,3.5-player.y)<2.2;}
+function nearParkedKart(){return worldZone==='level0'&&!!parkedGolfKart&&!kartMode&&hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65;}
+function nearNorthGate(){return worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11;}
 function enterFunFromLevel0(){
 worldZone='fun';level0=false;camSnap=true;player={x:3.5,y:3.5};
 revealFogAroundPlayer();
@@ -1495,7 +1502,7 @@ save();
 function startLevel0Expedition(){
 worldZone='level0';level0=true;camSnap=true;player={x:9.5,y:11.5};
 if(leonFollowing){
- const leon=people.find(q=>q.id==='leon');
+ const leon=leonNpc();
  if(leon){leon.x=10.5;leon.y=12.5;leon.path=[];leon.repathTimer=0;}
 }
 markus.x=11.5;markus.y=6.5;markus.alertedTimer=0;markus.fleeingBacteria=false;
@@ -1554,11 +1561,7 @@ if(parkedInGarage){
   mState.chapter2KartReturned=true;
 }
 kartMode=false;
-if(leonFollowing){
- const leonHome=people.find(q=>q.id==='leon');
- if(leonHome){leonHome.x=4.5;leonHome.y=3.5;leonHome.path=[];leonHome.repathTimer=0;leonHome.moving=false;}
-}
-leonFollowing=false;
+sendLeonHome();
 worldZone='base';level0=false;
 bacteria.active=false;bacteria.state='patrol';smiler.active=false;poolEntity.active=false;
 camSnap=true;player=parkedInGarage?{x:51.5,y:21.5}:{x:10.0,y:1.5};

@@ -126,7 +126,7 @@ setStyle(thirstBar,'background',th<25?'#d96868':'#6ba8d6');
  const bond=Math.max(0,Math.min(100,Math.round(leonBond)));
  setText(sideLeonBond,bond+'%');
  setStyle(sideLeonTrustBar,'width',bond+'%');
- const leon=people.find(p=>p.id==='leon');
+ const leon=leonNpc();
  setText(sideLeonStatus,
   worldZone==='base'?(leon&&leon.locEl?leon.locEl.textContent:'IN DER BASIS'):
   (leonFollowing?'BEGLEITET JONAS':'AN DER BASIS'));
@@ -605,7 +605,7 @@ function drawTerminal(){
  ctx.fillText('\u2190/\u2192 Bereich \u00b7 \u2191/\u2193 Auswahl \u00b7 Enter \u00d6ffnen \u00b7 Esc Abmelden',
   px+pw-14,py+22);
  ctx.textAlign='left';
- const unread=megMessages.filter(m=>!m.read).length;
+ const unread=unreadCount();
  TERM_TABS.forEach((t,i)=>{
   const tx=px+14+i*132,ty=py+42,sel=i===termOpen.tab;
   ctx.fillStyle=sel?'#1f5a2c':'#0f2416';ctx.fillRect(tx,ty,124,24);
@@ -712,7 +712,7 @@ function hudPill(x,y,text,bg,fg){
 function drawHudExtras(){
  if(!started||!mainMenu.classList.contains('hidden')||uiOpen())return;
  let y=402;
- const unread=megMessages.filter(m=>!m.read).length;
+ const unread=unreadCount();
  if(unread){
   hudPill(12,y,'\u2709 '+unread+' neue Nachricht'+(unread>1?'en':'')+(hasItem('funkgeraet')?' (N)':''),
    'rgba(20,50,28,.88)','#bff5c4');
