@@ -31,17 +31,13 @@ header {
 }
 
 h1 {
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: 0.12em;
   margin: 0;
 }
 
 h1 span {
   color: var(--accent);
-}
-
-header h1 {
-  font-size: 16px;
 }
 
 .header-right {
@@ -51,6 +47,7 @@ header h1 {
   flex-wrap: wrap;
 }
 
+#btnFullscreen,
 #btnMenuTop {
   padding: 5px 10px;
   font-size: 12px;
@@ -63,11 +60,6 @@ header h1 {
   border: 1px solid #52694e;
   padding: 5px 9px;
   border-radius: 99px;
-}
-
-main {
-  margin: 0;
-  padding: 0;
 }
 
 .game {
@@ -93,9 +85,9 @@ main {
 canvas {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
   background: #080d0a;
-  image-rendering: auto;
   touch-action: none;
 }
 
@@ -296,17 +288,14 @@ button:disabled {
 }
 
 #hudHungerBar {
-  width: 85%;
   background: #d6a868;
 }
 
 #hudThirstBar {
-  width: 85%;
   background: #6ba8d6;
 }
 
 #hudFatigueBar {
-  width: 100%;
   background: #b49ad6;
 }
 
@@ -453,22 +442,6 @@ aside {
 #rankHint {
   color: #9eafa1;
   font-size: 12px;
-}
-
-.bar {
-  height: 6px;
-  background: #344238;
-  border-radius: 9px;
-  overflow: hidden;
-  margin-bottom: 4px;
-}
-
-.bar i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: #a8c68d;
-  transition: width 0.2s;
 }
 
 #objective {
@@ -662,13 +635,6 @@ aside {
 :fullscreen aside {
   display: none;
 }
-.canvas-wrap canvas {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  object-fit: contain;
-  background: #080d0a;
-}
 .danger-modal {
   border-color: #b56b58;
   box-shadow: 0 20px 80px #000e,0 0 0 1px #6b3027;
@@ -677,43 +643,29 @@ aside {
   color: #f0b49c;
   border-color: #a45b4b;
 }
-#btnFullscreen {
-  font-size: 12px;
-  padding: 5px 10px;
-}
 :fullscreen body {
-  min-height: 100vh;
   background: #050806;
 }
 :fullscreen header {
   display: none;
 }
 :fullscreen main {
-  margin: 0;
-  padding: 0;
   width: 100vw;
   height: 100vh;
 }
 :fullscreen .game {
   height: 100vh;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 :fullscreen .topline,:fullscreen .bottom {
   display: none;
 }
 :fullscreen .canvas-wrap {
-  height: 100vh;
-  min-height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  background: #080d0a;
-}
-:fullscreen .canvas-wrap canvas {
-  width: 100vw;
-  height: 100vh;
-  max-height: none;
-  object-fit: contain;
-  background: #080d0a;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
 }
 :fullscreen #survivalHud {
   left: 18px;
@@ -725,13 +677,6 @@ aside {
   }
   .canvas-wrap {
     height: calc(100svh - 120px);
-    min-height: 0;
-  }
-  .canvas-wrap canvas {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    object-fit: contain;
   }
 }
 
@@ -741,9 +686,7 @@ aside {
   z-index: 1;
   top: 50%;
   transform: translateY(-50%);
-  width: clamp(150px,17vw,270px);
   min-height: min(520px,76%);
-  box-sizing: border-box;
   padding: 18px 16px 62px;
   color: #aebfae;
   background: linear-gradient(155deg,rgba(17,30,21,.97),rgba(7,13,9,.97));
@@ -752,15 +695,13 @@ aside {
   font: 10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;
   letter-spacing: .08em;
   overflow: hidden;
+  pointer-events: none;
 }
 .meg-sidepanel:before {
   content: "";
   position: absolute;
   inset: 5px;
   border: 1px solid #263a2b;
-  pointer-events: none;
-}
-.meg-sidepanel {
   pointer-events: none;
 }
 .meg-sidepanel-left {
@@ -875,7 +816,6 @@ aside {
 }
 .meg-trust-track i {
   display: block;
-  width: 85%;
   height: 100%;
   background: linear-gradient(90deg,#789e71,#b7d99b);
   transition: width .25s ease;
@@ -991,7 +931,6 @@ aside {
 }
 @media(min-width:1051px) and (max-width:1450px) {
   .meg-sidepanel {
-    width: clamp(130px,14vw,190px);
     padding: 14px 11px 58px;
   }
   .meg-panel-heading {
@@ -1027,24 +966,10 @@ aside {
   min-height: min(520px,78%);
 }
 
-/* VOLLBILD UND TOUCH: TOUCH-TASTEN BLEIBEN UNTER DEM BILD SICHTBAR */
-:fullscreen .game {
-  display: flex;
-  flex-direction: column;
-}
-:fullscreen .canvas-wrap {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 0;
-}
-:fullscreen .canvas-wrap canvas {
-  width: 100%;
-  height: 100%;
-}
+/* TOUCH: DAS BILD LAESST PLATZ FUER DIE TOUCH-TASTEN, AUCH IM VOLLBILD */
 @media (hover: none) and (pointer: coarse) {
   .canvas-wrap {
     height: auto;
-    min-height: 0;
   }
   .canvas-wrap canvas {
     height: auto;
