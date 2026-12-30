@@ -1359,6 +1359,10 @@ else if(kind==='pickup'){
 }
 else if(kind==='menu')playTone(340,0.06,'sine',0.025,40);
 else if(kind==='spook')playTone(92,0.45,'sawtooth',0.035,-35);
+else if(kind==='alert'){ // Verstimmte Partytroete: kurzer Anstoss, dann sackt der Ton ab
+ playTone(392,0.16,'sawtooth',0.022,30);playTone(415,0.16,'sawtooth',0.018,30);
+ setTimeout(()=>{playTone(420,0.7,'sawtooth',0.024,-230);playTone(447,0.7,'sawtooth',0.018,-250);},170);
+}
 else if(kind==='neon')playTone(120,0.35,'square',0.008,0);
 else if(kind==='bacteria')playBacteriaSound('growl');
 else if(kind==='bacteriaSpawn')playBacteriaSound('spawn');
