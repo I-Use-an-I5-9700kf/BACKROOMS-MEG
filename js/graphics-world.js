@@ -442,6 +442,34 @@ function drawRobertOilChange(now){
  ctx.fillText('\u00d6LWECHSEL \u00b7 '+Math.ceil(robertOilChangeEventTimer)+'s',x-8,y+38);
 }
 
+/* BASIS: SZENE */
+function drawBaseDecor(now){
+ // Raeume und Tueren ausserhalb des Bilds bleiben ungezeichnet.
+ const roomInView=r=>!((r.x+r.w)*tile<camX||(r.y+r.h)*tile<camY||r.x*tile>camX+VIEW_W||r.y*tile>camY+VIEW_H);
+ rooms.forEach(r=>{
+  if(!roomInView(r))return;
+  ctx.fillStyle=r.color;ctx.globalAlpha=.10;ctx.fillRect(r.x*tile,r.y*tile,r.w*tile,r.h*tile);ctx.globalAlpha=1;
+ });
+ ctx.fillStyle='#596f59';ctx.fillRect(9*tile,0,2*tile,7);
+ ctx.fillStyle='#d4d6b7';ctx.font='11px system-ui';ctx.fillText('M.E.G. BASIS \u00b7 NORDTOR',10,18);
+ drawBaseProps(now);
+ drawLibraryEntrance();
+ drawCanteenSign(now);
+ drawRobertOilChange(now);
+ doors.forEach(d=>{
+  if((d.x+2)*tile<camX||(d.y+2)*tile<camY||(d.x-1)*tile>camX+VIEW_W||(d.y-1)*tile>camY+VIEW_H)return;
+  drawDoor(d);
+ });
+ // Raumnamen ueber den Moebeln, mit hellem Rand fuer dunkle Moebel.
+ ctx.font='10px system-ui';ctx.lineWidth=3;ctx.lineJoin='round';
+ ctx.strokeStyle='rgba(225,222,200,.7)';ctx.fillStyle='rgba(30,35,25,.8)';
+ rooms.forEach(r=>{
+  if(!r.label||!roomInView(r))return;
+  ctx.strokeText(r.name,r.x*tile+6,r.y*tile+14);ctx.fillText(r.name,r.x*tile+6,r.y*tile+14);
+ });
+ ctx.lineWidth=1;
+}
+
 /* KACHELN DER HINTERRAEUME */
 const FUN_WALL_COLS=['#49364f','#55405b','#40334b'],
  FUN_FLOOR_COLS=['#d9b7d5','#c6d6a5','#f0c77e','#9ec9d4','#e7c2a8','#b9b4e0'];
@@ -966,7 +994,7 @@ function drawPortalTile(p,now,s,line1,line2){
  ctx.fillText(line1,px+20,py+s.y);ctx.fillText(line2,px+20,py+s.y+12);
  ctx.textAlign='left';ctx.lineWidth=1;
 }
-function drawLevel0Extras(now){
+function drawLevel0Decor(now){
  drawLevel0Doors();
  drawLevel0Furniture();
  drawLevel0Lamps(now);
@@ -981,6 +1009,12 @@ function drawLevel0Extras(now){
  drawSoftDarkZones();
  drawTorchAndHaze(now);
  drawShoutEffect();
+ if(parkedGolfKart&&!kartMode)drawSeen(parkedGolfKart.x,parkedGolfKart.y,()=>drawGolfKartWorld(
+  parkedGolfKart.x*tile,parkedGolfKart.y*tile,parkedGolfKart.heading,false,true
+ ));
+ ctx.fillStyle='#d8d0a0';ctx.font='18px system-ui';ctx.fillText('LEVEL 0 \u00b7 SEED '+worldSeed,20,30);
+ ctx.font='12px system-ui';
+ ctx.fillText('Gemusterte Tapeten \u00b7 abgenutzter Teppich \u00b7 flackerndes Neonlicht.',20,48);
 }
 
 /* POOLROOMS-SZENE ZEICHNEN (TUERKISFARBENES WASSER, TIEFE & TREPPEN) */
@@ -1018,7 +1052,7 @@ function drawPoolCaustics(now){
   }
  }
 }
-function drawPoolroomsExtras(now){
+function drawPoolroomsDecor(now){
 const vr=visibleTileRange(WP,HP);
 for(let y=vr.y0;y<vr.y1;y++){
 for(let x=vr.x0;x<vr.x1;x++){
@@ -1044,6 +1078,7 @@ ctx.fillStyle='#d8f8ff';ctx.font='18px system-ui';
 ctx.fillText('LEVEL 37 \u00b7 POOLROOMS (SEED '+worldSeed+')',20,30);
 ctx.font='12px system-ui';
 ctx.fillText('Geflieste Becken \u00b7 Wasserreflexionen \u00b7 Tiefes Wasser kostet Ausdauer \u00b7 L: R\u00fcckweg',20,48);
+ drawOutpostBeta();
 }
 function drawOutpostBeta(){
 if(!exploredPoolTiles.has('48,6'))return;
@@ -1105,6 +1140,7 @@ function drawFunDecor(now){
   ctx.fillText('LEVEL 0',ex+20,ey-5);ctx.fillText('E \u00b7 AUSGANG',ex+20,ey+51);
   ctx.restore();
  }
+ ctx.fillStyle='#f8d7f0';ctx.font='bold 18px system-ui';ctx.fillText('LEVEL FUN \u00b7 PARTY ZONE',20,30);
 }
 
 /* LUEFTUNGSKLAPPEN */

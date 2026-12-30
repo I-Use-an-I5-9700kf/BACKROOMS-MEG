@@ -158,13 +158,13 @@ function jonasLyingBed(){
  if(sleepAnim)return {x:sleepAnim.bedX,y:sleepAnim.bedY};
  return medWakeT>0?MED_WAKE_BED:null;
 }
-function drawSleepingJonas(shared){
-const b=jonasLyingBed();if(!b)return;
-const px=b.x*tile,py=b.y*tile,off=shared?BED_SHARE_OFF[1]:0;
+// b: das Bett aus jonasLyingBed(), off: Querversatz im geteilten Bett.
+function drawSleepingJonas(b,off){
+const px=b.x*tile,py=b.y*tile;
 ctx.save();
 drawLyingFigure(px,py,PAL.Jonas,'#293b52',restPropAt(b.x,b.y),off);
 if(sleepAnim){ctx.fillStyle='#f0e9b2';ctx.font='bold 11px system-ui';ctx.textAlign='center';
-ctx.fillText('Zzz\u2026',px-(shared?24:0),py-14);}
+ctx.fillText('Zzz\u2026',px-(off?24:0),py-14);}
 ctx.restore();
 }
 // Infusionsstaender am Kopfende von Krankenbett 2. Er steht ab der Bergung, bis die Medizinstation aus dem Bild ist.

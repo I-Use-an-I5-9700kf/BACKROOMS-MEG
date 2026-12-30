@@ -88,7 +88,6 @@ function drawHDAtmosphere(){
 
 /* WELTBILD: DRAWWORLD UND SEINE TEILE */
 function drawWorld(now){
-const g=getActiveGrid(worldZone);
 if(fovActive())updateFovLight(now);else if(fogZone())updateSimpleSight(now);
 const cxr=Math.round(camX),cyr=Math.round(camY);
 ctx.save();ctx.translate(-cxr,-cyr);
@@ -96,16 +95,14 @@ ctx.save();ctx.translate(-cxr,-cyr);
 if(worldZone==='base'){
  ctx.imageSmoothingEnabled=false;ctx.drawImage(baseFloorLayer(),cxr,cyr,VIEW_W,VIEW_H,cxr,cyr,VIEW_W,VIEW_H);
  ctx.imageSmoothingEnabled=true;
-}
-
-if(worldZone!=='base')drawZoneTileLayer(g,cxr,cyr);
+}else drawZoneTileLayer(getActiveGrid(worldZone),cxr,cyr);
 
 drawZoneDecor(now);
 drawVentHatches(now);
 drawPickups(now);
 
-const {ents,jlb,jonasShares}=collectWorldEntities();
-ents.forEach(e=>drawWorldEntity(e,now,jlb,jonasShares));
+const jlb=jonasLyingBed();
+collectWorldEntities(jlb).forEach(e=>drawWorldEntity(e,now));
 ctx.textAlign='left';
 drawMegSurveyTeam(now);
 
@@ -123,45 +120,10 @@ drawScreenTints();
 }
 // Teile von drawWorld, in Zeichenreihenfolge. Alle ausser drawScreenTints zeichnen mit verschobener Kamera.
 function drawZoneDecor(now){
-if(worldZone==='level0'){
-drawLevel0Extras(now);
-if(parkedGolfKart&&!kartMode)drawSeen(parkedGolfKart.x,parkedGolfKart.y,()=>drawGolfKartWorld(
- parkedGolfKart.x*tile,parkedGolfKart.y*tile,parkedGolfKart.heading,false,true
-));
-ctx.fillStyle='#d8d0a0';ctx.font='18px system-ui';ctx.fillText('LEVEL 0 \u00b7 SEED '+worldSeed,20,30);
-ctx.font='12px system-ui';
-ctx.fillText('Gemusterte Tapeten \u00b7 abgenutzter Teppich \u00b7 flackerndes Neonlicht.',20,48);
-}else if(worldZone==='poolrooms'){
-drawPoolroomsExtras(now);drawOutpostBeta();
-}else if(worldZone==='fun'){
-drawFunDecor(now);
-ctx.fillStyle='#f8d7f0';ctx.font='bold 18px system-ui';ctx.fillText('LEVEL FUN \u00b7 PARTY ZONE',20,30);
-}else{
-// Nur Raeume, Tueren und Personen im Bild zeichnen (mit Rand fuer Beschriftungen und Sprechblasen).
-const roomInView=r=>!((r.x+r.w)*tile<camX||(r.y+r.h)*tile<camY||r.x*tile>camX+VIEW_W||r.y*tile>camY+VIEW_H);
-rooms.forEach(r=>{
- if(!roomInView(r))return;
- ctx.fillStyle=r.color;ctx.globalAlpha=.10;ctx.fillRect(r.x*tile,r.y*tile,r.w*tile,r.h*tile);ctx.globalAlpha=1;
-});
-ctx.fillStyle='#596f59';ctx.fillRect(9*tile,0,2*tile,7);
-ctx.fillStyle='#d4d6b7';ctx.font='11px system-ui';ctx.fillText('M.E.G. BASIS \u00b7 NORDTOR',10,18);
-drawBaseProps(now);
-drawLibraryEntrance();
-drawCanteenSign(now);
-drawRobertOilChange(now);
-doors.forEach(d=>{
- if((d.x+2)*tile<camX||(d.y+2)*tile<camY||(d.x-1)*tile>camX+VIEW_W||(d.y-1)*tile>camY+VIEW_H)return;
- drawDoor(d);
-});
-// Raumnamen ueber den Moebeln, mit hellem Rand fuer dunkle Moebel.
-ctx.font='10px system-ui';ctx.lineWidth=3;ctx.lineJoin='round';
-ctx.strokeStyle='rgba(225,222,200,.7)';ctx.fillStyle='rgba(30,35,25,.8)';
-rooms.forEach(r=>{
- if(!r.label||!roomInView(r))return;
- ctx.strokeText(r.name,r.x*tile+6,r.y*tile+14);ctx.fillText(r.name,r.x*tile+6,r.y*tile+14);
-});
-ctx.lineWidth=1;
-}
+ if(worldZone==='level0')drawLevel0Decor(now);
+ else if(worldZone==='poolrooms')drawPoolroomsDecor(now);
+ else if(worldZone==='fun')drawFunDecor(now);
+ else drawBaseDecor(now);
 }
 function drawPickups(now){
 activePickups().forEach(p=>{
@@ -180,9 +142,10 @@ const draw=()=>{
 if(worldZone==='base')draw();else drawSeen(p.x,p.y,draw);
 });
 }
-function collectWorldEntities(){
-const ents=[];
-const jlb=jonasLyingBed(),jonasBed=jlb?restPropAt(jlb.x,jlb.y):null;
+const MARKUS_BASE_BED={x:14,y:21.5};
+// jlb: Bett, in dem Jonas liegt, oder null.
+function collectWorldEntities(jlb){
+const ents=[],jonasBed=jlb?restPropAt(jlb.x,jlb.y):null;
 let jonasShares=false;
 if(worldZone==='base'){
 const usedBeds=new Set();
@@ -197,11 +160,13 @@ people.forEach((p,i)=>{
   lying:Boolean(bed),bed,off:share?BED_SHARE_OFF[0]:0
  });
 });
-if(markusAtBase){const mb=restPropAt(14,21.5),share=Boolean(mb&&mb===jonasBed);if(share)jonasShares=true;
+if(markusAtBase){
+ const mb=restPropAt(MARKUS_BASE_BED.x,MARKUS_BASE_BED.y),share=Boolean(mb&&mb===jonasBed);if(share)jonasShares=true;
  ents.push({
-  n:'Markus',x:14,y:21.5,shirt:markus.color,i:12,
+  n:'Markus',x:MARKUS_BASE_BED.x,y:MARKUS_BASE_BED.y,shirt:markus.color,
   isMarkus:true,isMarkusBase:true,bed:mb,off:share?BED_SHARE_OFF[0]:0
- });}
+ });
+}
 }else if(fogZone()){
 if(leonFollowing&&!(poolBoatMode&&worldZone==='poolrooms')){
  const leon=leonNpc();
@@ -213,62 +178,61 @@ if(leonFollowing&&!(poolBoatMode&&worldZone==='poolrooms')){
  });
 }
 if(worldZone==='level0'&&!markusAtBase&&seenNow(markus.x,markus.y)){
- ents.push({n:markus.name,x:markus.x,y:markus.y,shirt:markus.color,i:6,isMarkus:true});
+ ents.push({n:markus.name,x:markus.x,y:markus.y,shirt:markus.color,isMarkus:true});
 }
 }
 if(worldZone==='poolrooms')ents.push({
- n:poolOutpostNPC.name,x:poolOutpostNPC.x,y:poolOutpostNPC.y,shirt:poolOutpostNPC.color,i:14,
- moving:false,dir:'down'
+ n:poolOutpostNPC.name,x:poolOutpostNPC.x,y:poolOutpostNPC.y,shirt:poolOutpostNPC.color,i:14
 });
 if(worldZone==='fun'){
  ents.push({
-  n:funGuideNPC.name,x:funGuideNPC.x,y:funGuideNPC.y,shirt:funGuideNPC.color,i:15,moving:false,dir:'down'
+  n:funGuideNPC.name,x:funGuideNPC.x,y:funGuideNPC.y,shirt:funGuideNPC.color,i:15
  });
- ents.push({
-  n:'Partygoer',x:funPartygoer.x,y:funPartygoer.y,shirt:'#9c304b',i:16,
-  isPartygoer:true,moving:true,dir:funPartygoer.dir
- });
+ ents.push({n:'Partygoer',x:funPartygoer.x,y:funPartygoer.y,isPartygoer:true});
 }
+const jonasOff=jonasShares?BED_SHARE_OFF[1]:0;
 if(!jlb&&!poolBoatMode&&!playerHidden){
 ents.push({n:'JONAS',x:player.x,y:player.y,shirt:'#253b52',me:1,seated:Boolean(seat),seatDir:seat&&seat.dir});
-}else if(jlb)ents.push({n:'JONAS',x:jlb.x,y:jlb.y,me:1,lyingJonas:true});
-if(updateIvStand())ents.push({x:IV_STAND.x,y:IV_STAND.y,ivStand:true});
+}else if(jlb)ents.push({x:jlb.x,y:jlb.y,lyingJonas:true,off:jonasOff});
+if(updateIvStand()){
+ // Am Tropf fuehrt der Schlauch zum Arm von Jonas.
+ const arm=medWakeT>0&&jlb;
+ ents.push({
+  x:IV_STAND.x,y:IV_STAND.y,ivStand:true,armX:arm?jlb.x*tile:undefined,armY:arm?jlb.y*tile+jonasOff:undefined
+ });
+}
 ents.sort((p,q)=>p.y-q.y);
-return {ents,jlb,jonasShares};
+return ents;
 }
-function drawWorldEntity(e,now,jlb,jonasShares){
+function drawWorldEntity(e,now){
 if(e.x*tile<camX-200||e.x*tile>camX+1000||e.y*tile<camY-120||e.y*tile>camY+640)return;
-if(e.lyingJonas){drawSleepingJonas(jonasShares);return;}
-if(e.ivStand){
- if(medWakeT>0&&jlb)drawIvStand(jlb.x*tile,jlb.y*tile+(jonasShares?BED_SHARE_OFF[1]:0));else drawIvStand();
- return;
-}
+if(e.lyingJonas){drawSleepingJonas(e,e.off);return;}
+if(e.ivStand){drawIvStand(e.armX,e.armY);return;}
 const fa=!e.me&&!e.isLeonFollower?seenAlpha(e.x,e.y):1;
 if(fa<=0.01)return;
 if(fa<1){ctx.save();ctx.globalAlpha*=fa;}
-let dir='down',frame=0,bob=0,writing=false;
-if(e.me){dir=face;frame=moving?Math.floor(walkT/120)%4:0;bob=moving?frame%2:(Math.sin(now/450)>.7?1:0)}
-else if(e.isMarkusBase){dir='down';frame=0;bob=0;}
-else if(e.isMarkus){
-const talking=dlg&&dlg.npc.name==='Markus';
-dir=talking?faceTo(markus.x,markus.y,player.x,player.y):markus.dir;
-frame=markus.writing?0:Math.floor(markus.walkT/140)%4;
-bob=markus.writing?(Math.sin(now/240)>.5?1:0):(frame%2);
-writing=markus.writing;
-}else{
-const talking=dlg&&dlg.npc.name===e.n;
-dir=talking?faceTo(e.x,e.y,player.x,player.y):(e.moving?e.dir:'down');
-frame=e.moving?Math.floor(e.walkT/135)%4:0;
-bob=e.moving?(frame%2):(Math.sin(now/500+e.i*1.7)>.7?1:0);
-}
-if(e.seated){dir=e.seatDir||dir;frame=0;bob=0;}
+const leonInKart=e.isLeonFollower&&kartMode,pal=PAL[e.me?'Jonas':e.n]||PAL.Leon;
 if(e.isPartygoer)drawPartygoerSprite(now);
 else if(e.isMarkusBase)drawSleepingMarkus(e.x*tile,e.y*tile,e.shirt,e.bed,e.off);
-else if(e.lying)drawLyingFigure(e.x*tile,e.y*tile,PAL[e.n]||PAL.Leon,e.shirt,e.bed,e.off);
+else if(e.lying)drawLyingFigure(e.x*tile,e.y*tile,pal,e.shirt,e.bed,e.off);
 else if(e.me&&kartMode)drawGolfKartWorld(e.x*tile,e.y*tile,kartHeading,Boolean(leonFollowing));
-else if(e.isLeonFollower&&kartMode&&worldZone==='level0'){}
-else if(e.seated)drawSeatedFigure(e.x*tile,e.y*tile,dir,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt);
-else drawPerson(e.x*tile,e.y*tile,dir,frame,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt,bob,writing);
+else if(!leonInKart){
+ let dir,frame,bob;
+ if(e.me){dir=face;frame=moving?Math.floor(walkT/120)%4:0;bob=moving?frame%2:(Math.sin(now/450)>.7?1:0)}
+ else if(e.isMarkus){
+  const talking=dlg&&dlg.npc.name==='Markus';
+  dir=talking?faceTo(markus.x,markus.y,player.x,player.y):markus.dir;
+  frame=markus.writing?0:Math.floor(markus.walkT/140)%4;
+  bob=markus.writing?(Math.sin(now/240)>.5?1:0):(frame%2);
+ }else{
+  const talking=dlg&&dlg.npc.name===e.n;
+  dir=talking?faceTo(e.x,e.y,player.x,player.y):(e.moving?e.dir:'down');
+  frame=e.moving?Math.floor(e.walkT/135)%4:0;
+  bob=e.moving?(frame%2):(Math.sin(now/500+e.i*1.7)>.7?1:0);
+ }
+ if(e.seated)drawSeatedFigure(e.x*tile,e.y*tile,e.seatDir||dir,pal,e.shirt);
+ else drawPerson(e.x*tile,e.y*tile,dir,frame,pal,e.shirt,bob,e.isMarkus&&markus.writing);
+}
 if(e.isLeonFollower&&!kartMode){
  ctx.fillStyle='#cfe3a8';ctx.font='10px system-ui';ctx.textAlign='center';
  ctx.fillText('Leon \u00b7 Team',e.x*tile,e.y*tile-41);
@@ -279,44 +243,37 @@ ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';
 ctx.fillText('!',Math.round(e.x*tile),Math.round(e.y*tile)-37);
 }
 ctx.fillStyle=e.me?'#fff':'#172018';ctx.font='11px system-ui';ctx.textAlign='center';
-const labelTxt=e.me?'JONAS':
- (e.isMarkusBase?'Markus (schl\u00e4ft)':
- (e.isMarkus?
-  (markus.fleeingBacteria?'Markus (flieht!)':
-  (markus.writing?'Markus (notiert\u2026)':e.n)):
- e.n));
-if(!(e.isLeonFollower&&kartMode))ctx.fillText(labelTxt,e.x*tile,e.y*tile+(e.lying?31:-29));
+let label=e.n;
+if(e.isMarkusBase)label='Markus (schl\u00e4ft)';
+else if(e.isMarkus&&markus.fleeingBacteria)label='Markus (flieht!)';
+else if(e.isMarkus&&markus.writing)label='Markus (notiert\u2026)';
+if(!leonInKart)ctx.fillText(label,e.x*tile,e.y*tile+(e.lying?31:-29));
 drawNpcBubble(e,now);
 if(fa<1)ctx.restore();
 }
 function drawTargetPrompt(jlb){
 const t=dlg?{kind:'person',obj:dlg.npc}:(jlb?null:target());
-if(t&&t.kind==='person'){
+if(!t)return;
+if(t.kind==='person'){
  ctx.strokeStyle='#f0e9b2';ctx.lineWidth=2;
  ctx.beginPath();ctx.arc(t.obj.x*tile,t.obj.y*tile-5,19,0,Math.PI*2);ctx.stroke();
 }
-else if(t&&t.kind==='door'){
+else if(t.kind==='door'){
  const d=t.obj,cx=d.x*tile+(d.w||1)*20,cy=d.y*tile+20;
  ctx.strokeStyle='#f0e9b2';ctx.lineWidth=2;ctx.strokeRect(d.x*tile+1,d.y*tile+1,(d.w||1)*tile-2,38);
  ctx.fillStyle='#f0e9b2';ctx.fillRect(cx-8,cy-34,16,16);
  ctx.fillStyle='#172018';ctx.font='bold 12px system-ui';ctx.textAlign='center';
  ctx.fillText('E',cx,cy-22);ctx.textAlign='left';
 }
-else if(t&&t.kind==='survey'){
- const p=t.obj,px=p.x*tile,py=p.y*tile;
- ctx.strokeStyle='#f0e9b2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,42,0,Math.PI*2);ctx.stroke();
- ctx.fillStyle='#f0e9b2';ctx.fillRect(px-8,py-48,16,15);
+else if(t.kind==='survey'||t.kind==='pickup'){
+ // Ring mit E-Marke darueber: gross um das Feldteam, klein um einen Gegenstand.
+ const p=t.obj,px=p.x*tile,py=p.y*tile,r=t.kind==='survey'?42:14,top=t.kind==='survey'?48:28;
+ ctx.strokeStyle='#f0e9b2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle='#f0e9b2';ctx.fillRect(px-8,py-top,16,15);
  ctx.fillStyle='#172018';ctx.font='bold 11px system-ui';ctx.textAlign='center';
- ctx.fillText('E',px,py-37);ctx.textAlign='left';
+ ctx.fillText('E',px,py-(top-11));ctx.textAlign='left';
 }
-else if(t&&t.kind==='pickup'){
- const p=t.obj,px=p.x*tile,py=p.y*tile;
- ctx.strokeStyle='#f0e9b2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,14,0,Math.PI*2);ctx.stroke();
- ctx.fillStyle='#f0e9b2';ctx.fillRect(px-8,py-28,16,15);
- ctx.fillStyle='#172018';ctx.font='bold 11px system-ui';ctx.textAlign='center';
- ctx.fillText('E',px,py-17);ctx.textAlign='left';
-}
-else if(t&&t.kind==='rest'){
+else if(t.kind==='rest'){
  const r=t.obj,bx=r.kind==='bed'?(r.tx+r.tw)*tile-BED_LEN:(r.x-r.w/2)*tile,bw=r.kind==='bed'?BED_LEN:r.w*tile,
   rx=bx+bw/2,ry=r.y*tile;
  ctx.strokeStyle='#a8d6c4';ctx.lineWidth=2;ctx.strokeRect(bx-2,(r.y-r.h/2)*tile-2,bw+4,r.h*tile+4);
@@ -324,7 +281,7 @@ else if(t&&t.kind==='rest'){
  ctx.fillStyle='#172018';ctx.font='bold 10px system-ui';ctx.textAlign='center';
  ctx.fillText(r.kind==='sofa'?'E Ausruhen':'E Schlafen',rx,ry-17);ctx.textAlign='left';
 }
-else if(t&&t.kind==='prop')drawPropPrompt(t.obj);
+else if(t.kind==='prop')drawPropPrompt(t.obj);
 ctx.lineWidth=1;
 }
 function drawScreenTints(){
