@@ -1001,57 +1001,60 @@ syncProfileUI();
 updateObjectivePanel();
 if(walkBlocked(player.x,player.y))player=worldZone==='base'?nearestFreeTile(player.x,player.y):{x:9.5,y:6.2};
 
-/* HAUPTMENUE, EINFUEHRUNG & EINSTELLUNGEN */
+/* HAUPTMENUE & EINFUEHRUNG */
 const mainMenu=document.getElementById('mainMenu'),introModal=document.getElementById('intro');
+const menuMainBtns=document.getElementById('menuMainBtns'),menuSettingsBox=document.getElementById('menuSettingsBox');
+const menuStatus=document.getElementById('menuStatus'),newGameConfirm=document.getElementById('newGameConfirm');
 const btnContinue=document.getElementById('btnContinue'),continueSub=document.getElementById('continueSub');
 // Gewaehlter Wert fuer Zufallsereignisse, bis der Befehl im naechsten Schritt greift.
 let eventsChoice=null;
 // Gewaehlter Wert fuer den Sichtfeld-Nebel, bis der Befehl greift. Danach zeigt fovFogPending die Vormerkung.
 let fovChoice=null;
 function fovShown(){return fovChoice!==null?fovChoice:(fovFogPending!==null?fovFogPending:fovFog);}
+function setOnOff(id,on){document.getElementById(id).textContent=on?'AN':'AUS';}
 function refreshMenuButtons(){
-const restoreBtn=document.getElementById('btnRestoreBackup');
-if(restoreBtn)restoreBtn.classList.toggle('hidden',!safeGetItem(SAVE_KEY+'_last_run_backup'));
-const raw=safeGetItem(SAVE_KEY);
-// simTick>0: in dieser Sitzung laeuft ein Spiel. Sonst zaehlt nur ein geladener Spielstand.
-if(raw&&(hasExistingSave||simTick>0)){
-btnContinue.disabled=false;
-continueSub.textContent='Rang: '+rank+' \u00b7 '+reputation+' Pkt. \u00b7 Seed '+worldSeed;
-}else{
-btnContinue.disabled=true;
-continueSub.textContent=raw?'Spielstand nicht lesbar oder zu alt':'Kein Spielstand vorhanden';
-}
-document.getElementById('btnToggleSound').textContent=soundEnabled?'AN':'AUS';
-document.getElementById('btnToggleEvents').textContent=(eventsChoice===null?eventsEnabled:eventsChoice)?'AN':'AUS';
-const fv=fovShown(),bfov=document.getElementById('btnToggleFov'),nfov=document.getElementById('fovNote');
-if(bfov)bfov.textContent=fv?'AN':'AUS';
-if(nfov)nfov.textContent=fv!==fovFog?'(ab der n\u00e4chsten Mission, in der Basis)':'';
-const bm=document.getElementById('btnToggleMusic');if(bm)bm.textContent=musicEnabled?'AN':'AUS';
-const bv=document.getElementById('btnMusicVol');if(bv)bv.textContent=Math.round(musicVol*100)+'%';
-const bh=document.getElementById('btnToggleHD');if(bh)bh.textContent=hdGraphicsEnabled?'AN':'AUS';
-const bf=document.getElementById('btnToggleFps');if(bf)bf.textContent=fpsVisible?'AN':'AUS';
+ document.getElementById('btnRestoreBackup').classList.toggle('hidden',!safeGetItem(SAVE_KEY+'_last_run_backup'));
+ const raw=safeGetItem(SAVE_KEY);
+ // simTick>0: in dieser Sitzung laeuft ein Spiel. Sonst zaehlt nur ein geladener Spielstand.
+ if(raw&&(hasExistingSave||simTick>0)){
+  btnContinue.disabled=false;
+  continueSub.textContent='Rang: '+rank+' \u00b7 '+reputation+' Pkt. \u00b7 Seed '+worldSeed;
+ }else{
+  btnContinue.disabled=true;
+  continueSub.textContent=raw?'Spielstand nicht lesbar oder zu alt':'Kein Spielstand vorhanden';
+ }
+ const fv=fovShown();
+ setOnOff('btnToggleSound',soundEnabled);
+ setOnOff('btnToggleMusic',musicEnabled);
+ document.getElementById('btnMusicVol').textContent=Math.round(musicVol*100)+'%';
+ setOnOff('btnToggleEvents',eventsChoice===null?eventsEnabled:eventsChoice);
+ setOnOff('btnToggleFov',fv);
+ document.getElementById('fovNote').textContent=fv!==fovFog?'(ab der n\u00e4chsten Mission, in der Basis)':'';
+ setOnOff('btnToggleHD',hdGraphicsEnabled);
+ setOnOff('btnToggleFps',fpsVisible);
 }
 refreshMenuButtons();
+function showSettings(on){
+ menuMainBtns.classList.toggle('hidden',on);
+ menuSettingsBox.classList.toggle('hidden',!on);
+}
 
-document.getElementById('btnCloseCanteen').onclick=()=>queueCommand({t:'canteenClose'});
 btnContinue.onclick=()=>{
-ensureAudio();playSfx('menu');
-mainMenu.classList.add('hidden');
-camSnap=true;
-queueCommand({t:'start',resume:true});
-startMusicForZone(worldZone||'base');
-msg.textContent='Einsatz fortgesetzt. Willkommen zur\u00fcck, '+rank+' Jonas.';
+ ensureAudio();playSfx('menu');
+ mainMenu.classList.add('hidden');
+ camSnap=true;
+ queueCommand({t:'start',resume:true});
+ msg.textContent='Einsatz fortgesetzt. Willkommen zur\u00fcck, '+rank+' Jonas.';
 };
 // Wiederherstellen tauscht aktuellen Lauf und Sicherung:
 // beide bleiben erhalten, der Knopf holt den anderen jeweils zurueck.
 // Es geht nur mit dauerhaftem Browser-Speicher, weil die Seite danach neu laedt.
 document.getElementById('btnRestoreBackup').onclick=()=>{
- const backupKey=SAVE_KEY+'_last_run_backup',preKey=SAVE_KEY+'_pre_restore_backup',
-  status=document.getElementById('menuStatus');
+ const backupKey=SAVE_KEY+'_last_run_backup',preKey=SAVE_KEY+'_pre_restore_backup';
  const backup=safeGetItem(backupKey);
- if(!backup){status.textContent='Keine Sicherheitskopie gefunden.';refreshMenuButtons();return;}
+ if(!backup){menuStatus.textContent='Keine Sicherheitskopie gefunden.';refreshMenuButtons();return;}
  if(persistedItem(backupKey)===null){
-  status.textContent='Wiederherstellen geht nur mit dauerhaftem Browser-Speicher.';
+  menuStatus.textContent='Wiederherstellen geht nur mit dauerhaftem Browser-Speicher.';
   return;
  }
  if(!confirm(
@@ -1060,7 +1063,7 @@ document.getElementById('btnRestoreBackup').onclick=()=>{
  const current=safeGetItem(SAVE_KEY),swap=!!current&&current!==backup;
  const fail=key=>{
   delete memoryStore[key];
-  status.textContent='Sicherung fehlgeschlagen (Speicher voll). Wiederherstellung abgebrochen.';
+  menuStatus.textContent='Sicherung fehlgeschlagen (Speicher voll). Wiederherstellung abgebrochen.';
  };
  if(swap){safeSetItem(preKey,current);if(preKey in memoryStore){fail(preKey);return;}}
  safeSetItem(SAVE_KEY,backup);
@@ -1070,107 +1073,120 @@ document.getElementById('btnRestoreBackup').onclick=()=>{
   if(backupKey in memoryStore)delete memoryStore[backupKey];else safeRemoveItem(preKey);
  }
  expansionSaveQueued=false;saveWanted=false;started=false;
- status.textContent='Sicherheitskopie wird wiederhergestellt \u2026';
+ menuStatus.textContent='Sicherheitskopie wird wiederhergestellt \u2026';
  window.location.reload();
 };
 document.getElementById('btnNewGame').onclick=()=>{
-ensureAudio();playSfx('menu');
-document.getElementById('newGameConfirm').classList.remove('hidden');
+ ensureAudio();playSfx('menu');
+ newGameConfirm.classList.remove('hidden');
 };
 document.getElementById('confirmNewGameNo').onclick=()=>{
- document.getElementById('newGameConfirm').classList.add('hidden');playSfx('menu');
+ newGameConfirm.classList.add('hidden');playSfx('menu');
 };
-// Jeder neue Lauf bekommt eine eigene Welt. Der Seed entsteht hier und reist im Befehl mit.
+// Jeder neue Lauf bekommt eine eigene Welt. Seed und Zufallsstart entstehen hier und reisen im Befehl mit.
 function randomWorldSeed(){return Math.floor(100000+Math.random()*900000);}
+function newRunCommand(){return {t:'reset',seed:randomWorldSeed(),rng:Math.floor(Math.random()*0x7fffffff)};}
 document.getElementById('confirmNewGameYes').onclick=()=>{
-ensureAudio();playSfx('interact');
-document.getElementById('newGameConfirm').classList.add('hidden');
-if(!backupBeforeReset()){
- document.getElementById('menuStatus').textContent=
-  'Sicherung fehlgeschlagen (Speicher voll). Neues Spiel abgebrochen, dein Spielstand bleibt erhalten.';
- return;
+ ensureAudio();playSfx('interact');
+ newGameConfirm.classList.add('hidden');
+ if(!backupBeforeReset()){
+  menuStatus.textContent=
+   'Sicherung fehlgeschlagen (Speicher voll). Neues Spiel abgebrochen, dein Spielstand bleibt erhalten.';
+  return;
+ }
+ queueCommand(newRunCommand());
+ mainMenu.classList.add('hidden');
+ introModal.classList.remove('hidden');
+};
+function closeIntro(sfx,text){
+ ensureAudio();playSfx(sfx);
+ introModal.classList.add('hidden');
+ queueCommand({t:'start'});
+ msg.textContent=text;
 }
-queueCommand({t:'reset',seed:randomWorldSeed(),rng:Math.floor(Math.random()*0x7fffffff)});
-mainMenu.classList.add('hidden');
-introModal.classList.remove('hidden');
+document.getElementById('startIntro').onclick=
+ ()=>closeIntro('interact','Leon wartet im Quartier. \u00d6ffne dein Missionslogbuch mit J.');
+document.getElementById('skipIntro').onclick=
+ ()=>closeIntro('menu','Einf\u00fchrung \u00fcbersprungen. \u00d6ffne deine Aufgaben mit J.');
+document.getElementById('reset').onclick=()=>{
+ if(!confirm('Spielstand wirklich l\u00f6schen? Das kann nicht r\u00fcckg\u00e4ngig gemacht werden.'))return;
+ if(!backupBeforeReset()){
+  menuStatus.textContent=
+   'Sicherung fehlgeschlagen (Speicher voll). Zur\u00fccksetzen abgebrochen, dein Spielstand bleibt erhalten.';
+  return;
+ }
+ queueCommand({...newRunCommand(),note:'Spielstand vollst\u00e4ndig zur\u00fcckgesetzt.'});
+ queueCommand({t:'start'});
+ mainMenu.classList.add('hidden');
+ introModal.classList.add('hidden');
 };
-document.getElementById('startIntro').onclick=()=>{
-ensureAudio();playSfx('interact');
-introModal.classList.add('hidden');
-queueCommand({t:'start'});
-startMusicForZone('base');
-msg.textContent='Leon wartet im Quartier. \u00d6ffne dein Missionslogbuch mit J.';
+document.getElementById('btnQuit').onclick=()=>{
+ playSfx('menu');
+ if(started)save();
+ menuStatus.textContent=
+  'Sitzung pausiert und gespeichert. Du kannst das Tab jetzt sicher schlie\u00dfen oder \u201eFortsetzen\u201c w\u00e4hlen.';
+ queueCommand({t:'pause'});
 };
-document.getElementById('skipIntro').onclick=()=>{
-ensureAudio();playSfx('menu');
-introModal.classList.add('hidden');
-queueCommand({t:'start'});
-startMusicForZone('base');
-msg.textContent='Einf\u00fchrung \u00fcbersprungen. \u00d6ffne deine Aufgaben mit J.';
+document.getElementById('btnMenuTop').onclick=()=>{
+ dropPendingPresses();
+ if(canteenOpen)queueCommand({t:'canteenClose'});
+ playSfx('menu');
+ if(started)save();
+ refreshMenuButtons();
+ showSettings(false);
+ mainMenu.classList.remove('hidden');
 };
-document.getElementById('btnSettings').onclick=()=>{
-ensureAudio();playSfx('menu');
-document.getElementById('menuMainBtns').classList.add('hidden');
-document.getElementById('menuSettingsBox').classList.remove('hidden');
-};
-document.getElementById('btnBackMenu').onclick=()=>{
-playSfx('menu');
-document.getElementById('menuSettingsBox').classList.add('hidden');
-document.getElementById('menuMainBtns').classList.remove('hidden');
-};
+document.getElementById('btnCloseCanteen').onclick=()=>queueCommand({t:'canteenClose'});
+
+/* EINSTELLUNGEN */
+document.getElementById('btnSettings').onclick=()=>{ensureAudio();playSfx('menu');showSettings(true);};
+document.getElementById('btnBackMenu').onclick=()=>{playSfx('menu');showSettings(false);};
+// Lokale Einstellungen gehoeren nicht zur Simulation: sie wirken sofort und stehen im Spielstand.
+function settingChanged(){refreshMenuButtons();if(started)save();}
 document.getElementById('btnToggleSound').onclick=()=>{
-soundEnabled=!soundEnabled;
-if(soundEnabled){ensureAudio();playSfx('menu');}
-refreshMenuButtons();if(started)save();
+ soundEnabled=!soundEnabled;
+ if(soundEnabled){ensureAudio();playSfx('menu');}
+ settingChanged();
 };
 document.getElementById('btnToggleMusic').onclick=()=>{
-musicEnabled=!musicEnabled;
-if(musicEnabled)ensureAudio();else stopMusic();
-playSfx('menu');refreshMenuButtons();if(started)save();
+ musicEnabled=!musicEnabled;
+ if(musicEnabled)ensureAudio();else stopMusic();
+ playSfx('menu');settingChanged();
 };
 document.getElementById('btnMusicVol').onclick=()=>{
-const steps=[0.3,0.5,0.7,1.0,0];
-let i=steps.findIndex(v=>Math.abs(v-musicVol)<0.05);
-i=(i+1)%steps.length;
-setMusicVolume(steps[i]);
-playSfx('menu');refreshMenuButtons();if(started)save();
+ const steps=[0.3,0.5,0.7,1.0,0];
+ setMusicVolume(steps[(steps.findIndex(v=>Math.abs(v-musicVol)<0.05)+1)%steps.length]);
+ playSfx('menu');settingChanged();
 };
-document.getElementById('btnToggleEvents').onclick=()=>{
-// Zufallsereignisse gehoeren zur Simulation: die Aenderung wirkt erst als Befehl im naechsten Schritt.
+// Zufallsereignisse und Sichtfeld-Nebel gehoeren zur Simulation: die Aenderung wirkt erst als Befehl im naechsten Schritt.
 // Bis dahin zeigt der Knopf den gewaehlten Wert.
-eventsChoice=!(eventsChoice===null?eventsEnabled:eventsChoice);queueCommand({t:'events',v:eventsChoice});
-playSfx('menu');refreshMenuButtons();
+document.getElementById('btnToggleEvents').onclick=()=>{
+ eventsChoice=!(eventsChoice===null?eventsEnabled:eventsChoice);queueCommand({t:'events',v:eventsChoice});
+ playSfx('menu');refreshMenuButtons();
 };
 document.getElementById('btnToggleFov').onclick=()=>{
-fovChoice=!fovShown();queueCommand({t:'fov',v:fovChoice});
-playSfx('menu');refreshMenuButtons();
+ fovChoice=!fovShown();queueCommand({t:'fov',v:fovChoice});
+ playSfx('menu');refreshMenuButtons();
 };
 document.getElementById('btnToggleHD').onclick=()=>{
-hdGraphicsEnabled=!hdGraphicsEnabled;
-playSfx('menu');refreshMenuButtons();if(started)save();
+ hdGraphicsEnabled=!hdGraphicsEnabled;
+ playSfx('menu');settingChanged();
 };
-function toggleFpsCounter(){fpsVisible=!fpsVisible;refreshMenuButtons();if(started)save();}
+function toggleFpsCounter(){fpsVisible=!fpsVisible;settingChanged();}
 document.getElementById('btnToggleFps').onclick=()=>{toggleFpsCounter();playSfx('menu');};
-document.getElementById('btnQuit').onclick=()=>{
-playSfx('menu');
-if(started)save();
-document.getElementById('menuStatus').textContent=
- 'Sitzung pausiert und gespeichert. Du kannst das Tab jetzt sicher schlie\u00dfen oder \u201eFortsetzen\u201c w\u00e4hlen.';
-queueCommand({t:'pause'});
-};
+
+/* KOPFZEILE & BASIS-INFO */
 document.getElementById('btnFullscreen').onclick=async()=>{
  try{
-  if(!document.fullscreenElement){
-   await document.documentElement.requestFullscreen();
-   document.getElementById('btnFullscreen').textContent='Vollbild verlassen';
-  }else{
-   await document.exitFullscreen();
-   document.getElementById('btnFullscreen').textContent='Vollbild';
-  }
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
  }catch(e){
-  document.getElementById('menuStatus').textContent='Vollbild wird von diesem Browser nicht unterst\u00fctzt.';
+  menuStatus.textContent='Vollbild wird von diesem Browser nicht unterst\u00fctzt.';
  }
 };
+document.addEventListener('fullscreenchange',()=>{
+ document.getElementById('btnFullscreen').textContent=document.fullscreenElement?'Vollbild verlassen':'Vollbild';
+});
 // Basis-Info unter dem Spiel: standardmaessig eingeklappt, damit die Seite ohne Scrollen ins Fenster passt.
 document.getElementById('btnInfo').onclick=e=>{
  const p=document.getElementById('infoPanel'),open=p.classList.toggle('hidden')===false;
@@ -1178,20 +1194,6 @@ document.getElementById('btnInfo').onclick=e=>{
  e.currentTarget.innerHTML='Basis-Info '+(open?'&#x25B4;':'&#x25BE;');
  e.currentTarget.blur();
  if(open)p.scrollIntoView({behavior:'smooth',block:'start'});
-};
-document.addEventListener('fullscreenchange',()=>{
- const b=document.getElementById('btnFullscreen');
- if(b)b.textContent=document.fullscreenElement?'Vollbild verlassen':'Vollbild';
-});
-document.getElementById('btnMenuTop').onclick=()=>{
-dropPendingPresses();
-if(canteenOpen)queueCommand({t:'canteenClose'});
-playSfx('menu');
-if(started)save();
-refreshMenuButtons();
-document.getElementById('menuSettingsBox').classList.add('hidden');
-document.getElementById('menuMainBtns').classList.remove('hidden');
-mainMenu.classList.remove('hidden');
 };
 
 /* TASTATUR: TASTEN WERDEN ZU BEFEHLEN */
@@ -1276,23 +1278,6 @@ const releaseTouchKey=ev=>{
 };
 ['pointerup','pointercancel','pointerleave'].forEach(t=>touchControls.addEventListener(t,releaseTouchKey));
 
-document.getElementById('reset').onclick=()=>{
-if(!confirm('Spielstand wirklich l\u00f6schen? Das kann nicht r\u00fcckg\u00e4ngig gemacht werden.'))return;
-if(!backupBeforeReset()){
- document.getElementById('menuStatus').textContent=
-  'Sicherung fehlgeschlagen (Speicher voll). Zur\u00fccksetzen abgebrochen, dein Spielstand bleibt erhalten.';
- return;
-}
-queueCommand({
- t:'reset',
- seed:randomWorldSeed(),
- rng:Math.floor(Math.random()*0x7fffffff),
- note:'Spielstand vollst\u00e4ndig zur\u00fcckgesetzt.'
-});
-queueCommand({t:'start'});
-mainMenu.classList.add('hidden');
-introModal.classList.add('hidden');
-};
 
 /* START: ERSTES BILD ANFORDERN */
 requestAnimationFrame(loop);
