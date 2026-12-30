@@ -1,9 +1,9 @@
 /* CANVAS, INTERNE AUFLOESUNG & HD-GRAFIK */
 const c=document.getElementById('game'),ctx=c.getContext('2d');
-// Interne Aufloesung: RENDER_SCALE Bildpunkte pro Spielkoordinate (Spielflaeche bleibt 800x520).
+// Interne Aufloesung: RENDER_SCALE Bildpunkte pro Spielkoordinate. Die Spielflaeche ist VIEW_W x VIEW_H gross.
 // Vorbereitete Bilder (Kachel-Sprites) werden in derselben Aufloesung gebaut.
-const RENDER_SCALE=2;
-c.width=800*RENDER_SCALE;c.height=520*RENDER_SCALE;ctx.scale(RENDER_SCALE,RENDER_SCALE);
+const RENDER_SCALE=2,VIEW_W=800,VIEW_H=520;
+c.width=VIEW_W*RENDER_SCALE;c.height=VIEW_H*RENDER_SCALE;ctx.scale(RENDER_SCALE,RENDER_SCALE);
 let hdGraphicsEnabled=true,fpsVisible=false;
 
 /* TEXTUREN & KACHEL-SPRITES */
@@ -57,7 +57,7 @@ mapDrawnKey='';
 const covered=!!(dlg||missionOpen||reportModalData||readerOpen);
 clearFrame();
 if(covered&&worldSnapAge<4&&worldSnap.width===c.width&&worldSnap.height===c.height){
- worldSnapAge++;ctx.drawImage(worldSnap,0,0,800,520);
+ worldSnapAge++;ctx.drawImage(worldSnap,0,0,VIEW_W,VIEW_H);
 }
 else{
  drawWorld(now);
@@ -71,7 +71,7 @@ drawHDAtmosphere();
 }
 
 // Bildgrund in der Farbe des Seitenhintergrunds.
-function clearFrame(){ctx.fillStyle='#080d0a';ctx.fillRect(0,0,800,520);}
+function clearFrame(){ctx.fillStyle='#080d0a';ctx.fillRect(0,0,VIEW_W,VIEW_H);}
 // HD-Farbtoenung je Zone: ein Hauch Farbe ueber dem ganzen Bild, als letzte Flaeche gezeichnet.
 const HD_TINT={
  level0:'rgba(245,207,120,0.018)',
@@ -83,7 +83,7 @@ function drawHDAtmosphere(){
  const t=hdGraphicsEnabled&&HD_TINT[worldZone];
  if(!t)return;
  ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
- ctx.fillStyle=t;ctx.fillRect(0,0,800,520);ctx.restore();
+ ctx.fillStyle=t;ctx.fillRect(0,0,VIEW_W,VIEW_H);ctx.restore();
 }
 
 /* WELTBILD: DRAWWORLD UND SEINE TEILE */
@@ -94,7 +94,7 @@ const cxr=Math.round(camX),cyr=Math.round(camY);
 ctx.save();ctx.translate(-cxr,-cyr);
 
 if(worldZone==='base'){
- ctx.imageSmoothingEnabled=false;ctx.drawImage(baseFloorLayer(),cxr,cyr,800,520,cxr,cyr,800,520);
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(baseFloorLayer(),cxr,cyr,VIEW_W,VIEW_H,cxr,cyr,VIEW_W,VIEW_H);
  ctx.imageSmoothingEnabled=true;
 }
 
@@ -138,7 +138,7 @@ drawFunDecor(now);
 ctx.fillStyle='#f8d7f0';ctx.font='bold 18px system-ui';ctx.fillText('LEVEL FUN \u00b7 PARTY ZONE',20,30);
 }else{
 // Nur Raeume, Tueren und Personen im Bild zeichnen (mit Rand fuer Beschriftungen und Sprechblasen).
-const roomInView=r=>!((r.x+r.w)*tile<camX||(r.y+r.h)*tile<camY||r.x*tile>camX+800||r.y*tile>camY+520);
+const roomInView=r=>!((r.x+r.w)*tile<camX||(r.y+r.h)*tile<camY||r.x*tile>camX+VIEW_W||r.y*tile>camY+VIEW_H);
 rooms.forEach(r=>{
  if(!roomInView(r))return;
  ctx.fillStyle=r.color;ctx.globalAlpha=.10;ctx.fillRect(r.x*tile,r.y*tile,r.w*tile,r.h*tile);ctx.globalAlpha=1;
@@ -150,7 +150,7 @@ drawLibraryEntrance();
 drawCanteenSign(now);
 drawRobertOilChange(now);
 doors.forEach(d=>{
- if((d.x+2)*tile<camX||(d.y+2)*tile<camY||(d.x-1)*tile>camX+800||(d.y-1)*tile>camY+520)return;
+ if((d.x+2)*tile<camX||(d.y+2)*tile<camY||(d.x-1)*tile>camX+VIEW_W||(d.y-1)*tile>camY+VIEW_H)return;
  drawDoor(d);
 });
 // Raumnamen ueber den Moebeln, mit hellem Rand fuer dunkle Moebel.
@@ -166,7 +166,7 @@ ctx.lineWidth=1;
 function drawPickups(now){
 activePickups().forEach(p=>{
 const px=p.x*tile,py=p.y*tile+Math.sin(now/360+px)*2;
-if(px+20<camX||py+20<camY||px-20>camX+800||py-20>camY+520)return;
+if(px+20<camX||py+20<camY||px-20>camX+VIEW_W||py-20>camY+VIEW_H)return;
 const draw=()=>{
  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p.x*tile,p.y*tile+9,11,4,0,0,Math.PI*2);ctx.fill();
  if(p.crate){
@@ -268,7 +268,7 @@ else if(e.lying)drawLyingFigure(e.x*tile,e.y*tile,PAL[e.n]||PAL.Leon,e.shirt,e.b
 else if(e.me&&kartMode)drawGolfKartWorld(e.x*tile,e.y*tile,kartHeading,Boolean(leonFollowing));
 else if(e.isLeonFollower&&kartMode&&worldZone==='level0'){}
 else if(e.seated)drawSeatedFigure(e.x*tile,e.y*tile,dir,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt);
-else sprite(e.x*tile,e.y*tile,dir,frame,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt,bob,writing);
+else drawPerson(e.x*tile,e.y*tile,dir,frame,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt,bob,writing);
 if(e.isLeonFollower&&!kartMode){
  ctx.fillStyle='#cfe3a8';ctx.font='10px system-ui';ctx.textAlign='center';
  ctx.fillText('Leon \u00b7 Team',e.x*tile,e.y*tile-41);
@@ -330,15 +330,15 @@ ctx.lineWidth=1;
 function drawScreenTints(){
 // Tentakelhieb der Bacteria: kurz roter Rand.
 if(worldZone==='level0'&&bacteria.lashT>0){
-const g=ctx.createRadialGradient(400,260,150,400,260,480);
+const g=ctx.createRadialGradient(VIEW_W/2,VIEW_H/2,150,VIEW_W/2,VIEW_H/2,480);
 g.addColorStop(0,'rgba(200,20,20,0)');g.addColorStop(1,'rgba(200,20,20,'+(Math.min(1,bacteria.lashT/0.35)*0.45)+')');
-ctx.fillStyle=g;ctx.fillRect(0,0,800,520);
+ctx.fillStyle=g;ctx.fillRect(0,0,VIEW_W,VIEW_H);
 }
 if(worldZone==='base'){
 const ph=getDayPhase().key;
 if(ph==='evening'||ph==='night'){
 ctx.fillStyle=ph==='night'?'rgba(10,18,28,0.16)':'rgba(28,22,12,0.08)';
-ctx.fillRect(0,0,800,520);
+ctx.fillRect(0,0,VIEW_W,VIEW_H);
 }
 }
 }
@@ -379,16 +379,18 @@ function drawMarkusSwing(){
 }
 
 /* HINWEIS ZUR MOEBEL-AKTION */
+const PROP_ACTION_LABEL={
+ terminal:'E Terminal',nightstand:'E Ansehen',
+ desk_jonas:'E Untersuchen',desk_leon:'E Untersuchen',shelf_quarters:'E Untersuchen',
+ tv_quarters:'E Fernsehen',tv_common:'E Fernsehen',xbox:'E Zocken',
+ nap:'E Ausruhen',workbench:'E Werkbank',kitchen:'E Tee kochen',training:'E Trainieren',
+ tap:'E Trinken',cooler:'E Trinken',bottle_machine:'E Flasche ziehen'
+};
 function propActionLabel(p){
  if(p.store)return 'E \u00d6ffnen';
- return {
-  terminal:'E Terminal',nightstand:'E Ansehen',
-  desk_jonas:'E Untersuchen',desk_leon:'E Untersuchen',shelf_quarters:'E Untersuchen',
-  tv_quarters:'E Fernsehen',tv_common:'E Fernsehen',xbox:'E Zocken',
-  nap:'E Ausruhen',workbench:'E Werkbank',kitchen:'E Tee kochen',training:'E Trainieren',
-  tap:'E Trinken',cooler:'E Trinken',bottle_machine:'E Flasche ziehen',
-  seat:seat?'E Aufstehen':'E Hinsetzen'
- }[p.act]||(p.act==='meal'?(mealReady()?'E '+mealReady().name:'E Kantine'):'E Benutzen');
+ if(p.act==='seat')return seat?'E Aufstehen':'E Hinsetzen';
+ if(p.act==='meal')return mealReady()?'E '+mealReady().name:'E Kantine';
+ return PROP_ACTION_LABEL[p.act]||'E Benutzen';
 }
 function drawPropPrompt(p){
  const label=propActionLabel(p);
@@ -406,7 +408,7 @@ let camX=0,camY=0,camSnap=true;
 function updateCam(dt){
 const g=getActiveGrid(worldZone);
 const ww=g.w*tile,hh=g.h*tile;
-const tx=Math.max(0,Math.min(ww-800,player.x*tile-400)),ty=Math.max(0,Math.min(hh-520,player.y*tile-260));
+const tx=Math.max(0,Math.min(ww-VIEW_W,player.x*tile-VIEW_W/2)),ty=Math.max(0,Math.min(hh-VIEW_H,player.y*tile-VIEW_H/2));
 if(camSnap||Math.abs(tx-camX)>400||Math.abs(ty-camY)>400){camX=tx;camY=ty;camSnap=false;return}
 const k=1-Math.exp(-dt/110);camX+=(tx-camX)*k;camY+=(ty-camY)*k;
 }

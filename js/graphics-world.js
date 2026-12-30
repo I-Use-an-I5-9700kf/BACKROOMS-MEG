@@ -3,8 +3,8 @@ const ease=t=>t*t*(3-2*t);
 function hashTile(x,y){let h=(x*374761393+y*668265263)>>>0;h=((h^(h>>>13))*1274126177)>>>0;return (h^(h>>>16))>>>0}
 function visibleTileRange(w,h){
  return {
-  x0:Math.max(0,Math.floor(camX/tile)),x1:Math.min(w,Math.ceil((camX+800)/tile)),
-  y0:Math.max(0,Math.floor(camY/tile)),y1:Math.min(h,Math.ceil((camY+520)/tile))
+  x0:Math.max(0,Math.floor(camX/tile)),x1:Math.min(w,Math.ceil((camX+VIEW_W)/tile)),
+  y0:Math.max(0,Math.floor(camY/tile)),y1:Math.min(h,Math.ceil((camY+VIEW_H)/tile))
  };
 }
 function drawHazardStripe(x,y,w,h){
@@ -158,17 +158,19 @@ function drawGolfKartWorld(x,y,a,passenger,empty){
 // Teppiche und Matten zuerst, dann die uebrigen begehbaren Moebel, zuletzt die festen; je Gruppe von oben nach unten.
 const propLayer=p=>p.kind==='rug'||p.kind==='mat'?0:(p.solid?2:1);
 const BASE_PROPS_RENDER_ORDER=BASE_PROPS.slice().sort((a,b)=>propLayer(a)-propLayer(b)||a.y-b.y);
+// Je Moebelart ein Zeichner. F(farbe,x,y,w,h) fuellt ein Rechteck ab der linken oberen Ecke des Moebels p;
+// pw und ph sind seine Groesse in Punkten.
 const PROP_DRAW={
- rug(p,pw,ph,F){
+ rug(F,pw,ph,p){
   const c=p.tone==='moss'?['#4f6b45','#5f8052','#a8c08a']:
    p.tone==='lib'?['#5a1c22','#7a2a30','#c9a44a']:
    ['#8a5a4a','#a96f5a','#d3b88a'];
   F(c[0],2,2,pw-4,ph-4);F(c[1],5,5,pw-10,ph-10);F(c[2],9,9,pw-18,ph-18);F(c[0],12,12,pw-24,ph-24)
  },
  clutter:drawClutter,
- mat(p,pw,ph,F){F('#3f5f80',2,2,pw-4,ph-4);F('#4f7396',5,5,pw-10,ph-10);F('#d8d8c0',2,ph/2,pw-4,1)},
- chair(p,pw,ph,F){F('#5a4129',9,9,22,22);F('#7a5b3a',11,11,18,16);F('#4a3320',11,6,18,4)},
- bed(p,pw,ph,F){const med=/Kranken|OP/.test(p.name||''),bx=pw-BED_LEN;
+ mat(F,pw,ph){F('#3f5f80',2,2,pw-4,ph-4);F('#4f7396',5,5,pw-10,ph-10);F('#d8d8c0',2,ph/2,pw-4,1)},
+ chair(F){F('#5a4129',9,9,22,22);F('#7a5b3a',11,11,18,16);F('#4a3320',11,6,18,4)},
+ bed(F,pw,ph,p){const med=/Kranken|OP/.test(p.name||''),bx=pw-BED_LEN;
   if(p.chest){
    F('#4a3823',2,4,16,32);
    if(med){F('#e6ebe8',3,5,14,30);F('#c3ccc9',3,5,14,2);F('#c8453a',8,15,4,10);F('#c8453a',5,18,10,4);}
@@ -179,83 +181,83 @@ const PROP_DRAW={
   if(p.messy){const b=bedBlanketColor(p),lo=shade(b,-30);
    F(shade(b,16),bx+4,7,18,7);F(lo,bx+4,14,20,2);F(lo,bx+22,7,2,9);F(lo,bx+26,20,16,2);F(shade(b,12),bx+30,9,12,10);
    F(b,bx+6,ph-6,16,8);F(lo,bx+6,ph+1,16,1);F('#eceee6',pw-15,10,9,13);F('#cdd1c8',pw-15,22,9,1);}},
- sofa(p,pw,ph,F){
+ sofa(F,pw,ph){
   F('#5e3e2e',0,2,pw,ph-3);F('#8d614a',3,10,pw-6,ph-14);F('#6b4735',3,4,pw-6,7);
   for(let i=1;i<Math.round(pw/40);i++)F('#5e3e2e',i*40-1,10,2,ph-14)
  },
- desk_pc(p,pw,ph,F,now){F('#4e3d2c',0,6,pw,ph-8);F('#6b543d',1,7,pw-2,ph-10);
+ desk_pc(F,pw,ph,p,now){F('#4e3d2c',0,6,pw,ph-8);F('#6b543d',1,7,pw-2,ph-10);
   for(let i=0;i<Math.max(1,Math.round(pw/40));i++){
    F('#1c2622',i*40+9,8,22,14);
    F(Math.floor(now/700+i)%2===0?'#7fd196':'#5ca874',i*40+11,10,18,9);F('#2e3a35',i*40+17,22,6,3)
   }},
- table(p,pw,ph,F){F('#5a432c',0,3,pw,ph-3);F('#7a5f43',1,2,pw-2,ph-6);F('#8a6e50',3,4,pw-6,2)},
+ table(F,pw,ph){F('#5a432c',0,3,pw,ph-3);F('#7a5f43',1,2,pw-2,ph-6);F('#8a6e50',3,4,pw-6,2)},
  bookcase:drawBookcase,
  readtable:drawReadTable,
  libdesk:drawLibDesk,
  catalog:drawCatalog,
- trashbin(p,pw,ph,F){
+ trashbin(F){
   F('#4a5256',8,6,24,6);F('#5d666a',10,11,20,25);F('#7d878b',11,12,18,22);
   F('#6a7478',14,14,2,18);F('#6a7478',19,14,2,18);F('#6a7478',24,14,2,18);
   F('#8a9498',9,7,22,2);F('#3a4044',17,3,6,3)
  },
- shelf(p,pw,ph,F){F('#3f372f',0,0,pw,ph);F('#58503f',2,2,pw-4,ph-4);
+ shelf(F,pw,ph,p){F('#3f372f',0,0,pw,ph);F('#58503f',2,2,pw-4,ph-4);
   const vert=ph>pw;
   for(let i=0;i<(vert?ph:pw)/8;i++){
    const c=BOOK_COLS[(hashTile(p.tx+i,p.ty)>>>3)%5];
    if(vert)F(c,5,3+i*8,pw-10,6);else F(c,3+i*8,5,6,ph-10)
   }},
- crate(p,pw,ph,F){
+ crate(F,pw,ph){
   F('#5c4630',0,0,pw,ph);F('#7d6242',2,2,pw-4,ph-4);F('#4a3823',2,2,pw-4,2);
   F('#4a3823',0,ph/2-1,pw,2);F('#4a3823',pw/2-1,0,2,ph)
  },
- plant(p,pw,ph,F){
+ plant(F){
   F('#6b4a32',12,24,16,12);F('#7d5a3d',12,24,16,3);
   F('#2f6b3a',8,6,24,20);F('#3f8a4c',12,3,16,16);F('#2f6b3a',16,10,8,8)
  },
- locker(p,pw,ph,F){
+ locker(F,pw,ph){
   F('#566770',0,0,pw,ph);
   const n=Math.max(1,Math.round(pw/20));
   for(let i=0;i<n;i++){F('#6f828c',i*(pw/n)+2,3,pw/n-4,ph-6);F('#2a3338',i*(pw/n)+pw/n-8,ph/2,3,6)}
  },
- counter(p,pw,ph,F){
+ counter(F,pw,ph){
   F('#6f7873',0,6,pw,ph-6);F('#cfd5cf',0,2,pw,10);F('#aeb6b0',0,12,pw,2);F('#8fa0a8',pw/2-8,4,16,6)
  },
- sink(p,pw,ph,F){F('#6f7873',0,0,pw,ph);F('#dfe5e6',2,2,pw-6,ph-4);
+ sink(F,pw,ph,p){F('#6f7873',0,0,pw,ph);F('#dfe5e6',2,2,pw-6,ph-4);
   for(let i=0;i<p.th;i++){
    const y=i*tile;
    F('#9fb4bd',5,y+8,24,24);F('#c9dbe0',7,y+10,20,20);F('#6a7a80',16,y+19,3,3);
    F('#8a9aa2',pw-12,y+18,9,3);F('#b8c6cc',pw-9,y+15,4,9)
   }},
- watercooler(p,pw,ph,F){
+ watercooler(F){
   F('#aab4b8',7,12,26,26);F('#d5dcde',9,14,22,20);
   F('#3f88c0',10,0,20,15);F('#7cc4ee',12,2,7,11);F('#2f6f9e',15,14,10,3);
   F('#c0392b',12,20,4,4);F('#2e7fc2',24,20,4,4);F('#6b777b',11,28,18,4)},
- vending(p,pw,ph,F,now){F('#2f5f8a',3,0,34,38);F('#3f78a8',5,2,30,6);F('#e8f0f2',8,3,14,4);
+ vending(F,pw,ph,p,now){F('#2f5f8a',3,0,34,38);F('#3f78a8',5,2,30,6);F('#e8f0f2',8,3,14,4);
   F('#1c2a33',6,10,20,20);for(let r=0;r<2;r++)for(let c=0;c<3;c++)F('#6cc0ea',8+c*6,12+r*9,4,7);
   F('#202a30',28,11,6,8);F(Math.floor(now/1100)%2?'#7fd196':'#4f9a66',29,12,4,2);F('#141c22',8,32,18,4)},
- fridge(p,pw,ph,F){
+ fridge(F,pw,ph){
   F('#aeb6b8',0,0,pw,ph);F('#d8dfe0',3,3,pw-6,ph-6);F('#8a9498',pw-9,10,3,14);F('#8a9498',3,ph/2,pw-6,1)
  },
  bench:drawBench,
- tv(p,pw,ph,F,now){
+ tv(F,pw,ph,p,now){
   F('#2b2b2b',0,4,pw,ph-10);F('#142230',3,7,pw-6,ph-16);
   F(Math.floor(now/900)%2?'#27465e':'#2d5270',5,9,pw-10,ph-20);F('#3a3a3a',pw/2-6,ph-6,12,4)
  },
- desk(p,pw,ph,F){
+ desk(F,pw,ph){
   F('#4e3d2c',0,6,pw,ph-8);F('#6b543d',1,7,pw-2,ph-10);
   F('#e9e3cf',6,11,12,9);F('#cfc7ad',8,13,8,1);F('#cfc7ad',8,16,6,1);
   F('#3a3328',pw-12,8,3,10);F('#f0d77a',pw-15,7,9,4)
  },
- console(p,pw,ph,F,now){
+ console(F,pw,ph,p,now){
   F('#3a3028',2,14,pw-4,ph-16);F('#57483a',4,16,pw-8,ph-20);
   F('#141814',9,9,22,8);F('#1d2620',10,10,20,6);F(Math.floor(now/1200)%2?'#5fd068':'#3f9e4a',27,11,2,2);
   F('#2a2f2b',12,24,9,5);F('#8a8f8a',14,25,2,2)
  },
- gamingchair(p,pw,ph,F){
+ gamingchair(F){
   F('#1d1f24',9,6,22,10);F('#b8323a',11,7,18,7);F('#1d1f24',8,15,24,14);F('#b8323a',10,17,20,9);
   F('#2b2d33',18,29,4,6);F('#2b2d33',12,34,16,2)
  },
- radio(p,pw,ph,F){
+ radio(F,pw,ph){
   F('#4a3424',3,7,pw-6,ph-10);F('#765338',5,9,pw-10,ph-14);F('#242a2a',7,11,pw-14,ph-18);
   F('#b5a16b',9,13,pw-18,ph-22);F('#343b39',pw/2-5,ph-11,10,3);F(radioPlaying?'#8de0a0':'#d8c98c',pw-11,9,3,3)
  }
@@ -275,7 +277,7 @@ function drawBaseProps(now){
    ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(px+sx+2,py+ph-2,pw-sx-2,4)
   }
   const fn=PROP_DRAW[k];
-  if(fn)fn(p,pw,ph,(c,a,b,w,hh)=>{ctx.fillStyle=c;ctx.fillRect(px+a,py+b,w,hh)},now);
+  if(fn)fn((c,a,b,w,hh)=>{ctx.fillStyle=c;ctx.fillRect(px+a,py+b,w,hh)},pw,ph,p,now);
  }
 }
 
@@ -284,7 +286,7 @@ function drawBaseProps(now){
 // back: Seite der Lehne (n/s/w/e), ohne back keine Lehne.
 // Holzbank: Sitzlatten laengs, Stahlrahmen an den Enden. style 'cushion': gepolstert mit Rueckenkissen.
 // Hantelbank: schmales Polster mit Langhantelablage am Ende.
-function drawBench(p,pw,ph,F){
+function drawBench(F,pw,ph,p){
  const hz=pw>=ph,L=hz?pw:ph,R=(col,a,b,la,lb)=>hz?F(col,a,b,la,lb):F(col,b,a,lb,la);
  if(/Hantelbank/.test(p.name||'')){
   R('rgba(0,0,0,.18)',8,27,L-22,4);
@@ -313,7 +315,7 @@ function drawBench(p,pw,ph,F){
  }
 }
 // Herumliegender Kram (Kleidung, Socken, Papier, Dosen, Pizzakarton, Hantel), je Feld fest aus hashTile gewaehlt.
-function drawClutter(p,pw,ph,F){
+function drawClutter(F,pw,ph,p){
  for(let ty=0;ty<p.th;ty++)for(let tx=0;tx<p.tw;tx++){
   const h=hashTile(p.tx+tx,p.ty+ty);
   for(let n=0;n<2;n++){
@@ -343,7 +345,7 @@ function bookRng(p){
 // Breites Regal von vorn mit zwei Faechern, schmales Regal an der Seitenwand von oben
 // (face: offene Seite 'w' oder 'e').
 // Buecher als schlichte Farbbloecke in Gruppen, passend zu den uebrigen Moebeln.
-function drawBookcase(p,pw,ph,F){
+function drawBookcase(F,pw,ph,p){
  const R=bookRng(p);
  F('#3f372f',0,0,pw,ph);
  if(pw>=ph){
@@ -370,7 +372,7 @@ function drawBookcase(p,pw,ph,F){
  for(let i=40;i<Math.max(pw,ph);i+=40)if(pw>=ph)F('#3f372f',i-1,2,2,ph-4);else F('#3f372f',2,i-1,pw-4,2);
 }
 // Lesetisch mit gruener Lederauflage, Bankerlampen und offenen Buechern.
-function drawReadTable(p,pw,ph,F){
+function drawReadTable(F,pw,ph){
  F('#3a2516',0,3,pw,ph-4);F('#6e4a2e',1,2,pw-2,ph-6);F('#8a6640',2,3,pw-4,1);
  F('#34503a',5,7,pw-10,ph-16);F('#41604a',5,7,pw-10,1);
  const n=Math.max(1,Math.round(pw/80));
@@ -382,7 +384,7 @@ function drawReadTable(p,pw,ph,F){
  }
 }
 // Empfangspult aus Holz mit dem Bibliotheksbuch, Klingel und Buecherstapel.
-function drawLibDesk(p,pw,ph,F){
+function drawLibDesk(F,pw,ph){
  const top=Math.round(ph*.55);
  F('#3a2516',0,1,pw,ph-1);F('#8a6640',0,1,pw,top);F('#a07a4c',0,1,pw,2);F('#6e4a2e',0,top-1,pw,2);
  F('#4e3622',0,top+1,pw,ph-top-2);for(let x=4;x<pw-8;x+=18)F('#5e4329',x,top+4,14,ph-top-8);
@@ -391,7 +393,7 @@ function drawLibDesk(p,pw,ph,F){
  F('#c9a44a',pw-14,8,7,4);F('#e8cc6a',pw-12,6,3,2);
  F('#2f5a7a',5,10,12,3);F('#8e2f35',6,7,11,3);F('#b0893a',5,4,12,3);
 }
-function drawCatalog(p,pw,ph,F){
+function drawCatalog(F,pw,ph){
  F('#3a2516',3,1,pw-6,ph-2);F('#6e4a2e',4,2,pw-8,ph-4);
  for(let r=0;r<5;r++)for(let c=0;c<3;c++){
   const x=6+c*10,y=4+r*7;
@@ -427,7 +429,7 @@ function drawLibraryEntrance(){
  ctx.fillText('BIBLIOTHEK',50.5*tile,14.5*tile+3);ctx.textAlign='left';
 }
 function drawRobertOilChange(now){
- if(robertOilChangeEventTimer<=0||worldZone!=='base')return;
+ if(robertOilChangeEventTimer<=0)return;
  const x=50.4*tile,y=22.1*tile;
  ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(x+1,y+18,44,5);
  ctx.fillStyle='#30383a';ctx.fillRect(x,y+10,46,9);ctx.fillStyle='#59666a';ctx.fillRect(x+3,y+11,40,5);
@@ -441,6 +443,8 @@ function drawRobertOilChange(now){
 }
 
 /* KACHELN DER HINTERRAEUME */
+const FUN_WALL_COLS=['#49364f','#55405b','#40334b'],
+ FUN_FLOOR_COLS=['#d9b7d5','#c6d6a5','#f0c77e','#9ec9d4','#e7c2a8','#b9b4e0'];
 // Eine Kachel der Hinterraeume (Boden, Wand, Wasser oder Unerkundetes) auf den Kontext k, in Spielkoordinaten.
 function drawZoneTile(k,g,x,y){
 const fog=SIMPLE_FOG_RGB[worldZone];
@@ -471,52 +475,41 @@ if(worldZone==='poolrooms'){
   if(!drawTextureTile(TEXTURES.water,x,y,depth===2?.92:.72,depth===2?'rgba(0,64,86,.20)':'rgba(30,126,143,.12)',k)){
    k.fillStyle=depth===2?'#168ca5':'#4ac2d6';k.fillRect(x*tile,y*tile,tile,tile);
   }
-  /* Animierte Reflexionen werden zentral und ausgeduennt in drawPoolCaustics gerendert. */
+  // Die bewegten Reflexe darueber zeichnet drawPoolCaustics.
+ }
+}else if(worldZone==='fun'){
+ const fx=x*tile,fy=y*tile,h=hashTile(x,y);
+ if(isWall){
+  k.fillStyle=FUN_WALL_COLS[h%FUN_WALL_COLS.length];k.fillRect(fx,fy,tile,tile);
+  k.fillStyle='rgba(255,255,255,.10)';k.fillRect(fx,fy,40,5);
+  k.fillStyle='rgba(22,14,29,.20)';k.fillRect(fx+4,fy+26,30,4);
+ }
+ else{
+  k.fillStyle=FUN_FLOOR_COLS[(Math.floor(x/2)+Math.floor(y/2)+h%3)%FUN_FLOOR_COLS.length];k.fillRect(fx,fy,40,40);
+  k.fillStyle='rgba(255,255,255,.22)';k.fillRect(fx+8+(h%15),fy+7,5,3);
+  if(h%3===0){k.fillStyle='rgba(76,45,75,.12)';k.fillRect(fx+24,fy+23,7,3);}
  }
 }else{
- if(worldZone==='base')return;
- if(worldZone==='fun'){
-  const fx=x*tile,fy=y*tile,h=hashTile(x,y);
-  if(isWall){
-   const wallPalette=['#49364f','#55405b','#40334b'];
-   k.fillStyle=wallPalette[h%wallPalette.length];k.fillRect(fx,fy,tile,tile);
-   k.fillStyle='rgba(255,255,255,.10)';k.fillRect(fx,fy,40,5);
-   k.fillStyle='rgba(22,14,29,.20)';k.fillRect(fx+4,fy+26,30,4);
-  }
-  else{
-   const palette=['#d9b7d5','#c6d6a5','#f0c77e','#9ec9d4','#e7c2a8','#b9b4e0'];
-   k.fillStyle=palette[(Math.floor(x/2)+Math.floor(y/2)+h%3)%palette.length];k.fillRect(fx,fy,40,40);
-   k.fillStyle='rgba(255,255,255,.22)';k.fillRect(fx+8+(h%15),fy+7,5,3);
-   if(h%3===0){k.fillStyle='rgba(76,45,75,.12)';k.fillRect(fx+24,fy+23,7,3);}
-  }
-  return;
+ // Level 0
+ const h=hashTile(x,y),tx=x*tile,ty=y*tile;
+ if(isWall){
+  if(!drawTextureTile(TEXTURES.wallpaper,x,y,1,'rgba(74,57,20,.22)',k)){k.fillStyle='#6d653c';k.fillRect(tx,ty,tile,tile);}
+  k.fillStyle='rgba(68,49,16,.22)';k.fillRect(tx,ty+34,40,6);
+  k.fillStyle='rgba(255,246,174,.13)';k.fillRect(tx,ty,40,3);
+ }else{
+  if(!drawTextureTile(TEXTURES.carpet,x,y,1,'rgba(81,61,16,.12)',k)){k.fillStyle='#c6b56f';k.fillRect(tx,ty,tile,tile);}
+  if(h%11===0){k.fillStyle='rgba(66,48,21,.13)';k.fillRect(tx+(h%24),ty+((h>>>5)%25),9,7);}
+  if(h%17===0){k.fillStyle='rgba(235,214,135,.18)';k.fillRect(tx+5,ty+6,13,2);}
  }
- if(worldZone==='level0'){
-  if(isWall){
-   if(!drawTextureTile(TEXTURES.wallpaper,x,y,1,'rgba(74,57,20,.22)',k)){
-    k.fillStyle='#6d653c';k.fillRect(x*tile,y*tile,tile,tile);
-   }
-   k.fillStyle='rgba(68,49,16,.22)';k.fillRect(x*tile,y*tile+34,40,6);
-   k.fillStyle='rgba(255,246,174,.13)';k.fillRect(x*tile,y*tile,40,3);
-  }else{
-   if(!drawTextureTile(TEXTURES.carpet,x,y,1,'rgba(81,61,16,.12)',k)){
-    k.fillStyle='#c6b56f';k.fillRect(x*tile,y*tile,tile,tile);
-   }
-   const h=hashTile(x,y);
-   if(h%11===0){k.fillStyle='rgba(66,48,21,.13)';k.fillRect(x*tile+(h%24),y*tile+((h>>>5)%25),9,7);}
-   if(h%17===0){k.fillStyle='rgba(235,214,135,.18)';k.fillRect(x*tile+5,y*tile+6,13,2);}
-  }
-  drawLevel0Detail(x,y,isWall,k);
-  // Deterministische Pixelakzente fuer mehr Materialtiefe ohne zusaetzliche Laufzeit-Texturen.
-  const h=hashTile(x,y),tx=x*tile,ty=y*tile;
-  if(isWall&&h%5===0){
-   k.fillStyle='rgba(231,207,129,.16)';k.fillRect(tx+5+(h%19),ty+7,7,2);
-   k.fillStyle='rgba(35,29,17,.16)';k.fillRect(tx+27,ty+22+(h%8),5,3);
-  }
-  else if(!isWall&&h%4===0){
-   k.fillStyle='rgba(82,61,24,.10)';k.fillRect(tx+5+(h%21),ty+12+(h%13),3,2);
-   k.fillStyle='rgba(255,235,166,.18)';k.fillRect(tx+26,ty+29,5,2);
-  }
+ drawLevel0Detail(x,y,isWall,k);
+ // Deterministische Pixelakzente fuer mehr Materialtiefe ohne zusaetzliche Laufzeit-Texturen.
+ if(isWall&&h%5===0){
+  k.fillStyle='rgba(231,207,129,.16)';k.fillRect(tx+5+(h%19),ty+7,7,2);
+  k.fillStyle='rgba(35,29,17,.16)';k.fillRect(tx+27,ty+22+(h%8),5,3);
+ }
+ else if(!isWall&&h%4===0){
+  k.fillStyle='rgba(82,61,24,.10)';k.fillRect(tx+5+(h%21),ty+12+(h%13),3,2);
+  k.fillStyle='rgba(255,235,166,.18)';k.fillRect(tx+26,ty+29,5,2);
  }
 }
 }
@@ -551,7 +544,7 @@ function drawLevel0Detail(x,y,isWall,k=ctx){
 // Boden, Waende, Zonentoenung und Fallgruben aendern sich nur, wenn ein Feld entdeckt wird.
 // Sie liegen in einer Ebene in Bildschirmaufloesung, etwas groesser als das Bild, und werden je Bild 1:1 kopiert.
 // Neu gezeichnet wird nur eine Kachel, deren Zustand sich geaendert hat; beim Scrollen wird der Inhalt verschoben.
-const ZT_MARGIN=2,ZT_W=Math.ceil(800/tile)+1+2*ZT_MARGIN,ZT_H=Math.ceil(520/tile)+1+2*ZT_MARGIN;
+const ZT_MARGIN=2,ZT_W=Math.ceil(VIEW_W/tile)+1+2*ZT_MARGIN,ZT_H=Math.ceil(VIEW_H/tile)+1+2*ZT_MARGIN;
 let ztCanvas=null,ztCtx=null,ztSpare=null,ztSpareCtx=null,ztState=new Int8Array(ZT_W*ZT_H);
 let ztX=0,ztY=0,ztKey='',ztRows=null,ztDepth=null,ztPits=null,ztSet=null,ztSize=-1,
  ztVX=NaN,ztVY=NaN,ztVX1=NaN,ztVY1=NaN;
@@ -631,8 +624,8 @@ if(scan){
  }
 }
 ctx.imageSmoothingEnabled=false;
-ctx.drawImage(ztCanvas,(cxr-ztX*tile)*RENDER_SCALE,(cyr-ztY*tile)*RENDER_SCALE,800*RENDER_SCALE,520*RENDER_SCALE,
- cxr,cyr,800,520);
+ctx.drawImage(ztCanvas,(cxr-ztX*tile)*RENDER_SCALE,(cyr-ztY*tile)*RENDER_SCALE,VIEW_W*RENDER_SCALE,VIEW_H*RENDER_SCALE,
+ cxr,cyr,VIEW_W,VIEW_H);
 ctx.imageSmoothingEnabled=true;
 }
 
@@ -739,6 +732,7 @@ const FURN_DRAW=(()=>{
 })();
 // Moebel sind Gegenstaende: sichtbar nur, solange ihr Feld im Blick ist (seenAlpha), nicht als Erinnerung an den Raum.
 function drawLevel0Furniture(){
+ // level0Furniture entsteht zusammen mit der Dunkelkarte.
  level0DarkMap();
  const vr=visibleTileRange(W0,H0);
  for(const p of level0Furniture){
@@ -752,8 +746,7 @@ function drawLevel0Furniture(){
 
 /* LEVEL 0: DECKENLAMPEN */
 // Ein vorgezeichnetes Lampen-Sprite; das Flackern steuert nur globalAlpha (f/1.2 bleibt unter 1).
-let level0LightSprite=null;
-function makeLevel0LightSprite(){
+const level0LightSprite=(()=>{
  const cv=document.createElement('canvas');cv.width=cv.height=164*RENDER_SCALE;
  const g=cv.getContext('2d');g.scale(RENDER_SCALE,RENDER_SCALE);
  const rad=g.createRadialGradient(82,82,4,82,82,82);
@@ -761,11 +754,10 @@ function makeLevel0LightSprite(){
  g.fillStyle=rad;g.beginPath();g.arc(82,82,82,0,Math.PI*2);g.fill();
  g.fillStyle='rgba(250,245,210,.696)';g.fillRect(73,65,18,4);
  return cv;
-}
-function drawLevel0Lighting(now){
- if(!level0LightSprite)level0LightSprite=makeLevel0LightSprite();
- const lights=[[6,3],[14,3],[10,9],[23,4],[32,8],[43,15],[53,16],[49,29],[58,34]];
- lights.forEach(([lx,ly],idx)=>{
+})();
+const LEVEL0_LAMPS=[[6,3],[14,3],[10,9],[23,4],[32,8],[43,15],[53,16],[49,29],[58,34]];
+function drawLevel0Lamps(now){
+ LEVEL0_LAMPS.forEach(([lx,ly],idx)=>{
   if(isDarkTile(lx,ly))return;
   const px=lx*tile+20,py=ly*tile+20;
   if(px<camX-90||py<camY-90||px>camX+890||py>camY+610)return;
@@ -782,15 +774,14 @@ function drawLevel0Lighting(now){
 // Selten setzt eine Roehre kurz aus: in der Nordtor-Schleuse am Tor und in Ecken von Level 0.
 // Reiner Bildeffekt mit Math.random und Bildzeit, er beruehrt den Spielzustand nicht.
 const neonFlicker={zone:'',next:0,until:0,toggle:0,on:true,x:0,y:0};
-let neonDarkSprite=null;
-function makeNeonDarkSprite(){
+const neonDarkSprite=(()=>{
  const cv=document.createElement('canvas');cv.width=cv.height=150*RENDER_SCALE;
  const g=cv.getContext('2d');g.scale(RENDER_SCALE,RENDER_SCALE);
  const rad=g.createRadialGradient(75,75,6,75,75,75);
  rad.addColorStop(0,'rgba(12,10,4,.5)');rad.addColorStop(.55,'rgba(12,10,4,.26)');rad.addColorStop(1,'rgba(12,10,4,0)');
  g.fillStyle=rad;g.fillRect(0,0,150,150);
  return cv;
-}
+})();
 function pickLevel0NeonCorner(){
  const x0=Math.floor(camX/tile),y0=Math.floor(camY/tile),found=[];
  for(let y=y0+1;y<y0+12;y++)for(let x=x0+1;x<x0+19;x++){
@@ -807,7 +798,7 @@ function drawNeonFlicker(now){
  const f=neonFlicker,zone=worldZone;
  if(zone!=='base'&&zone!=='level0'){f.zone='';return;}
  const sx=9*tile,sy=1*tile,sw=4*tile,sh=5*tile;
- const inSchleuse=zone==='base'&&!(sx+sw<camX||sy+sh<camY||sx>camX+800||sy>camY+520);
+ const inSchleuse=zone==='base'&&!(sx+sw<camX||sy+sh<camY||sx>camX+VIEW_W||sy>camY+VIEW_H);
  if(f.zone!==zone){f.zone=zone;f.until=0;f.on=true;f.next=now+20000+Math.random()*40000;}
  if(inSchleuse){
   ctx.fillStyle='rgba(205,235,240,.85)';ctx.fillRect(sx+tile+4,sy+3,tile*2-8,4);
@@ -831,8 +822,6 @@ function drawNeonFlicker(now){
   return;
  }
  if(f.x<camX-120||f.y<camY-120||f.x>camX+920||f.y>camY+640)return;
- if(!neonDarkSprite)neonDarkSprite=makeNeonDarkSprite();
- if(!level0LightSprite)level0LightSprite=makeLevel0LightSprite();
  ctx.imageSmoothingEnabled=false;
  if(f.on){ctx.globalAlpha=.5;ctx.drawImage(level0LightSprite,f.x-82,f.y-82,164,164);}
  else ctx.drawImage(neonDarkSprite,f.x-75,f.y-75,150,150);
@@ -858,12 +847,11 @@ function makeSoftDarkSprite(a,w){
  return {cv,x:a.x0*tile-F,y:a.y0*tile-F,w:bw,h:bh};
 }
 function drawSoftDarkZones(){
- if(worldZone!=='level0')return;
  const m=level0DarkMap(),w=MAP0[0].length,h=MAP0.length;
  if(softDarkKey!==m){softDarkKey=m;softDarkSprites=darkAreas.filter(a=>a.kind===1).map(a=>makeSoftDarkSprite(a,w));}
  ctx.imageSmoothingEnabled=false;
  for(const s of softDarkSprites){
-  if(s.x+s.w<camX||s.y+s.h<camY||s.x>camX+800||s.y>camY+520)continue;
+  if(s.x+s.w<camX||s.y+s.h<camY||s.x>camX+VIEW_W||s.y>camY+VIEW_H)continue;
   ctx.drawImage(s.cv,s.x,s.y,s.w,s.h);
  }
  ctx.imageSmoothingEnabled=true;
@@ -880,16 +868,14 @@ function drawSoftDarkZones(){
 }
 
 /* LEVEL 0: TASCHENLAMPE & DUNST */
-// Taschenlampe und Dunst entstehen in einem Lichtpuffer mit Viertelaufloesung aus vorbereiteten Lichtflecken.
-// Der Puffer wird einmal weich hochskaliert; das ersetzt vier Verlaeufe pro Bild ueber mehr als die ganze Bildflaeche.
-// Weiche Lichtflecken (Taschenlampe, Dunst) in Bildschirmaufloesung, einmal erzeugt und 1:1 kopiert.
-let lightSprites=null;
-function makeGlowSprite(inner,outer,stops){
- const S=RENDER_SCALE,d=Math.ceil(outer*2*S)+2,cv=document.createElement('canvas');cv.width=cv.height=d;
- const g=cv.getContext('2d'),gr=g.createRadialGradient(d/2,d/2,inner*S,d/2,d/2,outer*S);
- stops.forEach(([o,col])=>gr.addColorStop(o,col));g.fillStyle=gr;g.fillRect(0,0,d,d);
+// Dunst: ein weicher Lichtfleck in Bildschirmaufloesung, einmal erzeugt und 1:1 kopiert.
+const hazeSprite=(()=>{
+ const S=RENDER_SCALE,d=Math.ceil(240*2*S)+2,cv=document.createElement('canvas');cv.width=cv.height=d;
+ const g=cv.getContext('2d'),gr=g.createRadialGradient(d/2,d/2,20*S,d/2,d/2,240*S);
+ gr.addColorStop(0,'rgba(232,224,170,0.045)');gr.addColorStop(1,'rgba(232,224,170,0)');
+ g.fillStyle=gr;g.fillRect(0,0,d,d);
  return cv;
-}
+})();
 // Lichtschein von Taschenlampe oder Golfkart, je Lichtzelle berechnet: auf dunklem Boden voll, auf hellem nur
 // ein Hauch (TORCH_LIT_GAIN), denn dort leuchtet schon die Deckenbeleuchtung. Kleines Bild, weich hochskaliert.
 // Das Hochskalieren mit Glaettung geschieht in Viertelaufloesung auf torchGlowBC (wie bei drawSimpleFog);
@@ -897,7 +883,7 @@ function makeGlowSprite(inner,outer,stops){
 const TORCH_LIT_GAIN=0.18;
 const torchGlowC=document.createElement('canvas'),torchGlowX=torchGlowC.getContext('2d');
 const torchGlowBC=document.createElement('canvas'),torchGlowBX=torchGlowBC.getContext('2d');
-torchGlowBC.width=400;torchGlowBC.height=260;
+torchGlowBC.width=VIEW_W/2;torchGlowBC.height=VIEW_H/2;
 let torchGlowImg=null,torchGlowPx=null;
 function drawTorchGlow(outer,a0,a1){
  const inv=1/FOV_CPX,pcx=player.x*tile*inv,pcy=player.y*tile*inv,rc=outer*inv;
@@ -906,7 +892,6 @@ function drawTorchGlow(outer,a0,a1){
   torchGlowC.width=torchGlowC.height=n;torchGlowImg=torchGlowX.createImageData(n,n);
   torchGlowPx=new Uint32Array(torchGlowImg.data.buffer);
  }
- if(!fovActive())smoothDarkMap();
  // Bis zum halben Radius sinkt die Helligkeit von a0 auf a1, danach faellt sie bis zum Rand auf 0.
  const half=outer/2;
  for(let j=0;j<n;j++){
@@ -923,7 +908,7 @@ function drawTorchGlow(outer,a0,a1){
  torchGlowX.putImageData(torchGlowImg,0,0);
  const cxr=Math.round(camX),cyr=Math.round(camY),gx=i0*FOV_CPX,gy=j0*FOV_CPX,gs=n*FOV_CPX;
  const bx0=Math.max(0,Math.floor((gx-cxr)/2)),by0=Math.max(0,Math.floor((gy-cyr)/2));
- const bx1=Math.min(400,Math.ceil((gx+gs-cxr)/2)),by1=Math.min(260,Math.ceil((gy+gs-cyr)/2));
+ const bx1=Math.min(VIEW_W/2,Math.ceil((gx+gs-cxr)/2)),by1=Math.min(VIEW_H/2,Math.ceil((gy+gs-cyr)/2));
  if(bx1<=bx0||by1<=by0)return;
  const b=torchGlowBX;
  b.setTransform(1,0,0,1,0,0);b.clearRect(bx0,by0,bx1-bx0,by1-by0);b.setTransform(.5,0,0,.5,-cxr/2,-cyr/2);
@@ -933,18 +918,16 @@ function drawTorchGlow(outer,a0,a1){
  ctx.drawImage(torchGlowBC,bx0,by0,bx1-bx0,by1-by0,cxr+bx0*2,cyr+by0*2,(bx1-bx0)*2,(by1-by0)*2);
  ctx.restore();
 }
-function drawLevel0Light(now){
- if(!lightSprites)lightSprites={haze:makeGlowSprite(20,240,[[0,'rgba(232,224,170,0.045)'],[1,'rgba(232,224,170,0)']])};
+function drawTorchAndHaze(now){
  if(kartMode)drawTorchGlow(6*tile,0.56,0.26);
  else if(hasItem('taschenlampe')&&torchCharge>0)drawTorchGlow(4*tile,0.56,0.26);
  else drawTorchGlow(2*tile,0.14,0.05);
- const sx=Math.round(camX),sy=Math.round(camY),S=RENDER_SCALE;
+ if(!hdGraphicsEnabled)return;
+ // Drei Dunstflecken treiben um die Bildmitte, in Bildpunkten gezeichnet.
+ const sx=Math.round(camX),sy=Math.round(camY),S=RENDER_SCALE,cx=camX+VIEW_W/2,cy=camY+VIEW_H/2,half=hazeSprite.width/2;
  ctx.save();ctx.setTransform(1,0,0,1,0,0);
- const blob=(cv,wx,wy)=>ctx.drawImage(cv,Math.round((wx-sx)*S-cv.width/2),Math.round((wy-sy)*S-cv.height/2));
- if(hdGraphicsEnabled){
-  const cx=camX+400,cy=camY+260;
-  for(let i=0;i<3;i++)blob(lightSprites.haze,cx+Math.sin(now/7000+i*2.1)*260,cy+Math.cos(now/9000+i*1.7)*150);
- }
+ for(let i=0;i<3;i++)ctx.drawImage(hazeSprite,
+  Math.round((cx+Math.sin(now/7000+i*2.1)*260-sx)*S-half),Math.round((cy+Math.cos(now/9000+i*1.7)*150-sy)*S-half));
  ctx.restore();
 }
 
@@ -965,67 +948,47 @@ ctx.textAlign='center';
 ctx.fillText('!!!',Math.round(px),Math.round(py)-31);
 ctx.restore();
 }
-function drawLevel0Extras(now){
-// Zonentoenung und Fallgruben liegen in der gespeicherten Kachelebene (drawZoneTileLayer).
-
-drawLevel0Doors();
-drawLevel0Furniture();
-drawLevel0Lighting(now);
-
-const markers=[
+const LEVEL0_SIGNS=[
  [19,6,'SEKTOR 0-B \u2192'],[9,19,'\u2193 TIEFE 0-C'],[31,7,'ARCHIV'],[9,8,'GARAGE / BASE'],
  [53,33,'LEVEL 37 \u2192']
 ];
-ctx.fillStyle='rgba(66,58,28,.75)';ctx.font='bold 10px system-ui';
-markers.forEach(([mx,my,label])=>ctx.fillText(label,mx*tile+4,my*tile+24));
-
-// Rueckweg-Schleuse ('R')
-const ex=level0Exit();
-if(ex){
-const px=ex.x*tile,py=ex.y*tile,pulse=.65+Math.sin(now/320)*.25;
-ctx.fillStyle='#2b4636';ctx.fillRect(px+3,py+3,34,34);
-ctx.strokeStyle='rgba(184,212,155,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
-ctx.fillStyle='#b8d49b';ctx.font='bold 10px system-ui';ctx.textAlign='center';
-ctx.fillText(kartMode?'GARAGE':'BASIS',px+20,py+17);ctx.fillText(kartMode?'PARKEN + E':'\u2190 E \u2192',px+20,py+29);
-ctx.textAlign='left';ctx.lineWidth=1;
-}
-
-// Uebergang zu Level Fun ('F')
-if(funPortal){
- const px=funPortal.x*tile,py=funPortal.y*tile,pulse=.65+Math.sin(now/250)*.25;
- ctx.fillStyle='#6b315e';ctx.fillRect(px+3,py+3,34,34);
- ctx.strokeStyle='rgba(255,155,225,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
- ctx.fillStyle='#ffe0f5';ctx.font='bold 9px system-ui';ctx.textAlign='center';
- ctx.fillText('LEVEL',px+20,py+16);ctx.fillText('FUN',px+20,py+28);
+// Uebergangsfelder: Flaeche, pulsierender Rand (rgb, Pulsdauer in ms) und zwei Textzeilen (y: Grundlinie der ersten).
+const PORTAL_STYLE={
+ exit:{fill:'#2b4636',rgb:'184,212,155',text:'#b8d49b',font:'bold 10px system-ui',y:17,pulse:320},
+ fun:{fill:'#6b315e',rgb:'255,155,225',text:'#ffe0f5',font:'bold 9px system-ui',y:16,pulse:250},
+ pool:{fill:'#195461',rgb:'130,235,245',text:'#9cf6ff',font:'bold 9px system-ui',y:17,pulse:280}
+};
+function drawPortalTile(p,now,s,line1,line2){
+ const px=p.x*tile,py=p.y*tile;
+ ctx.fillStyle=s.fill;ctx.fillRect(px+3,py+3,34,34);
+ ctx.strokeStyle='rgba('+s.rgb+','+(.65+Math.sin(now/s.pulse)*.25)+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
+ ctx.fillStyle=s.text;ctx.font=s.font;ctx.textAlign='center';
+ ctx.fillText(line1,px+20,py+s.y);ctx.fillText(line2,px+20,py+s.y+12);
  ctx.textAlign='left';ctx.lineWidth=1;
 }
-
-// Uebergang zu Level 37 -- Poolrooms ('P')
-if(poolPortal){
-const px=poolPortal.x*tile,py=poolPortal.y*tile,pulse=.65+Math.sin(now/280)*.25;
-ctx.fillStyle='#195461';ctx.fillRect(px+3,py+3,34,34);
-ctx.strokeStyle='rgba(130,235,245,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
-ctx.fillStyle='#9cf6ff';ctx.font='bold 9px system-ui';ctx.textAlign='center';
-ctx.fillText('LVL 37',px+20,py+17);ctx.fillText('POOLS',px+20,py+29);
-ctx.textAlign='left';ctx.lineWidth=1;
-}
-
-drawSmilerSprite(now);
-
-drawSoftDarkZones();
-
-drawLevel0Light(now);
-drawShoutEffect();
+function drawLevel0Extras(now){
+ drawLevel0Doors();
+ drawLevel0Furniture();
+ drawLevel0Lamps(now);
+ ctx.fillStyle='rgba(66,58,28,.75)';ctx.font='bold 10px system-ui';
+ LEVEL0_SIGNS.forEach(([mx,my,label])=>ctx.fillText(label,mx*tile+4,my*tile+24));
+ // Rueckweg-Schleuse ('R'), Level Fun ('F') und Level 37 ('P')
+ const ex=level0Exit();
+ if(ex)drawPortalTile(ex,now,PORTAL_STYLE.exit,kartMode?'GARAGE':'BASIS',kartMode?'PARKEN + E':'\u2190 E \u2192');
+ if(funPortal)drawPortalTile(funPortal,now,PORTAL_STYLE.fun,'LEVEL','FUN');
+ if(poolPortal)drawPortalTile(poolPortal,now,PORTAL_STYLE.pool,'LVL 37','POOLS');
+ drawSmilerSprite(now);
+ drawSoftDarkZones();
+ drawTorchAndHaze(now);
+ drawShoutEffect();
 }
 
 /* POOLROOMS-SZENE ZEICHNEN (TUERKISFARBENES WASSER, TIEFE & TREPPEN) */
 function drawPoolBoatWorld(){
- if(worldZone!=='poolrooms'||!poolBoat)return;
  const al=poolBoatMode?1:seenAlpha(poolBoat.x,poolBoat.y);
  if(al<=0.01)return;
  const x=(poolBoatMode?player.x:poolBoat.x)*tile,y=(poolBoatMode?player.y:poolBoat.y)*tile;
- const heading=Number.isFinite(poolBoat.heading)?poolBoat.heading:-Math.PI/2;
- ctx.save();ctx.globalAlpha*=al;ctx.translate(x,y);ctx.rotate(heading+Math.PI/2);
+ ctx.save();ctx.globalAlpha*=al;ctx.translate(x,y);ctx.rotate(poolBoat.heading+Math.PI/2);
  ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(2,8,19,29,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#b9a36e';ctx.beginPath();ctx.moveTo(0,-31);ctx.quadraticCurveTo(17,-19,17,17);
  ctx.quadraticCurveTo(0,31,-17,17);ctx.quadraticCurveTo(-17,-19,0,-31);ctx.fill();
@@ -1061,9 +1024,7 @@ for(let y=vr.y0;y<vr.y1;y++){
 for(let x=vr.x0;x<vr.x1;x++){
 if(!exploredPoolTiles.has(x+','+y))continue;
 const ch=MAP_POOL[y][x];
-if(ch==='.'){
- // Wasserfarbe und Grundtextur wurden bereits im Haupt-Tile-Render gezeichnet.
-}else if(ch==='S'){
+if(ch==='S'){
  ctx.fillStyle='#c9dfe3';ctx.fillRect(x*tile+3,y*tile+3,34,34);
  ctx.fillStyle='#78969e';
  for(let s=0;s<4;s++)ctx.fillRect(x*tile+6,y*tile+7+s*7,28,3);
@@ -1085,7 +1046,7 @@ ctx.font='12px system-ui';
 ctx.fillText('Geflieste Becken \u00b7 Wasserreflexionen \u00b7 Tiefes Wasser kostet Ausdauer \u00b7 L: R\u00fcckweg',20,48);
 }
 function drawOutpostBeta(){
-if(worldZone!=='poolrooms'||!exploredPoolTiles.has('48,6'))return;
+if(!exploredPoolTiles.has('48,6'))return;
 const x=46*tile,y=5*tile;
 ctx.save();
 ctx.fillStyle='#42636a';ctx.fillRect(45*tile+3,5*tile+5,3,31);
@@ -1106,12 +1067,12 @@ ctx.restore();
 
 /* LEVEL FUN: DEKO */
 const FUN_TABLES=[{x:18,y:5},{x:22,y:7},{x:21,y:20},{x:7,y:23}];
+const FUN_BALLOONS=[
+ {x:12,y:5,c:'#e85c8a'},{x:23,y:5,c:'#5db8e8'},{x:27,y:9,c:'#f0c85c'},
+ {x:8,y:21,c:'#8bd18a'},{x:28,y:21,c:'#bd83e8'},{x:36,y:7,c:'#e85c8a'}
+];
 function drawFunDecor(now){
- const balloons=[
-  {x:12,y:5,c:'#e85c8a'},{x:23,y:5,c:'#5db8e8'},{x:27,y:9,c:'#f0c85c'},
-  {x:8,y:21,c:'#8bd18a'},{x:28,y:21,c:'#bd83e8'},{x:36,y:7,c:'#e85c8a'}
- ];
- for(const b of balloons){
+ for(const b of FUN_BALLOONS){
   if(!exploredFunTiles.has(b.x+','+b.y))continue;
   const x=b.x*tile+20,y=b.y*tile+18+Math.sin(now/500+b.x)*2;
   ctx.strokeStyle='rgba(70,55,70,.7)';ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-3,y+22);ctx.stroke();

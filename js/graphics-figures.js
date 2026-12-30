@@ -25,10 +25,10 @@ function shade(h,a){
 
 // Stehende Personen 1,2-fach um die Fuesse skaliert: 36 px hoch, bei 1 m pro Feld etwa 0,9 m in der Draufsicht.
 const PERSON_SCALE=1.2,PERSON_FOOT_Y=11,SEAT_UP_SHIFT=9;
-function sprite(cx,cy,dir,frame,pal,shirt,bob,writing=false){
+function drawPerson(cx,cy,dir,frame,pal,shirt,bob,writing=false){
 ctx.save();
 ctx.translate(cx,cy+PERSON_FOOT_Y);ctx.scale(PERSON_SCALE,PERSON_SCALE);ctx.translate(-cx,-(cy+PERSON_FOOT_Y));
-spriteFigure(cx,cy,dir,frame,pal,shirt,bob,writing);
+drawPersonPixels(cx,cy,dir,frame,pal,shirt,bob,writing);
 ctx.restore();
 }
 // Sitzende Figur: etwas tiefer gesetzt, die Unterschenkel verdecken Bank, Stuhl oder Tisch.
@@ -36,10 +36,10 @@ ctx.restore();
 function drawSeatedFigure(cx,cy,dir,pal,shirt){
  if(dir==='up')cy-=SEAT_UP_SHIFT;
  ctx.save();ctx.beginPath();ctx.rect(cx-30,cy-60,60,60+PERSON_FOOT_Y-4);ctx.clip();
- sprite(cx,cy+5,dir,0,pal,shirt,0);
+ drawPerson(cx,cy+5,dir,0,pal,shirt,0);
  ctx.restore();
 }
-function spriteFigure(cx,cy,dir,frame,pal,shirt,bob,writing,asleep=false){
+function drawPersonPixels(cx,cy,dir,frame,pal,shirt,bob,writing,asleep=false){
 const ox=Math.round(cx)-8,oy=Math.round(cy)-18,side=dir==='left'||dir==='right',mir=dir==='left',shoes='#26201c';
 const R=(x,y,w,h,col,nb)=>{ctx.fillStyle=col;ctx.fillRect(ox+(mir?16-x-w:x),oy+y-(nb?0:bob),w,h)};
 if(!asleep){ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(ox+8,oy+29,8,3,0,0,Math.PI*2);ctx.fill();}
@@ -131,7 +131,7 @@ const BED_SHARE_OFF=[-8,9];
 function drawLyingFigure(px,py,pal,shirt,bed,off=0){
 const head=35;
 ctx.save();ctx.translate(px+head,py+off);ctx.rotate(Math.PI/2);ctx.scale(PERSON_SCALE,PERSON_SCALE);
-spriteFigure(0,18,'down',0,pal,shirt,0,false,true);
+drawPersonPixels(0,18,'down',0,pal,shirt,0,false,true);
 ctx.restore();
 if(!(bed&&bed.kind==='bed'))return;
 const bl=bedBlanketColor(bed),shared=off!==0;
@@ -174,7 +174,7 @@ function updateIvStand(){
  const sx=IV_STAND.x*tile,sy=IV_STAND.y*tile;
  if(worldZone!=='base')ivStandShown=false;
  else if(medWakeT>0)ivStandShown=true;
- else if(ivStandShown&&(sx+14<camX||sx-14>camX+800||sy+6<camY||sy-50>camY+520))ivStandShown=false;
+ else if(ivStandShown&&(sx+14<camX||sx-14>camX+VIEW_W||sy+6<camY||sy-50>camY+VIEW_H))ivStandShown=false;
  return ivStandShown;
 }
 function drawIvStand(armX,armY){
@@ -204,7 +204,6 @@ function drawIvStand(armX,armY){
 
 /* ENTITIES: BACTERIA (BETAEUBUNG & ROTES !), SMILER, STROEMUNGSSCHATTEN & PARTYGAST */
 function drawBacteriaSprite(now){
-if(worldZone!=='level0'||!bacteria.active)return;
 const cx=bacteria.x*tile,cy=bacteria.y*tile;
 const stunned=bacteria.state==='stunned';
 const alert=bacteria.state==='detected'||bacteria.state==='chase';
@@ -304,7 +303,7 @@ ctx.textAlign='left';ctx.lineWidth=1;ctx.restore();
 }
 
 function drawSmilerSprite(now){
-if(worldZone!=='level0'||!smiler.active||smiler.scareTimer>0||!seenNow(smiler.x,smiler.y))return;
+if(!smiler.active||smiler.scareTimer>0||!seenNow(smiler.x,smiler.y))return;
 const cx=smiler.x*tile,cy=smiler.y*tile;
 const pulse=0.82+Math.sin(now/180)*0.18;
 ctx.save();
@@ -321,7 +320,7 @@ ctx.restore();
 }
 
 function drawPoolEntitySprite(now){
-if(worldZone!=='poolrooms'||!poolEntity.active||!seenNow(poolEntity.x,poolEntity.y))return;
+if(!poolEntity.active||!seenNow(poolEntity.x,poolEntity.y))return;
 const cx=poolEntity.x*tile,cy=poolEntity.y*tile;
 const wave=Math.sin(now/240)*3;
 ctx.save();
@@ -408,14 +407,14 @@ function drawPartygoerSprite(now){
 }
 
 /* M.E.G.-FELDTEAMS */
+const SURVEY_OFFSETS=[[-.62,.08],[.02,-.18],[.65,.12],[.08,.62]];
 function drawMegSurveyTeam(now){
  const t=surveyTeams[worldZone];if(!t)return;
  const x=t.x+Math.sin(now/6200+t.seed%11)*.12,y=t.y+Math.cos(now/7100+t.seed%7)*.08;
  const alpha=seenAlpha(x,y);if(alpha<=.02)return;
  ctx.save();ctx.globalAlpha*=alpha;
- const offsets=[[-.62,.08],[.02,-.18],[.65,.12],[.08,.62]];
  for(let i=0;i<t.count;i++){
-  const ox=offsets[i][0],oy=offsets[i][1],px=(x+ox)*tile,py=(y+oy)*tile;
+  const ox=SURVEY_OFFSETS[i][0],oy=SURVEY_OFFSETS[i][1],px=(x+ox)*tile,py=(y+oy)*tile;
   const step=Math.sin(now/150+i*1.7)*1.7;
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(px,py+10,10,4,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=i===1?'#c7a33f':'#e0bd4e';ctx.fillRect(px-7,py-27+step,14,25);

@@ -18,6 +18,7 @@ let fovViewAng=null,fovViewX=0,fovViewY=1,fovLastNow=null,fovViewDark=null;
 const FOV_ADAPT_MS=450,FOV_ADAPT_HARD_MS=90;
 const fovShadeC=document.createElement('canvas'),fovShadeX=fovShadeC.getContext('2d');
 const fovFogC=document.createElement('canvas'),fovFogX=fovFogC.getContext('2d');
+fovFogC.width=VIEW_W;fovFogC.height=VIEW_H;
 let fovShadeImg=null,fovShadePx=null,fovRayWall=-1;
 
 // Rautenwinkel 0..4: steigt mit dem Winkel wie atan2, kostet aber nur eine Division.
@@ -69,7 +70,7 @@ for(let ty=0;ty<h;ty++)for(let tx=0;tx<w;tx++){
 }
 // Ohne Sichtfeld-Nebel: nur die weiche Dunkelkarte, fuer den Lichtschein der Taschenlampe.
 // fovLight bleibt leer; schaltet der Nebel ein, legt updateFovLight alles neu an.
-function smoothDarkMap(){
+function ensureFovDark(){
 const g=getActiveGrid(worldZone);
 if(fovLightW!==g.w*FOV_CELL||fovLightH!==g.h*FOV_CELL||!fovDark){
  fovLightW=g.w*FOV_CELL;fovLightH=g.h*FOV_CELL;fovLightRows=null;buildFovDark(g);
@@ -125,8 +126,8 @@ for(let b=0;b<FOV_RAYS;b++){
  fovRayHit[b]=h;
  if(fovRayWall>=0){const v=fovMixShape(cs,h,R,vd);if(v>fovWallLvl[fovRayWall])fovWallLvl[fovRayWall]=v;}
 }
-const tx0=Math.max(0,Math.floor(camX/tile)-1),tx1=Math.min(g.w,Math.ceil((camX+800)/tile)+1);
-const ty0=Math.max(0,Math.floor(camY/tile)-1),ty1=Math.min(g.h,Math.ceil((camY+520)/tile)+1);
+const tx0=Math.max(0,Math.floor(camX/tile)-1),tx1=Math.min(g.w,Math.ceil((camX+VIEW_W)/tile)+1);
+const ty0=Math.max(0,Math.floor(camY/tile)-1),ty1=Math.min(g.h,Math.ceil((camY+VIEW_H)/tile)+1);
 // Wand in der Innenecke: so hell wie die schwaecher beleuchtete ihrer beiden Nachbarwaende.
 for(let ty=ty0;ty<ty1;ty++)for(let tx=tx0;tx<tx1;tx++){
  const wi=ty*gw+tx;
@@ -271,7 +272,7 @@ const g=getActiveGrid(worldZone),
  set=exploredSetOf(worldZone);
 const RM=getFogRadius()*FOV_FWD,px=player.x,py=player.y,inv=1/FOV_CELL;
 const cx0=Math.max(0,Math.floor(camX/FOV_CPX)-1),cy0=Math.max(0,Math.floor(camY/FOV_CPX)-1);
-const cw=Math.min(fovLightW-cx0,Math.ceil(800/FOV_CPX)+3),ch=Math.min(fovLightH-cy0,Math.ceil(520/FOV_CPX)+3);
+const cw=Math.min(fovLightW-cx0,Math.ceil(VIEW_W/FOV_CPX)+3),ch=Math.min(fovLightH-cy0,Math.ceil(VIEW_H/FOV_CPX)+3);
 if(cw<=0||ch<=0)return;
 if(!fovShadeImg||fovShadeImg.width!==cw||fovShadeImg.height!==ch){
  fovShadeC.width=cw;fovShadeC.height=ch;fovShadeImg=fovShadeX.createImageData(cw,ch);
@@ -283,7 +284,7 @@ const kx0=Math.floor(cx0*inv)-1,ky0=Math.floor(cy0*inv)-1,
  kw=Math.floor((cx0+cw-1)*inv)-kx0+3,kh=Math.floor((cy0+ch-1)*inv)-ky0+3;
 const known=new Uint8Array(kw*kh);
 for(let y=0;y<kh;y++)for(let x=0;x<kw;x++)known[y*kw+x]=set.has((kx0+x)+','+(ky0+y))?1:0;
-const vd=fovViewDark,lv=1-vd,drift=(fovLastNow||0)*FOV_NOISE_DRIFT,nk=1/FOV_NOISE_TILES,R2=FOV_LIT_REACH*FOV_LIT_REACH;
+const vd=fovViewDark,lv=1-vd,drift=fovLastNow*FOV_NOISE_DRIFT,nk=1/FOV_NOISE_TILES,R2=FOV_LIT_REACH*FOV_LIT_REACH;
 // Der Nebel selbst (Dichte vor dem Licht und Farbe) aendert sich nur ueber halbe Felder: er wird auf einem Gitter
 // je 2 x 2 Zellen berechnet, je Zelle nur gemischt. Die Verwirbelung ist je eine Sinuswelle ueber Zeilen und Spalten.
 const nw=(cw>>1)+2,nh=(ch>>1)+2,fogA=new Float32Array(nw*nh),fogC=new Uint32Array(nw*nh);
@@ -363,8 +364,7 @@ const flush=(t0,t1,ty,a)=>{
  k.restore();
 };
 const cxr=Math.round(camX),cyr=Math.round(camY),k=fovFogX;
-if(fovFogC.width!==800||fovFogC.height!==520){fovFogC.width=800;fovFogC.height=520;}
-k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,800,520);k.setTransform(1,0,0,1,-cxr,-cyr);
+k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,VIEW_W,VIEW_H);k.setTransform(1,0,0,1,-cxr,-cyr);
 k.imageSmoothingEnabled=true;k.imageSmoothingQuality='low';
 for(let ty=fr0;ty<=fr1;ty++){
  let start=ft0,runA=flatPx(ft0,ty);
@@ -373,7 +373,7 @@ for(let ty=fr0;ty<=fr1;ty++){
   if(a!==runA||a===-2){flush(start,tx,ty,runA);start=tx;runA=a;}
  }
 }
-ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(fovFogC,cxr,cyr,800,520);
+ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(fovFogC,cxr,cyr,VIEW_W,VIEW_H);
 if(fovViewDark<1)drawFovOutlines(g,set,Math.max(0,ft0),Math.min(g.w-1,ft1),Math.max(0,fr0),Math.min(g.h-1,fr1));
 ctx.restore();
 }
@@ -443,7 +443,7 @@ let simpleRows=null,simpleW=0,simpleH=0,simpleExp=null,simpleSeen=null,simpleT=n
  simpleViewDark=null,simpleLastNow=null;
 const simpleFogC=document.createElement('canvas'),simpleFogX=simpleFogC.getContext('2d');
 const simpleFogBC=document.createElement('canvas'),simpleFogBX=simpleFogBC.getContext('2d');
-simpleFogBC.width=400;simpleFogBC.height=260;
+simpleFogBC.width=VIEW_W/2;simpleFogBC.height=VIEW_H/2;
 let simpleFogImg=null,simpleFogPx=null;
 function updateSimpleSight(now){
 const g=getActiveGrid(worldZone),set=exploredSetOf(worldZone);
@@ -452,8 +452,8 @@ if(g.rows!==simpleRows||g.w!==simpleW||g.h!==simpleH){
  simpleExp=new Float32Array(g.w*g.h);simpleSeen=new Float32Array(g.w*g.h);simpleT=new Float64Array(g.w*g.h).fill(-1e9);
 }
 // Rand wie beim Zeichnen der Moebel: lange Stuecke ragen bis 6 Felder links und 2 oben ins Bild.
-const x0=Math.max(0,Math.floor(camX/tile)-7),x1=Math.min(g.w-1,Math.floor((camX+800)/tile)+2);
-const y0=Math.max(0,Math.floor(camY/tile)-3),y1=Math.min(g.h-1,Math.floor((camY+520)/tile)+2);
+const x0=Math.max(0,Math.floor(camX/tile)-7),x1=Math.min(g.w-1,Math.floor((camX+VIEW_W)/tile)+2);
+const y0=Math.max(0,Math.floor(camY/tile)-3),y1=Math.min(g.h-1,Math.floor((camY+VIEW_H)/tile)+2);
 // Fast alle Felder haben dasselbe dt: die Faktoren werden nur fuer ein anderes dt neu berechnet.
 let kdt=NaN,kin=0,kout=0;
 for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
@@ -467,21 +467,21 @@ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
  simpleSeen[i]=sv+(s-sv)*(s>sv?kin:kout);
 }
 // Dunkelheit am Standort, wie in updateFovLight nachgefuehrt.
-smoothDarkMap();
+ensureFovDark();
 const dt=simpleLastNow===null?16.7:Math.max(0,Math.min(100,now-simpleLastNow));
 simpleLastNow=now;
-simpleViewDark=adaptViewDark(simpleViewDark,darkAtPlayer()||0,dt);
+simpleViewDark=adaptViewDark(simpleViewDark,darkAtPlayer(),dt);
 }
 function drawSimpleFog(){
 if(fovActive()||!fogZone()||!simpleSeen)return;
 // Auch ueber den Kartenrand hinaus: dort gilt alles als unerkundet.
 const w=simpleW,h=simpleH,x0=Math.floor(camX/tile)-1,y0=Math.floor(camY/tile)-1;
-const nw=Math.floor((camX+800)/tile)+1-x0,nh=Math.floor((camY+520)/tile)+1-y0;
+const nw=Math.floor((camX+VIEW_W)/tile)+1-x0,nh=Math.floor((camY+VIEW_H)/tile)+1-y0;
 if(!simpleFogImg||simpleFogImg.width!==nw||simpleFogImg.height!==nh){
  simpleFogC.width=nw;simpleFogC.height=nh;simpleFogImg=simpleFogX.createImageData(nw,nh);
  simpleFogPx=new Uint32Array(simpleFogImg.data.buffer);
 }
-const vd=simpleViewDark||0,lv=1-vd,mem=SIMPLE_MEM_DARK*vd+SIMPLE_MEM_LIT*lv,nk=1/FOV_NOISE_TILES;
+const vd=simpleViewDark,lv=1-vd,mem=SIMPLE_MEM_DARK*vd+SIMPLE_MEM_LIT*lv,nk=1/FOV_NOISE_TILES;
 const fogAt=(x,y)=>{
  if(x<0||y<0||x>=w||y>=h)return 1;
  const i=y*w+x,e=simpleExp[i];
@@ -503,10 +503,10 @@ simpleFogX.putImageData(simpleFogImg,0,0);
 // Glaettendes Hochskalieren ist teuer: es geschieht in Viertelaufloesung (400 x 260) auf simpleFogBC,
 // das danach ohne Glaettung vergroessert ins Bild kommt. Der Nebel ist so weich, dass die Stufen nicht auffallen.
 const cxr=Math.round(camX),cyr=Math.round(camY),k=simpleFogBX;
-k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,400,260);k.setTransform(.5,0,0,.5,-cxr/2,-cyr/2);
+k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,VIEW_W/2,VIEW_H/2);k.setTransform(.5,0,0,.5,-cxr/2,-cyr/2);
 k.imageSmoothingEnabled=true;
 k.drawImage(simpleFogC,0,0,nw,nh,(x0+.5)*tile,(y0+.5)*tile,nw*tile,nh*tile);
-ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(simpleFogBC,cxr,cyr,800,520);ctx.restore();
+ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(simpleFogBC,cxr,cyr,VIEW_W,VIEW_H);ctx.restore();
 }
 
 /* GERAEUSCHSPUREN: HOERBARES AUSSERHALB DES BLICKS (NUR ANZEIGE) */
@@ -538,9 +538,9 @@ function soundSources(){
  return s;
 }
 function drawSoundMarks(now){
- if(!fogZone()){soundTracks={};soundPrints=[];soundWords=[];return;}
- if(soundZone!==worldZone){soundZone=worldZone;soundTracks={};soundPrints=[];soundWords=[];}
- const onScreen=(x,y)=>x*tile>camX&&x*tile<camX+800&&y*tile>camY&&y*tile<camY+520;
+ if(soundZone!==worldZone||!fogZone()){soundZone=worldZone;soundTracks={};soundPrints=[];soundWords=[];}
+ if(!fogZone())return;
+ const onScreen=(x,y)=>x*tile>camX&&x*tile<camX+VIEW_W&&y*tile>camY&&y*tile<camY+VIEW_H;
  for(const s of soundSources()){
   const t=soundTracks[s.id];
   if(!t){soundTracks[s.id]={x:s.x,y:s.y,side:1,word:0};continue;}
