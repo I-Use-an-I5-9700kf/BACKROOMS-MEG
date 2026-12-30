@@ -7,8 +7,7 @@ const people=[
  day:{x:36.5,y:20.5,loc:"Trainingshalle",act:"Training"},
  evening:{x:6.5,y:3.5,loc:"Gaming-Ecke",act:"Zocken"},
  night:{x:5.5,y:2.5,loc:"Quartier",act:"Schlafen"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'elena',name:"Elena",x:24.5,y:2.5,color:"#6e8c68",role:"Explorerin \u00b7 Kartografin und Trainerin.",
  text:"Elena: Jonas. Gut, dass du da bist. Ich k\u00fcmmere mich um Kartografie, Training und die Vorbereitung der Expeditionen.",
  schedule:{
@@ -16,8 +15,7 @@ const people=[
  day:{x:25.5,y:4.5,loc:"Leitstelle",act:"Expeditionen koordinieren"},
  evening:{x:38.5,y:2.5,loc:"Kantine",act:"Abendessen"},
  night:{x:16.5,y:4.5,loc:"Aufenthaltsraum",act:"Berichte lesen"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'miller',name:"Miller",x:31.5,y:4.5,color:"#8a765e",role:"Captain \u00b7 Vorgesetzter und Missionsleiter.",
  text:"Miller: Jonas. Ich bin f\u00fcr die Einsatzplanung und die Sicherheit unserer Teams verantwortlich. Keine Expedition ohne Vorbereitung und R\u00fcckmeldung.",
  schedule:{
@@ -25,8 +23,7 @@ const people=[
  day:{x:31.5,y:3.5,loc:"Miller-B\u00fcro",act:"Missionsplanung"},
  evening:{x:38.5,y:2.5,loc:"Kantine",act:"Abendessen"},
  night:{x:31.5,y:4.5,loc:"Miller-B\u00fcro",act:"Schicht\u00fcbergabe"}
- },
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+ }},
 {id:'darwin',name:"Darwin",x:27.5,y:12.5,color:"#587f83",role:"Technischer Architekt \u00b7 CHAOS Watchdog.",
  text:"Darwin: Ich halte die technischen Systeme der Basis im Blick. Am CHAOS Watchdog arbeite ich weiter, sobald die n\u00e4chste Wartungsrunde abgeschlossen ist.",
  schedule:{
@@ -34,8 +31,7 @@ const people=[
  day:{x:26.5,y:12.5,loc:"Werkstatt",act:"CHAOS Watchdog warten"},
  evening:{x:16.5,y:4.5,loc:"Aufenthaltsraum",act:"Pause"},
  night:{x:27.5,y:12.5,loc:"Werkstatt",act:"System\u00fcberwachung"}
- },
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+ }},
 {id:'david',name:"David",x:5.5,y:11.5,color:"#568a91",role:"Technik und Kommunikation.",
  text:"David: Funkger\u00e4te sind geladen. Das interne M.E.G.-Netz l\u00e4uft stabil. Falls du drau\u00dfen ein Signal verlierst, melde dich \u00fcber Kanal 3.",
  schedule:{
@@ -43,8 +39,7 @@ const people=[
  day:{x:26.5,y:11.5,loc:"Werkstatt",act:"Technik warten"},
  evening:{x:5.5,y:11.5,loc:"Funkraum",act:"Frequenzen \u00fcberwachen"},
  night:{x:5.5,y:11.5,loc:"Funkraum",act:"Nachtfunk / Bereitschaft"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'weber',name:"Dr. Weber",x:13.5,y:11.5,color:"#9a85a6",role:"Forschungsleitung.",
  text:"Dr. Weber: Ich werte gerade die letzten Messdaten aus. In der Medizinstation lagern frische Verbandsp\u00e4ckchen \u2014 halte deinen Zustand immer im Blick.",
  schedule:{
@@ -52,8 +47,7 @@ const people=[
  day:{x:33.5,y:11.5,loc:"Medizinstation",act:"Medizinische Versorgung"},
  evening:{x:13.5,y:11.5,loc:"Labor",act:"Forschungsnotizen"},
  night:{x:13.5,y:11.5,loc:"Labor",act:"Sp\u00e4te Auswertung"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'thomas',name:"Thomas",x:36.5,y:2.5,color:"#a87955",role:"Zur\u00fcckgekehrtes Teammitglied.",
  text:"Thomas: Sch\u00f6n, dich zu sehen, Jonas. Nach allem, was im Au\u00dfenlager 07 passiert ist, tut eine Pause im Aufenthaltsraum richtig gut.",
  schedule:{
@@ -61,8 +55,7 @@ const people=[
  day:{x:16.5,y:4.5,loc:"Aufenthaltsraum",act:"Lesen / Erholen"},
  evening:{x:16.5,y:4.5,loc:"Aufenthaltsraum",act:"Gespr\u00e4che"},
  night:{x:17.5,y:2.5,loc:"Aufenthaltsraum",act:"Schlafen"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'sara',name:"Sara Khan",x:3.5,y:21.5,color:"#7a8c6e",role:"Kartografin \u00b7 Wohnquartier A",
  text:"Sara Khan: Ich zeichne die Korridore von Level 0 nach. Wenn du etwas Ungew\u00f6hnliches siehst, sag Bescheid.",
  schedule:{
@@ -70,8 +63,7 @@ const people=[
  day:{x:26.5,y:4.5,loc:"Leitstelle",act:"Karten abgleichen"},
  evening:{x:22.5,y:20.5,loc:"Gemeinschaftsraum",act:"Skizzen zeichnen"},
  night:{x:2.5,y:20.5,loc:"Wohnquartier A",act:"Schlafen"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'noah',name:"Noah Berger",x:9.5,y:20.5,color:"#6b7d8c",role:"Sicherheit \u00b7 Wohnquartier B",
  text:"Noah Berger: Nachtschichten in Level 0 sind kein Spa\u00df. Hier im Quartier kann man wenigstens durchatmen.",
  schedule:{
@@ -79,8 +71,7 @@ const people=[
  day:{x:34.5,y:19.5,loc:"Trainingshalle",act:"Patrouille / Training"},
  evening:{x:40.5,y:2.5,loc:"Kantine",act:"Abendessen"},
  night:{x:9.5,y:19.5,loc:"Wohnquartier B",act:"Schlafen"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'lena',name:"Lena Vogt",x:35.5,y:11.5,color:"#9a7a6a",role:"Medizinische Assistenz",
  text:"Lena Vogt: Dr. Weber braucht immer frische Verb\u00e4nde. Falls du welche findest, bring sie zur Medizinstation.",
  schedule:{
@@ -88,8 +79,7 @@ const people=[
  day:{x:36.5,y:11.5,loc:"Medizinstation",act:"Patienten betreuen"},
  evening:{x:20.5,y:20.5,loc:"Gemeinschaftsraum",act:"Lesen"},
  night:{x:14.5,y:20.5,loc:"Wohnquartier C",act:"Schlafen"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'hayes',name:"Hayes",x:21.5,y:11.5,color:"#7a6b8c",role:"Analyse & Berichte",
  text:"Hayes: Ich werte die Feldberichte aus. Outpost 07 taucht in den alten Protokollen \u00f6fter auf, als mir lieb ist.",
  schedule:{
@@ -97,8 +87,7 @@ const people=[
  day:{x:21.5,y:11.5,loc:"Hayes-B\u00fcro",act:"Analysieren"},
  evening:{x:41.5,y:3.5,loc:"Kantine",act:"Abendessen"},
  night:{x:21.5,y:11.5,loc:"Hayes-B\u00fcro",act:"Sp\u00e4te Auswertung"}
-},
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+}},
 {id:'robert',name:"Robert",x:52.5,y:20.5,color:"#b8794e",role:"M.E.G.-Fahrzeugtechniker \u00b7 Garagenmeister",
  text:"Robert: Hey, Jonas! Ich k\u00fcmmere mich um unsere Fahrzeuge. Das Golfkart ist einsatzbereit \u2013 ich pr\u00fcfe regelm\u00e4\u00dfig Akku, Reifen und Lenkung. Wenn du Sch\u00e4den bemerkst, komm direkt zu mir.",
  schedule:{
@@ -106,8 +95,7 @@ const people=[
   day:{x:50.5,y:20.5,loc:"Fahrzeuggarage",act:"Wartung und Reparaturen"},
   evening:{x:53.5,y:21.5,loc:"Fahrzeuggarage",act:"Werkzeug sortieren"},
   night:{x:52.5,y:20.5,loc:"Fahrzeuggarage",act:"Bereitschaft"}
- },
- path:[],repathTimer:0,lastDir:"down",walkT:0,moving:false},
+ }},
 {id:'maartje',name:'Maartje',x:52.5,y:14.5,color:'#9b83a8',role:'Bibliothekarin \u00b7 Archiv und Lesesaal',
  text:'Maartje: Hallo! Willkommen in der M.E.G.-Bibliothek. Hier findest du Karten, Expeditionsberichte und Hintergrundwissen zu den Levels. Wenn du etwas suchst, helfe ich dir gern weiter.',
  schedule:{
@@ -115,9 +103,9 @@ const people=[
   day:{x:54.5,y:12.5,loc:'Bibliothek',act:'B\u00fccher ausgeben und Archiv verwalten'},
   evening:{x:54.5,y:12.5,loc:'Bibliothek',act:'R\u00fcckgaben sortieren'},
   night:{x:55.5,y:12.5,loc:'Bibliothek',act:'Lesen und Archiv abschlie\u00dfen'}
- },
- path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false}
+ }}
 ];
+people.forEach(p=>Object.assign(p,{path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false}));
 
 function snapPoint(o){const tx=Math.floor(o.x),ty=Math.floor(o.y);
 if(tx>=0&&ty>=0&&tx<W&&ty<H&&map[ty][tx]==='.'&&!PROP_GRID[ty][tx])return;
@@ -228,8 +216,7 @@ function claimNpcGoal(goal,claimed){
  claimed.add(f.x+','+f.y);return {...goal,x:f.x+.5,y:f.y+.5};
 }
 function npcGoal(p,ph){
- const main=p.schedule[ph]||p.schedule.morning;
- const extra=(NPC_ROUTINES[p.id]&&NPC_ROUTINES[p.id][ph])||[];
+ const main=p.schedule[ph],extra=NPC_ROUTINES[p.id][ph]||[];
  const list=[main,extra[0]||main,extra[1]||main];
  const mins=((worldMinutes%1440)+1440-360)%1440;
  const a=ph==='night'?main:list[Math.floor(mins/100)%3];
@@ -245,7 +232,7 @@ function npcGoal(p,ph){
 const MEAL_ACT=/Fr\u00fchst\u00fcck|Mittagspause|Abendessen/;
 const CANTEEN_COUNTER={x:36.5,y:2.5},COUNTER_WAIT=3;
 function canteenGoal(p,g,claimed,sec){
- if(g.loc!=='Kantine'||!MEAL_ACT.test(g.act||'')){p.mealGot=false;p.mealT=0;return claimNpcGoal(g,claimed);}
+ if(g.loc!=='Kantine'||!MEAL_ACT.test(g.act)){p.mealGot=false;p.mealT=0;return claimNpcGoal(g,claimed);}
  if(!p.mealGot){
   const c=claimNpcGoal({...g,x:CANTEEN_COUNTER.x,y:CANTEEN_COUNTER.y},claimed);
   if(hyp(p.x-c.x,p.y-c.y)<0.3){p.mealT=(p.mealT||0)+sec;if(p.mealT>=COUNTER_WAIT){p.mealGot=true;p.mealT=0;}}
@@ -333,6 +320,13 @@ return false;
 }
 /* TUEREN FUER NPCS (BASIS & LEVEL 0) */
 let npcDoorScanTimer=0,npcDoorScanElapsed=0;
+// Eine von selbst geoeffnete Tuer faellt DOOR_AUTO_CLOSE_S nach dem Letzten wieder zu.
+const DOOR_AUTO_CLOSE_S=2.5;
+function autoCloseDoor(d,busy,sec){
+ if(busy){d.idle=0;return;}
+ d.idle=(d.idle||0)+sec;
+ if(d.idle>DOOR_AUTO_CLOSE_S){d.open=false;d.autoOpen=false;d.idle=0;}
+}
 function updateNpcDoors(dt){
 if(worldZone!=='base')return;
 // Schliessen jeden Tick, damit es genau an der Tuer passiert; Oeffnen reicht alle 0,25 s.
@@ -343,11 +337,8 @@ for(const d of doors){
  const cx=doorCX(d),cy=d.y+.5,through=throughDoor(d,cx,cy);
  const pl=hyp(player.x-cx,player.y-cy)<1.7;
  if(through&&!d.open){d.open=true;d.autoOpen=true;d.idle=0;if(pl)playSfx(d.kind==='level0Gate'?'gate':'door')}
- // Nordtor und Garagentor sind Automatiktore: sie fahren 2,5 s nach dem Letzten von selbst zu.
- else if(d.kind&&d.open&&d.autoOpen){
-  const near=people.some(p=>hyp(p.x-cx,p.y-cy)<1.5);
-  if(through||near||pl)d.idle=0;else{d.idle=(d.idle||0)+sec;if(d.idle>2.5){d.open=false;d.autoOpen=false;d.idle=0}}
- }
+ // Nordtor und Garagentor sind Automatiktore.
+ else if(d.kind&&d.open&&d.autoOpen)autoCloseDoor(d,through||pl||people.some(p=>hyp(p.x-cx,p.y-cy)<1.5),sec);
 }
 }
 // Wer (ausser skip) gleich durch die Tuer geht: nah dran und das Tuerfeld unter den naechsten Wegpunkten.
@@ -406,7 +397,7 @@ function doorChore(p,g){
  return g;
 }
 // Level 0: Markus, die Bacteria und Leon oeffnen eine Tuer, wenn ihr Weg hindurchfuehrt.
-// Von selbst geoeffnete Tueren fallen 2,5 s nach dem Letzten wieder zu. Jonas hoert das Knarren bis 6 Felder weit.
+// Von selbst geoeffnete Tueren fallen danach wieder zu (autoCloseDoor). Jonas hoert das Knarren bis 6 Felder weit.
 const LEVEL0_DOOR_SLAM_S=180,LEVEL0_DOOR_BEHIND_P=0.1;
 function updateLevel0Doors(dt){
 if(worldZone!=='level0')return;
@@ -423,13 +414,7 @@ for(const {x,y} of level0DoorTiles()){
  }
  const pl=hyp(player.x-cx,player.y-cy);
  if(passing&&!cur.open){const d=level0DoorFor(x,y);d.open=true;d.autoOpen=true;d.idle=0;if(pl<6)playSfx('door');}
- else if(cur.open&&cur.autoOpen){
-  if(passing||near||pl<1.7)cur.idle=0;
-  else{
-   cur.idle+=sec;
-   if(cur.idle>2.5){cur.open=false;cur.autoOpen=false;cur.idle=0;}
-  }
- }
+ else if(cur.open&&cur.autoOpen)autoCloseDoor(cur,passing||near||pl<1.7,sec);
  // Eine offen gelassene Tuer knallt selten von selbst zu,
  // im Schnitt nach LEVEL0_DOOR_SLAM_S Sekunden, nie auf jemanden.
  // Ist Jonas gerade hindurchgegangen, knallt sie mit LEVEL0_DOOR_BEHIND_P 0,6 bis 2,5 s spaeter hinter ihm zu.
@@ -482,12 +467,11 @@ function markusLoc(){return markusLocEl||(markusLocEl=document.getElementById('l
 function updateMarkusShift(ph){
  if(ph==='night'&&!markusAtBase){
   markusAtBase=true;markus.moving=false;markus.path=[];
-  setLocText(markusLoc(),'Basis \u00b7 Quartier C (schl\u00e4ft)');
   if(worldZone==='level0')
    msg.textContent='Markus meldet sich ab: Er kehrt f\u00fcr die Nachtruhe zur M.E.G.-Basis zur\u00fcck.';
   save();
  }else if(ph==='morning'&&markusAtBase){
-  markusAtBase=false;markus.x=11.5;markus.y=6.5;markus.wpIdx=0;markus.path=[];markus.moving=false;
+  markusAtBase=false;markus.x=MARKUS_START.x;markus.y=MARKUS_START.y;markus.wpIdx=0;markus.path=[];markus.moving=false;
   setLocText(markusLoc(),'Level 0 (Feld)');
   msg.textContent='Markus ist ausgeruht und wieder in Level 0 im Einsatz.';
   save();
@@ -526,16 +510,15 @@ function updateBaseNpc(p,ph,claimed,avoid,dt){
   p.moving=false;
   return;
  }
+ if(!p.locEl)p.locEl=document.getElementById('loc_'+p.name.replace(/[^A-Za-z0-9]+/g,'_'));
  if(p.id==='robert'&&robertOilChangeEventTimer>0){
   p.actKind='work';p.moving=false;p.path=[];
-  if(!p.locEl)p.locEl=document.getElementById('loc_Robert');
   setLocText(p.locEl,'\u00d6lwechsel am Golfkart \u00b7 Fahrzeuggarage');
   return;
  }
  const goal=doorChore(p,canteenGoal(p,npcGoal(p,ph),claimed,sec));
- p.actKind=goal.kind;p.currentAct=goal.act||'';p.currentLoc=goal.loc||'';
- if(!p.locEl)p.locEl=document.getElementById('loc_'+p.name.replace(/[^A-Za-z0-9]+/g,'_'));
- setLocText(p.locEl,(goal.act?goal.act+' \u00b7 ':'')+(goal.loc||''));
+ p.actKind=goal.kind;p.currentAct=goal.act;p.currentLoc=goal.loc;
+ setLocText(p.locEl,goal.act+' \u00b7 '+goal.loc);
  if(dlg&&dlg.npc.name===p.name){p.moving=false;return;}
  if(p.id==='leon'&&leonFollowing)p.socialHold=0;
  if(p.socialHold>0){
@@ -546,7 +529,6 @@ function updateBaseNpc(p,ph,claimed,avoid,dt){
   leonFollowStep(p,dt);
   return;
  }
- if(worldZone!=='base'){p.moving=false;return;}
  walkBaseNpc(p,goal,dt,avoid);
 }
 function leonNpc(){return people.find(q=>q.id==='leon');}
@@ -570,7 +552,7 @@ function leonFollowStep(p,dt){
   const f=freeSpotNear(gx,gy,zone,pathBlocked);
   if(f){p.x=f.x;p.y=f.y;p.path=[];gap=hyp(gx-p.x,gy-p.y);}
  }
- if(gap>1.05)stepEntityAlongPath(p,gx,gy,gap>2.5?4.8:1.7,dt,zone,[]);
+ if(gap>1.05)stepEntityAlongPath(p,gx,gy,gap>2.5?4.8:1.7,dt,zone);
  else{p.moving=false;p.path=[];}
  if(zone==='level0')revealFogAt(p.x,p.y,2,'level0');
 }
@@ -702,12 +684,14 @@ function updateNpcSocial(dt){
 
 /* LEVEL 0: MARKUS IM FELD */
 let markusAtBase=false;
+// Einsatzbeginn am Morgen und bei jeder Expedition; unter MARKUS_WEAK_HP weicht Markus zurueck.
+const MARKUS_START={x:11.5,y:6.5},MARKUS_WEAK_HP=25;
 const markus={
  id:'markus',
  name:"Markus",
  role:"M.E.G.-Feldbeobachter (Level 0)",
  color:"#5d8776",
- x:11.5,y:6.5,
+ ...MARKUS_START,
  dir:"down",
  walkT:0,
  writing:false,
@@ -716,7 +700,7 @@ const markus={
  fleeingBacteria:false,
  tranqAmmo:2, // Begrenzter Vorrat an Betaeubungspfeilen fuer Notfaelle
  tranqCooldown:0,
- hp:100,          // Markus weicht unter 25 zurueck und erholt sich langsam
+ hp:100,          // erholt sich langsam, solange kein Kampf laeuft
  attackCd:0,
  swingT:0,
  retreatT:0,
@@ -755,7 +739,7 @@ function updateMarkusField(dt){
 function markusFight(distB,dt){
  markus.alertedTimer=4.2;
  markus.writing=false;
- const weak=markus.hp<25;
+ const weak=markus.hp<MARKUS_WEAK_HP;
  if(weak||markus.retreatT>0){
   markus.fleeingBacteria=true;
   // Notfall-Betaeubungspfeil nur in akuter Bedraengnis (<2.2 Kacheln), mit begrenztem Vorrat
@@ -773,7 +757,7 @@ function markusFight(distB,dt){
   }else{
    const awayX=Math.max(2,Math.min(W0-3,markus.x+(markus.x-bacteria.x)*2.4));
    const awayY=Math.max(2,Math.min(H0-3,markus.y+(markus.y-bacteria.y)*2.4));
-   stepEntityAlongPath(markus,awayX,awayY,2.1,dt,'level0',[]);
+   stepEntityAlongPath(markus,awayX,awayY,2.1,dt,'level0');
   }
  }else{
   markus.fleeingBacteria=false;
@@ -782,7 +766,7 @@ function markusFight(distB,dt){
    markus.dir=faceTo(markus.x,markus.y,bacteria.x,bacteria.y);
    if(markus.attackCd<=0)markusAttack();
   }else{
-   stepEntityAlongPath(markus,bacteria.x,bacteria.y,2.0,dt,'level0',[]);
+   stepEntityAlongPath(markus,bacteria.x,bacteria.y,2.0,dt,'level0');
   }
  }
 }
@@ -798,7 +782,7 @@ function markusPatrol(dt){
   }
  }else{
   const wp=markus.waypoints[markus.wpIdx];
-  const reached=stepEntityAlongPath(markus,wp.x,wp.y,1.65,dt,'level0',[]);
+  const reached=stepEntityAlongPath(markus,wp.x,wp.y,1.65,dt,'level0');
   if(reached||hyp(wp.x-markus.x,wp.y-markus.y)<0.22){
    markus.writing=true;
    markus.writeTimer=3.0+simRand()*2.0;
@@ -823,6 +807,10 @@ function markusAttack(){
 /* LEVEL 0: BACTERIA MIT PATROUILLE, ENTDECKUNG (!), VERFOLGUNG, SUCHE & BETAEUBUNG */
 // Hoechsttempo der Verfolgung in m/s (Spieler rennt 4 m/s).
 const BACTERIA_CHASE_MPS=3,BACTERIA_LASH_REACH=1.3;
+// Sichtweite in Feldern, Suchdauer nach verlorenem Sichtkontakt und Pause zwischen zwei Lauten in Sekunden.
+const BACTERIA_SIGHT=8,BACTERIA_SEARCH_S=6.5,BACTERIA_SOUND_S=5.5;
+// So nah muss eine Entity Jonas kommen, um ihn zu erwischen.
+const ENTITY_HIT_REACH=0.75;
 const bacteria={
  active:false,
  lashCd:0,
@@ -899,16 +887,16 @@ function bacteriaHunt(dt){
  const sec=dt/1000;
  const dPlayer=playerHidden?999:hyp(player.x-bacteria.x,player.y-bacteria.y);
  // Die Tentakel reichen gut ein Feld weit: wer hineingeraet, bekommt einen Hieb, hoechstens einen pro Sekunde.
- if(dPlayer<BACTERIA_LASH_REACH&&dPlayer>=0.75&&bacteria.lashCd<=0&&
+ if(dPlayer<BACTERIA_LASH_REACH&&dPlayer>=ENTITY_HIT_REACH&&bacteria.lashCd<=0&&
   hasLineOfSight(bacteria.x,bacteria.y,player.x,player.y,'level0')){
   const lDmg=Math.max(1,Math.round(3*equipEffect().dmg));
   health=Math.min(health,Math.max(10,health-lDmg));bacteria.lashCd=1;bacteria.lashT=0.35;
   playSfx('bacteriaAttack');syncProfileUI();
   msg.textContent='Ein Tentakel der Bacteria trifft dich! (-'+lDmg+' Gesundheit)';
  }
- const canSeePlayer=dPlayer<8.0&&hasLineOfSight(bacteria.x,bacteria.y,player.x,player.y,'level0');
+ const canSeePlayer=dPlayer<BACTERIA_SIGHT&&hasLineOfSight(bacteria.x,bacteria.y,player.x,player.y,'level0');
  const dMarkus=hyp(markus.x-bacteria.x,markus.y-bacteria.y);
- const canSeeMarkus=!markusAtBase&&dMarkus<8.0&&hasLineOfSight(bacteria.x,bacteria.y,markus.x,markus.y,'level0');
+ const canSeeMarkus=!markusAtBase&&dMarkus<BACTERIA_SIGHT&&hasLineOfSight(bacteria.x,bacteria.y,markus.x,markus.y,'level0');
  // Einmal umschalten: die Suche laeuft dann ab, und die Bacteria zieht weiter, statt vor der Klappe zu warten.
  if(playerHidden&&bacteria.targetKind==='player'&&(bacteria.state==='chase'||bacteria.state==='detected')){
   bacteria.state='search';bacteria.searchTimer=4.5;bacteria.targetKind=null;bacteria.path=[];
@@ -922,25 +910,26 @@ function bacteriaHunt(dt){
   bacteria.moving=false;
   if(bacteria.detectTimer<=0){
    bacteria.state='chase';
-   bacteria.searchTimer=6.5;
+   bacteria.searchTimer=BACTERIA_SEARCH_S;
    bacteria.path=[];
   }
  }else if(bacteria.state==='chase'){
   bacteriaChase(dt,dPlayer,dMarkus);
  }else if(bacteria.state==='search'){
   bacteria.searchTimer-=sec;
-  stepEntityAlongPath(bacteria,bacteria.lastKnownX,bacteria.lastKnownY,1.75,dt,'level0',[]);
+  stepEntityAlongPath(bacteria,bacteria.lastKnownX,bacteria.lastKnownY,1.75,dt,'level0');
   if(bacteria.searchTimer<=0){
    bacteria.state='patrol';bacteria.targetKind=null;bacteria.path=[];
   }
  }else{
   const wp=bacteria.waypoints[bacteria.wpIdx];
-  const reached=stepEntityAlongPath(bacteria,wp.x,wp.y,1.55,dt,'level0',[]);
+  const reached=stepEntityAlongPath(bacteria,wp.x,wp.y,1.55,dt,'level0');
   if(reached||hyp(wp.x-bacteria.x,wp.y-bacteria.y)<0.25){
    bacteria.wpIdx=(bacteria.wpIdx+1)%bacteria.waypoints.length;
   }
  }
 }
+function bacteriaTarget(){return bacteria.targetKind==='markus'?markus:player;}
 function bacteriaSight(spottedKind){
  if(spottedKind){
   if(bacteria.state==='patrol'||bacteria.state==='search'){
@@ -948,7 +937,7 @@ function bacteriaSight(spottedKind){
    bacteria.detectTimer=0.55;
    bacteria.targetKind=spottedKind;
    playSfx('bacteriaAlert');
-   bacteria.soundCooldown=5.5;
+   bacteria.soundCooldown=BACTERIA_SOUND_S;
    if(spottedKind==='markus'){
     markus.alertedTimer=4.5;
     msg.textContent='BACTERIA ENTDECKT MARKUS! Ein rotes \u201e!\u201c erscheint \u2014 Bacteria sprintet auf Markus zu!';
@@ -958,27 +947,25 @@ function bacteriaSight(spottedKind){
   }else{
    bacteria.state='chase';
    bacteria.targetKind=spottedKind;
-   bacteria.searchTimer=6.5;
-   bacteria.lastKnownX=spottedKind==='markus'?markus.x:player.x;
-   bacteria.lastKnownY=spottedKind==='markus'?markus.y:player.y;
+   bacteria.searchTimer=BACTERIA_SEARCH_S;
+   const t=bacteriaTarget();bacteria.lastKnownX=t.x;bacteria.lastKnownY=t.y;
   }
  }else if(bacteria.state==='chase'){
   bacteria.state='search';
-  bacteria.searchTimer=6.5;
+  bacteria.searchTimer=BACTERIA_SEARCH_S;
   bacteria.path=[];
   msg.textContent='Bacteria hat den Sichtkontakt verloren und sucht den Bereich ab\u2026';
  }
 }
 function bacteriaChase(dt,dPlayer,dMarkus){
- if(bacteria.soundCooldown<=0){playSfx('bacteria');bacteria.soundCooldown=5.5+simRand()*2.5;}
+ if(bacteria.soundCooldown<=0){playSfx('bacteria');bacteria.soundCooldown=BACTERIA_SOUND_S+simRand()*2.5;}
  if(markusAtBase&&bacteria.targetKind==='markus')bacteria.targetKind='player';
- const tx=bacteria.targetKind==='markus'?markus.x:player.x;
- const ty=bacteria.targetKind==='markus'?markus.y:player.y;
- bacteria.lastKnownX=tx;bacteria.lastKnownY=ty;
- stepEntityAlongPath(bacteria,tx,ty,BACTERIA_CHASE_MPS/M_PER_TILE,dt,'level0',[]);
+ const t=bacteriaTarget();
+ bacteria.lastKnownX=t.x;bacteria.lastKnownY=t.y;
+ stepEntityAlongPath(bacteria,t.x,t.y,BACTERIA_CHASE_MPS/M_PER_TILE,dt,'level0');
  if(bacteria.targetKind==='markus'&&dMarkus<0.85){
   markus.alertedTimer=4.5;
-  if(markus.attackCd<=0&&markus.hp>=25){
+  if(markus.attackCd<=0&&markus.hp>=MARKUS_WEAK_HP){
    markusAttack();
   }else{
    if(simRand()<0.5){
@@ -990,7 +977,7 @@ function bacteriaChase(dt,dPlayer,dMarkus){
    }
    pushBacteria(markus.x,markus.y,0.6);bacteria.state='stunned';bacteria.stunTimer=1.0;
   }
- }else if(bacteria.targetKind==='player'&&dPlayer<0.75){
+ }else if(bacteria.targetKind==='player'&&dPlayer<ENTITY_HIT_REACH){
   const ef=equipEffect();
   const bDmg=Math.round(18*ef.dmg);
   health=Math.min(health,Math.max(10,health-bDmg));
@@ -1075,7 +1062,7 @@ function updateSmiler(dt){
  const dx=player.x-smiler.x,dy=player.y-smiler.y,len=Math.max(0.01,hyp(dx,dy));
  const nx=smiler.x+(dx/len)*1.35*sec,ny=smiler.y+(dy/len)*1.35*sec;
  moveBody(smiler,nx,ny,'level0');
- if(dSm<0.75){
+ if(dSm<ENTITY_HIT_REACH){
   const ef=equipEffect(),smDmg=Math.round(15*ef.dmg*ef.smiler),smInj=injure('schock');
   health=Math.min(health,Math.max(12,health-smDmg));
   smiler.active=false;smiler.spawnCooldown=18;
@@ -1122,7 +1109,7 @@ function updatePoolEntity(dt){
  const dx=player.x-poolEntity.x,dy=player.y-poolEntity.y,len=Math.max(0.01,hyp(dx,dy));
  const nx=poolEntity.x+(dx/len)*1.4*sec,ny=poolEntity.y+(dy/len)*1.4*sec;
  moveBody(poolEntity,nx,ny,'poolrooms');
- if(dPe<0.75){
+ if(dPe<ENTITY_HIT_REACH){
   const ef=equipEffect(),cuSta=Math.round(24*ef.current),cuDmg=Math.round(10*ef.dmg);
   stamina=Math.min(stamina,Math.max(10,stamina-cuSta));
   health=Math.min(health,Math.max(15,health-cuDmg));
@@ -1138,7 +1125,7 @@ const FUN_PARTYGOER_START={x:25.5,y:8.5,dir:'down',walkT:0,targetX:25.5,targetY:
 const funPartygoer={...FUN_PARTYGOER_START};
 function updatePartygoer(dt){
  if(!levelEntitiesActive('fun'))return;
- const sec=Math.min(.1,dt/1000),dist=playerHidden?999:hyp(player.x-funPartygoer.x,player.y-funPartygoer.y);
+ const sec=dt/1000,dist=playerHidden?999:hyp(player.x-funPartygoer.x,player.y-funPartygoer.y);
  funPartygoer.alertT=Math.max(0,funPartygoer.alertT-sec);
  funPartygoer.scaredT=Math.max(0,(funPartygoer.scaredT||0)-sec);
  if(funPartygoer.scaredT>0){
