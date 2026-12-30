@@ -158,31 +158,17 @@ function drawGolfKartWorld(x,y,a,passenger,empty){
 // Teppiche und Matten zuerst, dann die uebrigen begehbaren Moebel, zuletzt die festen; je Gruppe von oben nach unten.
 const propLayer=p=>p.kind==='rug'||p.kind==='mat'?0:(p.solid?2:1);
 const BASE_PROPS_RENDER_ORDER=BASE_PROPS.slice().sort((a,b)=>propLayer(a)-propLayer(b)||a.y-b.y);
-function drawBaseProps(now){
-const list=BASE_PROPS_RENDER_ORDER;
-for(const p of list){
- const px=p.tx*tile,py=p.ty*tile,pw=p.tw*tile,ph=p.th*tile;
- if(px+pw<camX-48||py+ph<camY-48||px>camX+848||py>camY+568)continue;
- const k=p.kind,F=(c,a,b,w,hh)=>{ctx.fillStyle=c;ctx.fillRect(px+a,py+b,w,hh)};
- // Das fahrbare Kart steht nur in der Garage, wenn niemand faehrt und es nicht in Level 0 geparkt ist.
- if(k==='golfcart'){
-  if(!(p.drivable&&(kartMode||parkedGolfKart)))drawGolfKartWorld(p.x*tile,p.y*tile,Math.PI/2,false,true);
-  continue;
- }
- if(p.solid){
-  const sx=k==='bed'&&!p.chest?pw-BED_LEN:0;
-  ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(px+sx+2,py+ph-2,pw-sx-2,4)
- }
- if(k==='rug'){
+const PROP_DRAW={
+ rug(p,pw,ph,F){
   const c=p.tone==='moss'?['#4f6b45','#5f8052','#a8c08a']:
    p.tone==='lib'?['#5a1c22','#7a2a30','#c9a44a']:
    ['#8a5a4a','#a96f5a','#d3b88a'];
   F(c[0],2,2,pw-4,ph-4);F(c[1],5,5,pw-10,ph-10);F(c[2],9,9,pw-18,ph-18);F(c[0],12,12,pw-24,ph-24)
- }
- else if(k==='clutter')drawClutter(p,F);
- else if(k==='mat'){F('#3f5f80',2,2,pw-4,ph-4);F('#4f7396',5,5,pw-10,ph-10);F('#d8d8c0',2,ph/2,pw-4,1)}
- else if(k==='chair'){F('#5a4129',9,9,22,22);F('#7a5b3a',11,11,18,16);F('#4a3320',11,6,18,4)}
- else if(k==='bed'){const med=/Kranken|OP/.test(p.name||''),bx=pw-BED_LEN;
+ },
+ clutter:drawClutter,
+ mat(p,pw,ph,F){F('#3f5f80',2,2,pw-4,ph-4);F('#4f7396',5,5,pw-10,ph-10);F('#d8d8c0',2,ph/2,pw-4,1)},
+ chair(p,pw,ph,F){F('#5a4129',9,9,22,22);F('#7a5b3a',11,11,18,16);F('#4a3320',11,6,18,4)},
+ bed(p,pw,ph,F){const med=/Kranken|OP/.test(p.name||''),bx=pw-BED_LEN;
   if(p.chest){
    F('#4a3823',2,4,16,32);
    if(med){F('#e6ebe8',3,5,14,30);F('#c3ccc9',3,5,14,2);F('#c8453a',8,15,4,10);F('#c8453a',5,18,10,4);}
@@ -192,88 +178,106 @@ for(const p of list){
   F(med?'#c3ccc9':'#5a7c8c',bx+BED_LEN/2-2,5,2,ph-9);F('#eceee6',pw-11,6,8,ph-12);F('#cdd1c8',pw-11,6,8,2);
   if(p.messy){const b=bedBlanketColor(p),lo=shade(b,-30);
    F(shade(b,16),bx+4,7,18,7);F(lo,bx+4,14,20,2);F(lo,bx+22,7,2,9);F(lo,bx+26,20,16,2);F(shade(b,12),bx+30,9,12,10);
-   F(b,bx+6,ph-6,16,8);F(lo,bx+6,ph+1,16,1);F('#eceee6',pw-15,10,9,13);F('#cdd1c8',pw-15,22,9,1);}}
- else if(k==='sofa'){
+   F(b,bx+6,ph-6,16,8);F(lo,bx+6,ph+1,16,1);F('#eceee6',pw-15,10,9,13);F('#cdd1c8',pw-15,22,9,1);}},
+ sofa(p,pw,ph,F){
   F('#5e3e2e',0,2,pw,ph-3);F('#8d614a',3,10,pw-6,ph-14);F('#6b4735',3,4,pw-6,7);
   for(let i=1;i<Math.round(pw/40);i++)F('#5e3e2e',i*40-1,10,2,ph-14)
- }
- else if(k==='desk_pc'){F('#4e3d2c',0,6,pw,ph-8);F('#6b543d',1,7,pw-2,ph-10);
+ },
+ desk_pc(p,pw,ph,F,now){F('#4e3d2c',0,6,pw,ph-8);F('#6b543d',1,7,pw-2,ph-10);
   for(let i=0;i<Math.max(1,Math.round(pw/40));i++){
    F('#1c2622',i*40+9,8,22,14);
    F(Math.floor(now/700+i)%2===0?'#7fd196':'#5ca874',i*40+11,10,18,9);F('#2e3a35',i*40+17,22,6,3)
-  }}
- else if(k==='table'){F('#5a432c',0,3,pw,ph-3);F('#7a5f43',1,2,pw-2,ph-6);F('#8a6e50',3,4,pw-6,2)}
- else if(k==='bookcase')drawBookcase(p,pw,ph,F);
- else if(k==='readtable')drawReadTable(pw,ph,F);
- else if(k==='libdesk')drawLibDesk(pw,ph,F);
- else if(k==='catalog')drawCatalog(pw,ph,F);
- else if(k==='trashbin'){
+  }},
+ table(p,pw,ph,F){F('#5a432c',0,3,pw,ph-3);F('#7a5f43',1,2,pw-2,ph-6);F('#8a6e50',3,4,pw-6,2)},
+ bookcase:drawBookcase,
+ readtable:drawReadTable,
+ libdesk:drawLibDesk,
+ catalog:drawCatalog,
+ trashbin(p,pw,ph,F){
   F('#4a5256',8,6,24,6);F('#5d666a',10,11,20,25);F('#7d878b',11,12,18,22);
   F('#6a7478',14,14,2,18);F('#6a7478',19,14,2,18);F('#6a7478',24,14,2,18);
   F('#8a9498',9,7,22,2);F('#3a4044',17,3,6,3)
- }
- else if(k==='shelf'){F('#3f372f',0,0,pw,ph);F('#58503f',2,2,pw-4,ph-4);
+ },
+ shelf(p,pw,ph,F){F('#3f372f',0,0,pw,ph);F('#58503f',2,2,pw-4,ph-4);
   const vert=ph>pw;
   for(let i=0;i<(vert?ph:pw)/8;i++){
    const c=BOOK_COLS[(hashTile(p.tx+i,p.ty)>>>3)%5];
    if(vert)F(c,5,3+i*8,pw-10,6);else F(c,3+i*8,5,6,ph-10)
-  }}
- else if(k==='crate'){
+  }},
+ crate(p,pw,ph,F){
   F('#5c4630',0,0,pw,ph);F('#7d6242',2,2,pw-4,ph-4);F('#4a3823',2,2,pw-4,2);
   F('#4a3823',0,ph/2-1,pw,2);F('#4a3823',pw/2-1,0,2,ph)
- }
- else if(k==='plant'){
+ },
+ plant(p,pw,ph,F){
   F('#6b4a32',12,24,16,12);F('#7d5a3d',12,24,16,3);
   F('#2f6b3a',8,6,24,20);F('#3f8a4c',12,3,16,16);F('#2f6b3a',16,10,8,8)
- }
- else if(k==='locker'){
+ },
+ locker(p,pw,ph,F){
   F('#566770',0,0,pw,ph);
   const n=Math.max(1,Math.round(pw/20));
   for(let i=0;i<n;i++){F('#6f828c',i*(pw/n)+2,3,pw/n-4,ph-6);F('#2a3338',i*(pw/n)+pw/n-8,ph/2,3,6)}
- }
- else if(k==='counter'){
+ },
+ counter(p,pw,ph,F){
   F('#6f7873',0,6,pw,ph-6);F('#cfd5cf',0,2,pw,10);F('#aeb6b0',0,12,pw,2);F('#8fa0a8',pw/2-8,4,16,6)
- }
- else if(k==='sink'){F('#6f7873',0,0,pw,ph);F('#dfe5e6',2,2,pw-6,ph-4);
+ },
+ sink(p,pw,ph,F){F('#6f7873',0,0,pw,ph);F('#dfe5e6',2,2,pw-6,ph-4);
   for(let i=0;i<p.th;i++){
    const y=i*tile;
    F('#9fb4bd',5,y+8,24,24);F('#c9dbe0',7,y+10,20,20);F('#6a7a80',16,y+19,3,3);
    F('#8a9aa2',pw-12,y+18,9,3);F('#b8c6cc',pw-9,y+15,4,9)
-  }}
- else if(k==='watercooler'){
+  }},
+ watercooler(p,pw,ph,F){
   F('#aab4b8',7,12,26,26);F('#d5dcde',9,14,22,20);
   F('#3f88c0',10,0,20,15);F('#7cc4ee',12,2,7,11);F('#2f6f9e',15,14,10,3);
-  F('#c0392b',12,20,4,4);F('#2e7fc2',24,20,4,4);F('#6b777b',11,28,18,4)}
- else if(k==='vending'){F('#2f5f8a',3,0,34,38);F('#3f78a8',5,2,30,6);F('#e8f0f2',8,3,14,4);
+  F('#c0392b',12,20,4,4);F('#2e7fc2',24,20,4,4);F('#6b777b',11,28,18,4)},
+ vending(p,pw,ph,F,now){F('#2f5f8a',3,0,34,38);F('#3f78a8',5,2,30,6);F('#e8f0f2',8,3,14,4);
   F('#1c2a33',6,10,20,20);for(let r=0;r<2;r++)for(let c=0;c<3;c++)F('#6cc0ea',8+c*6,12+r*9,4,7);
-  F('#202a30',28,11,6,8);F(Math.floor(now/1100)%2?'#7fd196':'#4f9a66',29,12,4,2);F('#141c22',8,32,18,4)}
- else if(k==='fridge'){
+  F('#202a30',28,11,6,8);F(Math.floor(now/1100)%2?'#7fd196':'#4f9a66',29,12,4,2);F('#141c22',8,32,18,4)},
+ fridge(p,pw,ph,F){
   F('#aeb6b8',0,0,pw,ph);F('#d8dfe0',3,3,pw-6,ph-6);F('#8a9498',pw-9,10,3,14);F('#8a9498',3,ph/2,pw-6,1)
- }
- else if(k==='bench')drawBench(p,pw,ph,F);
- else if(k==='tv'){
+ },
+ bench:drawBench,
+ tv(p,pw,ph,F,now){
   F('#2b2b2b',0,4,pw,ph-10);F('#142230',3,7,pw-6,ph-16);
   F(Math.floor(now/900)%2?'#27465e':'#2d5270',5,9,pw-10,ph-20);F('#3a3a3a',pw/2-6,ph-6,12,4)
- }
- else if(k==='desk'){
+ },
+ desk(p,pw,ph,F){
   F('#4e3d2c',0,6,pw,ph-8);F('#6b543d',1,7,pw-2,ph-10);
   F('#e9e3cf',6,11,12,9);F('#cfc7ad',8,13,8,1);F('#cfc7ad',8,16,6,1);
   F('#3a3328',pw-12,8,3,10);F('#f0d77a',pw-15,7,9,4)
- }
- else if(k==='console'){
+ },
+ console(p,pw,ph,F,now){
   F('#3a3028',2,14,pw-4,ph-16);F('#57483a',4,16,pw-8,ph-20);
   F('#141814',9,9,22,8);F('#1d2620',10,10,20,6);F(Math.floor(now/1200)%2?'#5fd068':'#3f9e4a',27,11,2,2);
   F('#2a2f2b',12,24,9,5);F('#8a8f8a',14,25,2,2)
- }
- else if(k==='gamingchair'){
+ },
+ gamingchair(p,pw,ph,F){
   F('#1d1f24',9,6,22,10);F('#b8323a',11,7,18,7);F('#1d1f24',8,15,24,14);F('#b8323a',10,17,20,9);
   F('#2b2d33',18,29,4,6);F('#2b2d33',12,34,16,2)
- }
- else if(k==='radio'){
+ },
+ radio(p,pw,ph,F){
   F('#4a3424',3,7,pw-6,ph-10);F('#765338',5,9,pw-10,ph-14);F('#242a2a',7,11,pw-14,ph-18);
   F('#b5a16b',9,13,pw-18,ph-22);F('#343b39',pw/2-5,ph-11,10,3);F(radioPlaying?'#8de0a0':'#d8c98c',pw-11,9,3,3)
  }
-}}
+};
+function drawBaseProps(now){
+ for(const p of BASE_PROPS_RENDER_ORDER){
+  const px=p.tx*tile,py=p.ty*tile,pw=p.tw*tile,ph=p.th*tile;
+  if(px+pw<camX-48||py+ph<camY-48||px>camX+848||py>camY+568)continue;
+  const k=p.kind;
+  // Das fahrbare Kart steht nur in der Garage, wenn niemand faehrt und es nicht in Level 0 geparkt ist.
+  if(k==='golfcart'){
+   if(!(p.drivable&&(kartMode||parkedGolfKart)))drawGolfKartWorld(p.x*tile,p.y*tile,Math.PI/2,false,true);
+   continue;
+  }
+  if(p.solid){
+   const sx=k==='bed'&&!p.chest?pw-BED_LEN:0;
+   ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(px+sx+2,py+ph-2,pw-sx-2,4)
+  }
+  const fn=PROP_DRAW[k];
+  if(fn)fn(p,pw,ph,(c,a,b,w,hh)=>{ctx.fillStyle=c;ctx.fillRect(px+a,py+b,w,hh)},now);
+ }
+}
 
 /* SITZBAENKE & KLEINKRAM */
 // Baenke von oben. a laeuft entlang der Bank, b quer dazu (0..40).
@@ -309,7 +313,7 @@ function drawBench(p,pw,ph,F){
  }
 }
 // Herumliegender Kram (Kleidung, Socken, Papier, Dosen, Pizzakarton, Hantel), je Feld fest aus hashTile gewaehlt.
-function drawClutter(p,F){
+function drawClutter(p,pw,ph,F){
  for(let ty=0;ty<p.th;ty++)for(let tx=0;tx<p.tw;tx++){
   const h=hashTile(p.tx+tx,p.ty+ty);
   for(let n=0;n<2;n++){
@@ -366,7 +370,7 @@ function drawBookcase(p,pw,ph,F){
  for(let i=40;i<Math.max(pw,ph);i+=40)if(pw>=ph)F('#3f372f',i-1,2,2,ph-4);else F('#3f372f',2,i-1,pw-4,2);
 }
 // Lesetisch mit gruener Lederauflage, Bankerlampen und offenen Buechern.
-function drawReadTable(pw,ph,F){
+function drawReadTable(p,pw,ph,F){
  F('#3a2516',0,3,pw,ph-4);F('#6e4a2e',1,2,pw-2,ph-6);F('#8a6640',2,3,pw-4,1);
  F('#34503a',5,7,pw-10,ph-16);F('#41604a',5,7,pw-10,1);
  const n=Math.max(1,Math.round(pw/80));
@@ -378,7 +382,7 @@ function drawReadTable(pw,ph,F){
  }
 }
 // Empfangspult aus Holz mit dem Bibliotheksbuch, Klingel und Buecherstapel.
-function drawLibDesk(pw,ph,F){
+function drawLibDesk(p,pw,ph,F){
  const top=Math.round(ph*.55);
  F('#3a2516',0,1,pw,ph-1);F('#8a6640',0,1,pw,top);F('#a07a4c',0,1,pw,2);F('#6e4a2e',0,top-1,pw,2);
  F('#4e3622',0,top+1,pw,ph-top-2);for(let x=4;x<pw-8;x+=18)F('#5e4329',x,top+4,14,ph-top-8);
@@ -387,7 +391,7 @@ function drawLibDesk(pw,ph,F){
  F('#c9a44a',pw-14,8,7,4);F('#e8cc6a',pw-12,6,3,2);
  F('#2f5a7a',5,10,12,3);F('#8e2f35',6,7,11,3);F('#b0893a',5,4,12,3);
 }
-function drawCatalog(pw,ph,F){
+function drawCatalog(p,pw,ph,F){
  F('#3a2516',3,1,pw-6,ph-2);F('#6e4a2e',4,2,pw-8,ph-4);
  for(let r=0;r<5;r++)for(let c=0;c<3;c++){
   const x=6+c*10,y=4+r*7;
