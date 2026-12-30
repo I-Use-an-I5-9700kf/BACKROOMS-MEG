@@ -217,6 +217,8 @@ level0DarkMap();
 const h=MAP0.length,w=h?MAP0[0].length:0;
 return tx>=0&&ty>=0&&tx<w&&ty<h&&level0FurnSolid[ty*w+tx]===1;
 }
+// Der Eingangssektor bleibt frei von Moebelhaufen und dunklen Raeumen.
+function level0StartArea(x,y){return x<22&&y<15;}
 // Mischt arr an Ort und Stelle (Fisher-Yates) mit dem Zufallsgenerator rng.
 function shuffleRng(arr,rng){
  for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=arr[i];arr[i]=arr[j];arr[j]=t;}
@@ -273,7 +275,7 @@ for(let k=0;k<=level0Expansions;k++){
  const rng=createRng((worldSeed^Math.imul(0x27d4eb2d,k+1))>>>0);
  let count=k===0?1+(rng()<0.5?1:0):(rng()<0.5?1:0);
  const cand=[];
- for(let y=2;y<h-2;y++)for(let x=xa+2;x<xb-2;x++)if(!(x<22&&y<15)&&interior(x,y))cand.push({x,y});
+ for(let y=2;y<h-2;y++)for(let x=xa+2;x<xb-2;x++)if(!level0StartArea(x,y)&&interior(x,y))cand.push({x,y});
  shuffleRng(cand,rng);
  for(const c of cand){
   if(count<=0)break;
@@ -508,7 +510,7 @@ const cand=[];
 for(let rh=3;rh<=5;rh++)for(let rw=4;rw<=6;rw++)for(let y0=2;y0+rh<h-1;y0++)for(
  let x0=Math.max(2,xa);x0+rw<=Math.min(w-2,xb);x0++
 ){
- if(x0<22&&y0<15)continue;
+ if(level0StartArea(x0,y0))continue;
  if(rock(x0-1,y0-1,x0+rw,y0+rh)&&doorsOf(x0,y0,rw,rh).length)cand.push([x0,y0,rw,rh]);
 }
 shuffleRng(cand,rng);
@@ -1365,11 +1367,11 @@ function nearPoolBoat(){
 // Feste Stellen, an denen weder Klappe noch Feldteam stehen: Ein- und Ausgaenge, Ankunft, NPCs, Boot.
 function zoneKeepAway(zone){
  return zone==='level0'?[
-  {x:9.5,y:11.5},{x:poolPortal.x+.5,y:poolPortal.y+.5},{x:funPortal.x+.5,y:funPortal.y+.5},
+  LEVEL0_START,{x:poolPortal.x+.5,y:poolPortal.y+.5},{x:funPortal.x+.5,y:funPortal.y+.5},
   {x:35.5,y:18.5},{x:48.5,y:27.5}
  ]:
-  zone==='poolrooms'?[{x:poolExit.x+.5,y:poolExit.y+.5},{x:18.5,y:7.5},{x:48.5,y:7.5}]:
-  [{x:3.5,y:3.5},{x:35.5,y:7.5},{x:25.5,y:8.5}];
+  zone==='poolrooms'?[{x:poolExit.x+.5,y:poolExit.y+.5},defaultPoolBoat(),poolOutpostNPC]:
+  [FUN_ENTRY,funGuideNPC,FUN_PARTYGOER_START];
 }
 function spotClear(zone,x,y){
  return !zoneKeepAway(zone).some(p=>hyp(x-p.x,y-p.y)<3.2)&&!WORLD_PICKUPS.some(p=>p.zone===zone&&hyp(x-p.x,y-p.y)<2);
@@ -1467,32 +1469,38 @@ function pickSurveyTeam(zone){
 }
 
 /* LEVELWECHSEL: LEVEL 0, POOLROOMS, LEVEL FUN, BASIS & GARAGE */
+// Ankunftspunkte in Level 0 (hinter dem Nordtor) und in Level Fun; PORTAL_REACH: so nah wirkt ein Uebergang.
+const LEVEL0_START={x:9.5,y:11.5},FUN_ENTRY={x:3.5,y:3.5},PORTAL_REACH=1.45;
 function nearLevel0Return(){
 if(worldZone!=='level0')return false;
 const r=level0Exit();
-return !!r&&hyp(r.x+.5-player.x,r.y+.5-player.y)<1.45;
+return !!r&&hyp(r.x+.5-player.x,r.y+.5-player.y)<PORTAL_REACH;
 }
 function nearPoolPortal(){
 if(worldZone!=='level0')return false;
-return hyp(poolPortal.x+.5-player.x,poolPortal.y+.5-player.y)<1.45;
+return hyp(poolPortal.x+.5-player.x,poolPortal.y+.5-player.y)<PORTAL_REACH;
 }
 function nearPoolExit(){
 if(worldZone!=='poolrooms')return false;
-return hyp(poolExit.x+.5-player.x,poolExit.y+.5-player.y)<1.45;
+return hyp(poolExit.x+.5-player.x,poolExit.y+.5-player.y)<PORTAL_REACH;
 }
-function nearFunPortal(){return worldZone==='level0'&&hyp(funPortal.x+.5-player.x,funPortal.y+.5-player.y)<1.45;}
-function nearFunExit(){return worldZone==='fun'&&hyp(3.5-player.x,3.5-player.y)<2.2;}
+function nearFunPortal(){return worldZone==='level0'&&hyp(funPortal.x+.5-player.x,funPortal.y+.5-player.y)<PORTAL_REACH;}
+function nearFunExit(){return worldZone==='fun'&&hyp(FUN_ENTRY.x-player.x,FUN_ENTRY.y-player.y)<2.2;}
 function nearParkedKart(){
  return worldZone==='level0'&&!!parkedGolfKart&&!kartMode&&
   hyp(parkedGolfKart.x-player.x,parkedGolfKart.y-player.y)<1.65;
 }
 function nearNorthGate(){return worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11;}
+// Ankunft in einer Zone: Standort, Kamera, Blick, Bereichstext und Musik.
+function arriveIn(zone,pos,areaText,music=zone){
+ worldZone=zone;camSnap=true;player=pos;
+ revealFogAroundPlayer();
+ area.textContent=areaText;
+ startMusicForZone(music);
+}
 function enterFunFromLevel0(){
-worldZone='fun';camSnap=true;player={x:3.5,y:3.5};
-revealFogAroundPlayer();
+arriveIn('fun',{...FUN_ENTRY},'LEVEL FUN \u00b7 EINGANG','poolrooms');
 mState.visitedFun=true;
-area.textContent='LEVEL FUN \u00b7 EINGANG';
-startMusicForZone('poolrooms');
 triggerRadioMessage(
  'M.E.G.-Leitstelle: Unbekannter \u00dcbergang betreten. Funksignal aus Level Fun wird \u00fcberwacht.'
 );
@@ -1504,11 +1512,8 @@ save();
 function exitFunToLevel0(){
 if(MISSIONS[activeMissionIdx]?.id==='m28_ch5_fun_distraction'&&mState.chapter5PipDebrief)
  mState.chapter5FunReturned=true;
-worldZone='level0';camSnap=true;
-player=freeSpotNear(funPortal.x+.5,funPortal.y+1.5,'level0')||{x:funPortal.x+.5,y:funPortal.y+.5};
-revealFogAroundPlayer();
-area.textContent='LEVEL 0 \u00b7 FUN-\u00dcBERGANG';
-startMusicForZone('level0');
+const back=freeSpotNear(funPortal.x+.5,funPortal.y+1.5,'level0')||{x:funPortal.x+.5,y:funPortal.y+.5};
+arriveIn('level0',back,'LEVEL 0 \u00b7 FUN-\u00dcBERGANG');
 msg.textContent='Du bist zur\u00fcck in Level 0.';
 playSfx('door');
 checkMissionProgress();
@@ -1516,20 +1521,17 @@ save();
 }
 
 function startLevel0Expedition(){
-worldZone='level0';camSnap=true;player={x:9.5,y:11.5};
+arriveIn('level0',{...LEVEL0_START},'LEVEL 0 \u00b7 EINGANGSSEKTOR');
 if(leonFollowing){
  const leon=leonNpc();
  if(leon){leon.x=10.5;leon.y=12.5;leon.path=[];leon.repathTimer=0;}
 }
-markus.x=11.5;markus.y=6.5;markus.alertedTimer=0;markus.fleeingBacteria=false;
+markus.x=MARKUS_START.x;markus.y=MARKUS_START.y;markus.alertedTimer=0;markus.fleeingBacteria=false;
 bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=10;
 smiler.active=false;smiler.spawnCooldown=8;
 mState.expStarted=true;
 expeditionConfig.targetLevel='level0';
 expStats={active:true,startMinutes:worldMinutes,itemsFound:[],suppliesUsed:0};
-revealFogAroundPlayer();
-area.textContent='LEVEL 0 \u00b7 EINGANGSSEKTOR';
-startMusicForZone('level0');
 triggerRadioMessage('M.E.G. Leitstelle: Jonas hat Level 0 betreten. Vorsicht vor Pitfalls & dunklen Zonen.');
 playSfx('door');
 checkMissionProgress();
@@ -1557,11 +1559,7 @@ save();
 
 function exitPoolroomsToLevel0(){
 if(MISSIONS[activeMissionIdx]?.id==='m27_ch5_pool_signal'&&mState.chapter5MiaReport)mState.chapter5PoolReturned=true;
-worldZone='level0';camSnap=true;
-player={x:poolPortal.x-1.2,y:poolPortal.y+0.5};
-revealFogAroundPlayer();
-area.textContent='LEVEL 0 \u00b7 SCHLEUSEN-SEKTOR';
-startMusicForZone('level0');
+arriveIn('level0',{x:poolPortal.x-1.2,y:poolPortal.y+0.5},'LEVEL 0 \u00b7 SCHLEUSEN-SEKTOR');
 triggerRadioMessage('M.E.G. Funk: \u00dcbergang aus den Poolrooms zur\u00fcck nach Level 0.');
 playSfx('door');
 checkMissionProgress();
