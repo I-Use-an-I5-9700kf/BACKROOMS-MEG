@@ -1,5 +1,7 @@
 @charset "UTF-8";
 
+/* SEITE, KOPFZEILE UND SPIELRAHMEN */
+
 :root {
   --line: #34483b;
   --text: #e8eee7;
@@ -91,6 +93,42 @@ canvas {
   touch-action: none;
 }
 
+.bottom {
+  padding: 11px 15px;
+  background: #101a13;
+  border-top: 1px solid #2b3b30;
+  color: var(--muted);
+  font-size: 12.5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bottom-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#btnInfo {
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.canvas-wrap {
+  position: relative;
+  isolation: isolate;
+  line-height: 0;
+  width: 100%;
+  height: calc(100vh - 140px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background: #080d0a;
+}
+
 /* TOUCH-STEUERUNG: NUR AUF GERAETEN OHNE MAUS */
 
 .touch-controls {
@@ -152,31 +190,6 @@ canvas {
   .touch-keys .t-main {
     background: #3b543d;
   }
-}
-
-.bottom {
-  padding: 11px 15px;
-  background: #101a13;
-  border-top: 1px solid #2b3b30;
-  color: var(--muted);
-  font-size: 12.5px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.canvas-wrap {
-  position: relative;
-  isolation: isolate;
-  line-height: 0;
-  width: 100%;
-  height: calc(100vh - 140px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
-  background: #080d0a;
 }
 
 /* KNOEPFE */
@@ -400,17 +413,6 @@ aside {
   }
 }
 
-.bottom-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-#btnInfo {
-  padding: 2px 10px;
-  font-size: 12px;
-}
-
 .panel {
   background: linear-gradient(145deg, #1b2820, #141c17);
   border: 1px solid var(--line);
@@ -564,6 +566,16 @@ aside {
   margin-top: 14px;
 }
 
+.danger-modal {
+  border-color: #b56b58;
+  box-shadow: 0 20px 80px #000e,0 0 0 1px #6b3027;
+}
+
+.danger-modal .tag {
+  color: #f0b49c;
+  border-color: #a45b4b;
+}
+
 .accent {
   color: var(--accent);
 }
@@ -629,49 +641,48 @@ aside {
   display: none !important;
 }
 
+/* VOLLBILD UND SCHMALE FENSTER */
 
-
-/* SPIELLAYOUT: DAS BILD FUELLT DAS FENSTER */
 :fullscreen aside {
   display: none;
 }
-.danger-modal {
-  border-color: #b56b58;
-  box-shadow: 0 20px 80px #000e,0 0 0 1px #6b3027;
-}
-.danger-modal .tag {
-  color: #f0b49c;
-  border-color: #a45b4b;
-}
+
 :fullscreen body {
   background: #050806;
 }
+
 :fullscreen header {
   display: none;
 }
+
 :fullscreen main {
   width: 100vw;
   height: 100vh;
 }
+
 :fullscreen .game {
   height: 100vh;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
+
 :fullscreen .topline,:fullscreen .bottom {
   display: none;
 }
+
 :fullscreen .canvas-wrap {
   flex: 1 1 auto;
   height: auto;
   min-height: 0;
 }
+
 :fullscreen #survivalHud {
   left: 18px;
   bottom: 18px;
 }
-@media(max-width:700px) {
+
+@media (max-width: 700px) {
   header .tag {
     display: none;
   }
@@ -681,6 +692,7 @@ aside {
 }
 
 /* M.E.G.-SEITENKONSOLEN */
+
 .meg-sidepanel {
   position: absolute;
   z-index: 1;
@@ -697,6 +709,7 @@ aside {
   overflow: hidden;
   pointer-events: none;
 }
+
 .meg-sidepanel:before {
   content: "";
   position: absolute;
@@ -704,15 +717,19 @@ aside {
   border: 1px solid #263a2b;
   pointer-events: none;
 }
+
 .meg-sidepanel-left {
   left: 8px;
 }
+
 .meg-sidepanel-right {
   right: 8px;
 }
+
 .no-sidepanels .meg-sidepanel {
   display: none;
 }
+
 .meg-panel-brand {
   font-size: 9px;
   color: #91b18d;
@@ -722,6 +739,7 @@ aside {
   gap: 7px;
   justify-content: space-between;
 }
+
 .meg-live-dot,.meg-online {
   display: inline-block;
   width: 7px;
@@ -730,6 +748,7 @@ aside {
   background: #83c77c;
   box-shadow: 0 0 9px #83c77c;
 }
+
 .meg-panel-heading {
   font-size: 13px;
   font-weight: 700;
@@ -737,14 +756,17 @@ aside {
   letter-spacing: .12em;
   margin: 28px 0 20px;
 }
+
 .meg-signal-readout {
   display: flex;
   justify-content: space-between;
   color: #809681;
 }
+
 .meg-signal-readout b,.meg-connection {
   color: #a7d49b;
 }
+
 .meg-signal-bars {
   height: 25px;
   display: flex;
@@ -752,6 +774,7 @@ aside {
   gap: 5px;
   margin: 9px 0 20px;
 }
+
 .meg-signal-bars i {
   display: block;
   width: 13%;
@@ -759,41 +782,51 @@ aside {
   height: 35%;
   border-radius: 2px 2px 0 0;
 }
+
 .meg-signal-bars i:nth-child(2) {
   height: 55%;
 }
+
 .meg-signal-bars i:nth-child(3) {
   height: 75%;
 }
+
 .meg-signal-bars i:nth-child(4) {
   height: 95%;
 }
+
 .meg-signal-bars i:nth-child(5) {
   height: 65%;
   opacity: .55;
 }
+
 .meg-panel-rule {
   height: 1px;
   background: linear-gradient(90deg,#66866a,transparent);
   margin: 18px 0;
 }
+
 .meg-panel-label {
   color: #718675;
   font-size: 9px;
   margin: 17px 0 5px;
 }
+
 .meg-panel-value {
   font-size: 25px;
   color: #d9e7d5;
   letter-spacing: .04em;
 }
+
 .meg-panel-value small {
   font-size: 10px;
   color: #819582;
 }
+
 .meg-connection {
   font-size: 10px;
 }
+
 .meg-panel-bottom {
   position: absolute;
   bottom: 18px;
@@ -802,24 +835,29 @@ aside {
   font-size: 9px;
   line-height: 1.8;
 }
+
 .meg-panel-bottom small {
   color: #536a56;
 }
+
 .meg-panel-version {
   color: #748b77;
 }
+
 .meg-trust-track {
   height: 6px;
   margin: 7px 0 11px;
   background: #243328;
   border: 1px solid #405744;
 }
+
 .meg-trust-track i {
   display: block;
   height: 100%;
   background: linear-gradient(90deg,#789e71,#b7d99b);
   transition: width .25s ease;
 }
+
 .meg-side-note {
   color: #9bad98;
   font-size: 9px;
@@ -828,6 +866,7 @@ aside {
   max-height: 42px;
   overflow: hidden;
 }
+
 .meg-radar {
   position: relative;
   width: 124px;
@@ -841,6 +880,7 @@ aside {
     linear-gradient(transparent 49.5%,#29442d 50%,transparent 50.5%);
   overflow: hidden;
 }
+
 .meg-radar:after {
   content: "";
   position: absolute;
@@ -852,6 +892,7 @@ aside {
   transform: translate(-50%,-50%);
   box-shadow: 0 0 8px #b4d7a4;
 }
+
 .meg-radar-sweep {
   position: absolute;
   inset: 0;
@@ -859,11 +900,13 @@ aside {
   background: conic-gradient(from 0deg,transparent 0 78%,rgba(120,190,115,.28) 100%);
   animation: megRadarSweep 5s linear infinite;
 }
+
 @keyframes megRadarSweep {
   to {
     transform: rotate(360deg);
   }
 }
+
 .meg-radar span {
   position: absolute;
   top: 43%;
@@ -874,6 +917,7 @@ aside {
   font-size: 8px;
   z-index: 1;
 }
+
 .radar-dot {
   position: absolute;
   width: 4px;
@@ -883,19 +927,23 @@ aside {
   box-shadow: 0 0 7px #d6c77e;
   z-index: 2;
 }
+
 .radar-dot-a {
   left: 29%;
   top: 32%;
 }
+
 .radar-dot-b {
   right: 23%;
   top: 61%;
 }
+
 .radar-dot-c {
   left: 63%;
   top: 19%;
   opacity: .5;
 }
+
 .meg-team-row {
   display: flex;
   align-items: center;
@@ -904,11 +952,13 @@ aside {
   color: #d4dfd1;
   font-size: 10px;
 }
+
 .meg-team-row small {
   display: block;
   color: #718674;
   font-size: 8px;
 }
+
 .meg-team-avatar {
   display: grid;
   place-items: center;
@@ -919,17 +969,20 @@ aside {
   color: #d8e7d3;
   font-weight: bold;
 }
+
 .meg-team-row .meg-online {
   margin-left: auto;
   width: 6px;
   height: 6px;
 }
-@media(max-width:1050px) {
+
+@media (max-width: 1050px) {
   .meg-sidepanel {
     display: none;
   }
 }
-@media(min-width:1051px) and (max-width:1450px) {
+
+@media (min-width: 1051px) and (max-width: 1450px) {
   .meg-sidepanel {
     padding: 14px 11px 58px;
   }
@@ -941,8 +994,9 @@ aside {
     height: 100px;
   }
 }
+
 /* Niedrige Fenster: Radar weg, engere Abstaende, damit die Konsolen ganz ins Bildfeld passen. */
-@media(max-height:820px) {
+@media (max-height: 820px) {
   .meg-radar {
     display: none;
   }
@@ -962,11 +1016,13 @@ aside {
     margin: 6px 0 10px;
   }
 }
+
 :fullscreen .meg-sidepanel {
   min-height: min(520px,78%);
 }
 
 /* TOUCH: DAS BILD LAESST PLATZ FUER DIE TOUCH-TASTEN, AUCH IM VOLLBILD */
+
 @media (hover: none) and (pointer: coarse) {
   .canvas-wrap {
     height: auto;
@@ -982,6 +1038,7 @@ aside {
 }
 
 /* FUNK-EINBLENDUNG UEBER DEM SPIELBILD */
+
 .msg-toast {
   position: absolute;
   z-index: 2;
@@ -1002,9 +1059,11 @@ aside {
   opacity: 0;
   transition: opacity .3s;
 }
+
 .msg-toast.show {
   opacity: 1;
 }
+
 @media (max-width: 560px) {
   .msg-toast {
     z-index: 4;
