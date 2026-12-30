@@ -47,7 +47,7 @@ try{
  applyCommands();
  pickZoneSpots(worldZone);
  const dt=TICK_MS;dtNow=dt;
- updateMarkusPing(dt);updateDoors(dt);updateDialog(dt);updateRadioBanner(dt);
+ updateMarkusPing(dt);updateDoors(dt);updateRadioBanner(dt);
  updateSleepAnim(dt);updateMedicalWake(dt);updateEating(dt);
  if(!mapOpen){
   updateNpcs(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);

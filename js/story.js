@@ -775,12 +775,20 @@ if(activeMissionId==='m28_ch5_fun_distraction'&&p.name==='Pip'){
 /* RPG-DIALOGSYSTEM: OPTIONEN, AKTIONEN & ABLAUF */
 let dlg=null;
 
+// Laeuft der Auftrag id gerade?
+const onMission=id=>MISSIONS[activeMissionIdx]?.id===id&&!completedMissions.has(id);
+const DIALOGS={
+ Markus:markusOptions,Leon:leonOptions,Miller:millerOptions,Darwin:darwinOptions,Elena:elenaOptions,
+ Thomas:thomasOptions,'Dr. Weber':weberOptions,David:davidOptions
+};
+// Die Antworten einer Person. Manche Antworten setzen beim Aufbau schon Auftragsmerkmale.
 function buildDialogOptions(npc){
-const m=MISSIONS[activeMissionIdx];
-const phase=getDayPhase().label;
-const opts=[];
-
-if(npc.name==='Markus'){
+ const opts=(DIALOGS[npc.name]||generalOptions)(npc);
+ opts.push({label:'Verabschieden',reply:null,close:true});
+ return opts;
+}
+function markusOptions(){
+ const opts=[];
  mState.talkedMarkus=true;
  opts.push({
   label:'Was machst du hier?',
@@ -795,7 +803,7 @@ if(npc.name==='Markus'){
   label:'Smiler & dunkle Zonen',
   reply:'Markus: In dunklen Zonen lauert der Smiler. Mit H kannst du ihn laut anschreien und vertreiben \u2014 Pitfalls liegen meist in Gruppen.'
  });
- if(m&&m.id==='m6_expedition'&&!completedMissions.has('m6_expedition')){
+ if(onMission('m6_expedition')){
   opts.push({
    label:'[Mission 6] Dokument & Schleuse besprechen',
    reply:'Markus: Das M.E.G.-Dokument liegt im Archivraum. Kehre danach \u00fcber die S\u00fcdost-Schleuse (BASIS) zu Elena zur\u00fcck!'
@@ -807,70 +815,68 @@ if(npc.name==='Markus'){
   reply:'Markus: Ehrlich gesagt ja. Ich habe nur '+markus.tranqAmmo+
    ' Bet\u00e4ubungspfeil(e). In der Ausr\u00fcstungskammer liegt einer im gesicherten Spind.'
  });
- opts.push({label:'Verabschieden',reply:null,close:true});
  return opts;
 }
-
-if(npc.name==='Leon'){
-  opts.push({
-   label:'\u00dcber unsere erste Begegnung sprechen',
-   reply:'Leon: Ich erinnere mich noch genau. Vor Outpost Alpha fielen Sch\u00fcsse. Ich war v\u00f6llig ver\u00e4ngstigt und wusste nicht, wohin. Du hast mich gefunden, mir die Basis gezeigt und mir beim Kartenlesen geholfen. Dass wir sp\u00e4ter zusammen in ein Quartier gezogen sind, h\u00e4tte ich damals nicht gedacht.'
-  });
-  opts.push({
-   label:'Gemeinsam Karten lesen',
-   reply:'Leon: Klar. Wir k\u00f6nnen die alten Karten noch einmal durchgehen. Ich habe seit damals einiges gelernt \u2014 und mit dir macht die Vorbereitung mehr Spa\u00df.',
-   action:'leonMapTraining'
-  });
-  opts.push({
-   label:'Unsere Ausr\u00fcstung pr\u00fcfen',
-   reply:'Leon: Taschenlampe, Funkger\u00e4t und Vorr\u00e4te sind bereit. Ich pr\u00fcfe sp\u00e4ter noch einmal die Batterien.'
-  });
-  opts.push({label:leonFollowing?'Nicht mehr begleiten':'Mitkommen und Level 0 kartografieren',action:'leonFollow'});
-  opts.push({label:'Wie geht es dir?',action:'leonTalk'});
-  opts.push({label:'Wei\u00dft du noch \u2026?',action:'leonMemory'});
-  opts.push({
-   label:getDayPhase().key==='evening'?'Zusammen zocken':
-    (getDayPhase().key==='day'?'Zusammen trainieren':'Etwas zusammen unternehmen'),
-   action:'leonActivity'
-  });
-  if(hasItem('muesliriegel')||hasItem('apfel'))opts.push({label:'Snack mit Leon teilen',action:'leonSnack'});
-  opts.push({label:'Verabschieden',reply:null,close:true});
-  return opts;
- }
- if(npc.name==='Miller'){
-  opts.push({
-   label:'Aktuelle Einsatzlage',
-   reply:'Miller: Ich bin dein Vorgesetzter und leite die Eins\u00e4tze. Elena k\u00fcmmert sich um Training und Kartografie. Ich will vor jedem Aufbruch einen klaren Plan und nach jeder R\u00fcckkehr einen vollst\u00e4ndigen Bericht.'
-  });
-  opts.push({
-   label:'R\u00fcckmeldung zur Basis',
-   reply:'Miller: Die Basis muss funktionieren, bevor wir weitere Teams losschicken. Melde technische Probleme direkt an David oder Darwin.'
-  });
-  opts.push({label:'Verabschieden',reply:null,close:true});
-  return opts;
- }
- if(npc.name==='Darwin'){
-  opts.push({
-   label:'CHAOS Watchdog',
-   reply:'Darwin: Ich entwickle und betreue die technische Architektur des CHAOS Watchdog. Das System wird schrittweise erweitert \u2014 ich will erst zuverl\u00e4ssige Daten und stabile Verbindungen, bevor wir neue Funktionen freischalten.'
-  });
-  if(!questState('repair_monitor').started)opts.push({
-   label:'Kann ich irgendwie helfen?',action:'sq_start:repair_monitor',
-   reply:'Darwin: '+SIDE_QUESTS.find(q=>q.id==='repair_monitor').desc
-  });
-  opts.push({
-   label:'Technischer Zustand der Basis',
-   reply:'Darwin: Ich pr\u00fcfe die Terminals und Leitungen regelm\u00e4\u00dfig. Wenn dir ein Bildschirm oder ein Ger\u00e4t auff\u00e4llt, das spinnt, sag mir Bescheid.'
-  });
-  opts.push({label:'Verabschieden',reply:null,close:true});
-  return opts;
- }
-
-if(npc.name==='Elena'){
+function leonOptions(){
+ const opts=[];
+ opts.push({
+  label:'\u00dcber unsere erste Begegnung sprechen',
+  reply:'Leon: Ich erinnere mich noch genau. Vor Outpost Alpha fielen Sch\u00fcsse. Ich war v\u00f6llig ver\u00e4ngstigt und wusste nicht, wohin. Du hast mich gefunden, mir die Basis gezeigt und mir beim Kartenlesen geholfen. Dass wir sp\u00e4ter zusammen in ein Quartier gezogen sind, h\u00e4tte ich damals nicht gedacht.'
+ });
+ opts.push({
+  label:'Gemeinsam Karten lesen',
+  reply:'Leon: Klar. Wir k\u00f6nnen die alten Karten noch einmal durchgehen. Ich habe seit damals einiges gelernt \u2014 und mit dir macht die Vorbereitung mehr Spa\u00df.',
+  action:'leonMapTraining'
+ });
+ opts.push({
+  label:'Unsere Ausr\u00fcstung pr\u00fcfen',
+  reply:'Leon: Taschenlampe, Funkger\u00e4t und Vorr\u00e4te sind bereit. Ich pr\u00fcfe sp\u00e4ter noch einmal die Batterien.'
+ });
+ opts.push({label:leonFollowing?'Nicht mehr begleiten':'Mitkommen und Level 0 kartografieren',action:'leonFollow'});
+ opts.push({label:'Wie geht es dir?',action:'leonTalk'});
+ opts.push({label:'Wei\u00dft du noch \u2026?',action:'leonMemory'});
+ opts.push({
+  label:getDayPhase().key==='evening'?'Zusammen zocken':
+   (getDayPhase().key==='day'?'Zusammen trainieren':'Etwas zusammen unternehmen'),
+  action:'leonActivity'
+ });
+ if(hasItem('muesliriegel')||hasItem('apfel'))opts.push({label:'Snack mit Leon teilen',action:'leonSnack'});
+ return opts;
+}
+function millerOptions(){
+ const opts=[];
+ opts.push({
+  label:'Aktuelle Einsatzlage',
+  reply:'Miller: Ich bin dein Vorgesetzter und leite die Eins\u00e4tze. Elena k\u00fcmmert sich um Training und Kartografie. Ich will vor jedem Aufbruch einen klaren Plan und nach jeder R\u00fcckkehr einen vollst\u00e4ndigen Bericht.'
+ });
+ opts.push({
+  label:'R\u00fcckmeldung zur Basis',
+  reply:'Miller: Die Basis muss funktionieren, bevor wir weitere Teams losschicken. Melde technische Probleme direkt an David oder Darwin.'
+ });
+ return opts;
+}
+function darwinOptions(){
+ const opts=[];
+ opts.push({
+  label:'CHAOS Watchdog',
+  reply:'Darwin: Ich entwickle und betreue die technische Architektur des CHAOS Watchdog. Das System wird schrittweise erweitert \u2014 ich will erst zuverl\u00e4ssige Daten und stabile Verbindungen, bevor wir neue Funktionen freischalten.'
+ });
+ if(!questState('repair_monitor').started)opts.push({
+  label:'Kann ich irgendwie helfen?',action:'sq_start:repair_monitor',
+  reply:'Darwin: '+SIDE_QUESTS.find(q=>q.id==='repair_monitor').desc
+ });
+ opts.push({
+  label:'Technischer Zustand der Basis',
+  reply:'Darwin: Ich pr\u00fcfe die Terminals und Leitungen regelm\u00e4\u00dfig. Wenn dir ein Bildschirm oder ein Ger\u00e4t auff\u00e4llt, das spinnt, sag mir Bescheid.'
+ });
+ return opts;
+}
+function elenaOptions(npc){
+ const phase=getDayPhase().label,opts=[];
  opts.push({
   label:'Aktuellen Auftrag & Rang besprechen',
   reply:(()=>{
-   if(m&&m.id==='m1_vorraete'&&!completedMissions.has('m1_vorraete')){
+   if(onMission('m1_vorraete')){
     if(mState.visited.med&&mState.gotMedkit){
      mState.reportedElenaM1=true;
      return 'Elena: Die Verbandrolle aus der Medizinstation ist erfasst. Als N\u00e4chstes wartet Thomas in Mission 2.';
@@ -881,28 +887,28 @@ if(npc.name==='Elena'){
     mState.rankApprovedJR=true;evaluateRankPromotion(true);
     return 'Elena: Deine ersten beiden Auftr\u00e4ge sind bewertet \u2014 ich gebe deine Bef\u00f6rderung zum Junior Recruit frei.';
    }
-   if(m&&m.id==='m4_ausruestung'&&!completedMissions.has('m4_ausruestung')&&mState.visited.armory&&hasLightKit()){
+   if(onMission('m4_ausruestung')&&mState.visited.armory&&hasLightKit()){
     mState.reportedElenaM4=true;mState.rankApprovedJE=true;
     return 'Elena: Ausr\u00fcstungspr\u00fcfung in Ordnung. Nach Abschluss von Mission 3 und 4 ist der Weg zum Junior Explorer frei.';
    }
    if(completedMissions.has('m3_versorgung')&&completedMissions.has('m4_ausruestung')&&!mState.rankApprovedJE){
     mState.rankApprovedJE=true;evaluateRankPromotion(true);
    }
-   if(m&&m.id==='m5_expedition_prep'&&!completedMissions.has('m5_expedition_prep')){
+   if(onMission('m5_expedition_prep')){
     if(hasRations()&&hasLightKit()){
      mState.expeditionBriefed=true;
      return 'Elena: Expeditions-Briefing erteilt! Vorr\u00e4te und Ausr\u00fcstung sind bereit f\u00fcr den Einsatz in Level 0.';
     }
     return 'Elena: F\u00fcr das Briefing (Mission 5) ben\u00f6tigst du Wasser, M\u00fcsliriegel sowie Taschenlampe und Batterien.';
    }
-   if(m&&m.id==='m6_expedition'&&!completedMissions.has('m6_expedition')){
+   if(onMission('m6_expedition')){
     if(mState.expStarted&&mState.talkedMarkus&&megDocFound()&&mState.expReturned){
      mState.expeditionDebriefed=true;
      return 'Elena: Abschlussbericht best\u00e4tigt! Du hast die erste Expedition gemeistert und den Rang Explorer erreicht!';
     }
     return 'Elena: Betritt Level 0 \u00fcber das Nordtor, sprich mit Markus, sichere das M.E.G.-Dokument und kehre \u00fcber die Schleuse zur\u00fcck.';
    }
-   if(m&&m.id==='m8_poolrooms'&&!completedMissions.has('m8_poolrooms')){
+   if(onMission('m8_poolrooms')){
     if(mState.visitedPoolrooms&&tileSampleFound()){
      mState.reportedPoolElena=true;mState.rankApprovedFS=true;
      return 'Elena: Ein \u00dcbergang zu Level 37 \u2014 den Poolrooms! Ein kleines Erkundungsteam hat bereits eine weite geflieste Anlage gemeldet, in der sich R\u00e4ume mit der Zeit zu ver\u00e4ndern scheinen.';
@@ -920,15 +926,14 @@ if(npc.name==='Elena'){
   reply:'Elena: Es ist '+phase+'. Ziel: '+(expeditionConfig.targetLevel==='poolrooms'?'Level 37 (Poolrooms)':'Level 0')+
    ' \u00b7 Team: '+expeditionConfig.squad+' \u00b7 Ausr\u00fcstung: '+expeditionConfig.loadKit+'.'
  });
- opts.push({label:'Verabschieden',reply:null,close:true});
  return opts;
 }
-
-if(npc.name==='Thomas'){
+function thomasOptions(npc){
+ const phase=getDayPhase().label,opts=[];
  opts.push({
   label:'Training & Kondition ('+phase+')',
   reply:(()=>{
-   if(m&&m.id==='m2_training'&&!completedMissions.has('m2_training')){
+   if(onMission('m2_training')){
     if(mState.visited.train&&mState.gotWater){
      mState.talkedThomasM2=true;
      return 'Thomas: Stark, Jonas! Du hast in der Trainingshalle Wasser gesichert. Melde dich jetzt bei Elena f\u00fcr deine erste Rangbewertung.';
@@ -942,22 +947,21 @@ if(npc.name==='Thomas'){
   label:'Tipps zu Schlaf & Wasser',
   reply:'Thomas: Auf einem Bett schl\u00e4fst du 4 Stunden und f\u00fcllst Ausdauer auf. In tiefem Poolrooms-Wasser kostet Bewegung zus\u00e4tzlich Ausdauer.'
  });
- opts.push({label:'Verabschieden',reply:null,close:true});
  return opts;
 }
-
-if(npc.name==='Dr. Weber'){
+function weberOptions(npc){
+ const phase=getDayPhase().label,opts=[];
  opts.push({
   label:'Forschung & Versorgung ('+phase+')',
   reply:(()=>{
-   if(m&&m.id==='m3_versorgung'&&!completedMissions.has('m3_versorgung')){
+   if(onMission('m3_versorgung')){
     if(mState.visited.kantine&&mState.gotBar){
      mState.deliveredWeberM3=true;
      return 'Dr. Weber: Danke f\u00fcr den M\u00fcsliriegel aus der Kantine! Das hilft mir bei den langen Messreihen im Labor sehr.';
     }
     return 'Dr. Weber: F\u00fcr Mission 3 hole mir bitte einen M\u00fcsliriegel aus der Kantine im Ostfl\u00fcgel.';
    }
-   if(m&&m.id==='m7_tiefenerkundung'&&!completedMissions.has('m7_tiefenerkundung')){
+   if(onMission('m7_tiefenerkundung')){
     if(noteFound()&&relicFound()){
      mState.reportedWeberM7=true;mState.rankApprovedSE=true;
      return 'Dr. Weber: Diese alte Notiz und das unbekannte Fundst\u00fcck sind Gold wert! Ich bef\u00fcrworte deine Bef\u00f6rderung zum Senior Explorer.';
@@ -972,44 +976,47 @@ if(npc.name==='Dr. Weber'){
   label:'\u00dcber Verletzungen sprechen',
   reply:'Dr. Weber: Prellungen machen dich langsamer, Kratzwunden heilen nicht von selbst, und nach einer Schreckstarre erm\u00fcdest du schneller. Verbandrollen helfen bei leichten Verletzungen, das Erste-Hilfe-Set bei allem. Im Zweifel: komm zu mir.'
  });
- opts.push({label:'Verabschieden',reply:null,close:true});
  return opts;
 }
-
-if(npc.name==='David'){
+function davidOptions(){
+ const opts=[];
  opts.push({
   label:'Funknetz & Poolrooms-Signal',
-  reply:m&&m.id==='m4_ausruestung'&&!completedMissions.has('m4_ausruestung')
+  reply:onMission('m4_ausruestung')
    ?'David: F\u00fcr Mission 4 gehe in die Ausr\u00fcstungskammer im S\u00fcdfl\u00fcgel, pr\u00fcfe Taschenlampe & Batterien und melde dich danach bei Elena.'
    :'David: In den Poolrooms war der Funk zun\u00e4chst klar \u2014 doch ein Teammitglied meldete, dass R\u00e4ume nicht mehr so aussehen wie beim Betreten.'
  });
- opts.push({label:'Verabschieden',reply:null,close:true});
  return opts;
 }
-
-opts.push({
- label:'Gemeinsame Lage besprechen',
- reply:completedMissions.size===0
-  ?npc.name+': Schau ins Missionslogbuch (J) und sprich mit Elena in der Leitstelle, um deine Auftr\u00e4ge zu starten.'
-  :npc.text
-});
-opts.push({
- label:'\u00dcber Level 0 & Level 37 sprechen',
- reply:npc.name+
-  ': Level 0 ist ein endloses Labyrinth, und in Level 37 warten weite Becken. Bleib wachsam und halte deine Vorr\u00e4te im Blick.'
-});
-const sq={'Lena Vogt':'lena_bandages','Hayes':'archive_pages','Sara Khan':'sara_map'}[npc.name];
-if(sq){
- const st=questState(sq),def=SIDE_QUESTS.find(q=>q.id===sq);
- if(!st.started)opts.push({label:'Kann ich irgendwie helfen?',action:'sq_start:'+sq,reply:npc.name+': '+def.desc});
- else if(!st.done)opts.push({label:'Nebenaufgabe: '+def.title,action:'sq_turnin:'+sq});
-}
-opts.push({label:'Verabschieden',reply:null,close:true});
-return opts;
+function generalOptions(npc){
+ const opts=[];
+ opts.push({
+  label:'Gemeinsame Lage besprechen',
+  reply:completedMissions.size===0
+   ?npc.name+': Schau ins Missionslogbuch (J) und sprich mit Elena in der Leitstelle, um deine Auftr\u00e4ge zu starten.'
+   :npc.text
+ });
+ opts.push({
+  label:'\u00dcber Level 0 & Level 37 sprechen',
+  reply:npc.name+
+   ': Level 0 ist ein endloses Labyrinth, und in Level 37 warten weite Becken. Bleib wachsam und halte deine Vorr\u00e4te im Blick.'
+ });
+ const sq={'Lena Vogt':'lena_bandages','Hayes':'archive_pages','Sara Khan':'sara_map'}[npc.name];
+ if(sq){
+  const st=questState(sq),def=SIDE_QUESTS.find(q=>q.id===sq);
+  if(!st.started)opts.push({label:'Kann ich irgendwie helfen?',action:'sq_start:'+sq,reply:npc.name+': '+def.desc});
+  else if(!st.done)opts.push({label:'Nebenaufgabe: '+def.title,action:'sq_turnin:'+sq});
+ }
+ return opts;
 }
 
 function runDialogAction(a){
  if(a.startsWith('sq_start:')){startSideQuest(a.slice(9));return null;}
+ if(a==='leonMapTraining'){
+  leonMemoryFlags.mapTraining=true;
+  leonBond=Math.min(100,leonBond+4);
+  return 'Leon: Gute Idee. Das gemeinsame Kartenlesen erinnert mich daran, wie du mir damals geholfen hast. (Vertrauen +4)';
+ }
  if(a==='leonFollow'){
   leonFollowing=!leonFollowing;
   const leon=leonNpc();
@@ -1130,8 +1137,7 @@ dlg={
  npc,
  options,
  sel:0,
- activeText:firstReply,
- shown:firstReply.length
+ activeText:firstReply
 };
 stopPlayer();face=faceTo(player.x,player.y,npc.x,npc.y);
 playSfx('interact');
@@ -1142,36 +1148,17 @@ function selectDialogOption(idx){
 if(!dlg)return;
 const opt=dlg.options[idx];
 if(!opt)return;
-if(opt.action==='leonMapTraining'&&!leonMemoryFlags.mapTraining){
- leonMemoryFlags.mapTraining=true;
- leonBond=Math.min(100,leonBond+4);
- syncProfileUI();
- dlg.activeText=
-  'Leon: Gute Idee. Das gemeinsame Kartenlesen erinnert mich daran, wie du mir damals geholfen hast. (Vertrauen +4)';
- msg.textContent=dlg.activeText;dlg.shown=dlg.activeText.length;
- playSfx('interact');save();return;
-}
 if(opt.close){dlg=null;playSfx('menu');checkMissionProgress();save();return;}
-if(opt.action&&opt.action!=='leonMapTraining'){
- const r=runDialogAction(opt.action)||opt.reply||dlg.npc.text;
+// Das Kartenlesen mit Leon ist nur beim ersten Mal eine Aktion, danach eine gewoehnliche Antwort.
+const action=opt.action==='leonMapTraining'&&leonMemoryFlags.mapTraining?null:opt.action;
+let text=opt.reply;
+if(action){
+ text=runDialogAction(action)||opt.reply||dlg.npc.text;
  syncProfileUI();
  dlg.options=buildDialogOptions(dlg.npc);dlg.sel=Math.min(dlg.sel,dlg.options.length-1);
- dlg.activeText=r;dlg.shown=r.length;msg.textContent=r;
- playSfx('interact');checkMissionProgress();save();
- return;
 }
-dlg.activeText=opt.reply;
-dlg.shown=opt.reply.length;
-msg.textContent=opt.reply;
-playSfx('interact');
-checkMissionProgress();
-save();
-}
-
-function updateDialog(dt){
-if(dlg&&dlg.shown<dlg.activeText.length){
-dlg.shown=Math.min(dlg.activeText.length,dlg.shown+dt*.08);
-}
+dlg.activeText=text;msg.textContent=text;
+playSfx('interact');checkMissionProgress();save();
 }
 
 /* ZUFAELLIGE EREIGNISSE & FUNK IN LEVEL 0, POOLROOMS UND LEVEL FUN */

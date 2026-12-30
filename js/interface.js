@@ -512,8 +512,7 @@ const txtX=portX+portW+14,txtY=portY,txtW=bw-(txtX-bx)-16,txtH=portH;
 ctx.fillStyle='#141d17';ctx.fillRect(txtX,txtY,txtW,txtH);
 ctx.strokeStyle='#3b5242';ctx.strokeRect(txtX,txtY,txtW,txtH);
 ctx.fillStyle='#f1f4e8';ctx.font='14px system-ui';
-const visibleTxt=dlg.activeText.slice(0,Math.floor(dlg.shown));
-wrapText(visibleTxt,txtW-24).slice(0,5).forEach((l,i)=>ctx.fillText(l,txtX+12,txtY+24+i*21));
+wrapText(dlg.activeText,txtW-24).slice(0,5).forEach((l,i)=>ctx.fillText(l,txtX+12,txtY+24+i*21));
 
 const optBoxY=by+DLG_UI.optY,optBoxH=222;
 ctx.fillStyle='#131c16';ctx.fillRect(bx+16,optBoxY,bw-32,optBoxH);
