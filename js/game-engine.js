@@ -92,6 +92,7 @@ function applyCommands(){
 // Sicherer Wrapper: funktioniert auch in Sandbox / file:// ohne localStorage.
 const SAVE_KEY='meg_proto_20';
 const SAVE_V='2.6'; // Spielstaende mit anderem v oder anderem mapV (MAP_V) werden nicht geladen
+const ALL_ZONES=['base','level0','poolrooms','fun'];
 const memoryStore={};
 let storageWarned=false;
 function safeGetItem(key){
@@ -182,7 +183,7 @@ loadSaveWorldBasics(s);
 loadSaveMaps(s);
 loadSavePlayer(s);
 loadSaveProgress(s);
-loadUpdate1State(s);
+loadSaveItemsAndQuests(s);
 loadSimState(s);
 loadFovSetting(s);
 freePoolBoat();
@@ -216,7 +217,7 @@ kartHeading=Number.isFinite(s.kartHeading)?s.kartHeading:0;
 kartDistance=Number.isFinite(s.kartDistance)?s.kartDistance:0;
 poolBoat=s.poolBoat&&Number.isFinite(s.poolBoat.x)&&Number.isFinite(s.poolBoat.y)?
  {x:s.poolBoat.x,y:s.poolBoat.y,heading:Number.isFinite(s.poolBoat.heading)?s.poolBoat.heading:-Math.PI/2}:
- {x:18.5,y:7.5,heading:-Math.PI/2};
+ defaultPoolBoat();
 poolBoatMode=Boolean(s.poolBoatMode&&s.worldZone==='poolrooms');
 boatV=Number.isFinite(s.boatV)?Math.max(0,Math.min(5.8,s.boatV)):0;
 boatMX=Number.isFinite(s.boatMX)?s.boatMX:0;
@@ -296,7 +297,7 @@ if(s.canteenStock&&typeof s.canteenStock==='object')
 if(typeof s.canteenDay==='number')canteenDay=s.canteenDay;
 }
 function loadSaveProgress(s){
-if(typeof s.worldZone==='string'&&['base','level0','poolrooms','fun'].includes(s.worldZone)){
+if(typeof s.worldZone==='string'&&ALL_ZONES.includes(s.worldZone)){
 worldZone=s.worldZone;
 }
 if(typeof s.reputation==='number')reputation=s.reputation;
@@ -333,6 +334,7 @@ if(s.lastExpeditionReport)lastExpeditionReport=s.lastExpeditionReport;
 if(s.markusState){
 markusAtBase=Boolean(s.markusState.atBase);
 if(typeof s.markusState.tranqAmmo==='number')markus.tranqAmmo=Math.max(0,Math.min(5,s.markusState.tranqAmmo));
+if(typeof s.markusState.hp==='number')markus.hp=Math.max(10,Math.min(100,s.markusState.hp));
 }
 if(s.bacteriaState){
 bacteria.active=Boolean(s.bacteriaState.active);
@@ -341,13 +343,16 @@ bacteria.state=['patrol','detected','chase','search','stunned'].includes(s.bacte
 if(typeof s.bacteriaState.x==='number')bacteria.x=s.bacteriaState.x;
 if(typeof s.bacteriaState.y==='number')bacteria.y=s.bacteriaState.y;
 if(typeof s.bacteriaState.stunTimer==='number')bacteria.stunTimer=s.bacteriaState.stunTimer;
+if(typeof s.bacteriaState.hp==='number')bacteria.hp=Math.max(1,Math.min(bacteria.maxHp,s.bacteriaState.hp));
+if(typeof s.bacteriaState.spawnCooldown==='number')
+ bacteria.spawnCooldown=Math.max(0,Math.min(180,s.bacteriaState.spawnCooldown));
 }
 }
-function loadUpdate1State(s){
+function loadSaveItemsAndQuests(s){
  loadPart(()=>{
   if(Array.isArray(s.droppedItems))
    droppedItems=droppedItems.concat(s.droppedItems.filter(d=>
-    d&&ITEM_DEFS[d.itemId]&&['base','level0','poolrooms','fun'].includes(d.zone)&&
+    d&&ITEM_DEFS[d.itemId]&&ALL_ZONES.includes(d.zone)&&
     Number.isFinite(d.x)&&Number.isFinite(d.y)
    ).map(d=>({
     itemId:d.itemId,
@@ -397,17 +402,7 @@ function loadUpdate1State(s){
    });
    if(Array.isArray(o.roomsVisited))stats.roomsVisited=o.roomsVisited.filter(x=>typeof x==='string').slice(0,80);
    if(Array.isArray(o.levelsVisited))
-    stats.levelsVisited=o.levelsVisited.filter(x=>['base','level0','poolrooms','fun'].includes(x));
-  }
- });
- loadPart(()=>{
-  if(s.markusState){
-   if(typeof s.markusState.hp==='number')markus.hp=Math.max(10,Math.min(100,s.markusState.hp));
-  }
-  if(s.bacteriaState){
-   if(typeof s.bacteriaState.hp==='number')bacteria.hp=Math.max(1,Math.min(bacteria.maxHp,s.bacteriaState.hp));
-   if(typeof s.bacteriaState.spawnCooldown==='number')
-    bacteria.spawnCooldown=Math.max(0,Math.min(180,s.bacteriaState.spawnCooldown));
+    stats.levelsVisited=o.levelsVisited.filter(x=>ALL_ZONES.includes(x));
   }
  });
 }
@@ -659,7 +654,6 @@ safeRemoveItem(SAVE_KEY);
 restoreEntityBase();face='down';moving=false;walkT=0;
 kartMode=false;parkedGolfKart=null;kartHeading=0;kartDistance=0;kartV=0;kartMX=0;kartMY=0;
 poolBoat=defaultPoolBoat();poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
-Object.assign(funPartygoer,FUN_PARTYGOER_START);
 playerHidden=false;hiddenVent=null;ventHatches={};
 leonFollowing=false;radioPlaying=false;radioNoteIndex=0;garageReturnPending=false;garageBlinkStarted=0;
 // Die Seeds kommen mit dem reset-Befehl; ohne sie bleibt der Lauf deterministisch (alter Weltseed, Zufallsseed 0).
@@ -689,9 +683,8 @@ invSlots=slotsFromList(['taschenlampe','funkgeraet'],MAX_INV);rebuildInventory()
 droppedItems=[];storageContents=defaultStorageContents();torchCharge=100;
 injuries=[];fitness=0;dailyFlags={};sideQuests={};defaultMessages();
 stats=defaultStats();
-markus.hp=100;markus.attackCd=0;markus.swingT=0;markus.retreatT=0;markusAtBase=false;
+markusAtBase=false;
 medWakeT=0;deathBlinkStarted=0;
-bacteria.hp=bacteria.maxHp;bacteria.hurtT=0;bacteria.defeatT=0;
 miniMapDirty=true;
 storageOpen=null;termOpen=null;statsOpen=false;readerOpen=null;
 libraryBookEntries=[];seat=null;eatT=0;mealTray='';robertOilChangeEventTimer=0;
@@ -706,11 +699,7 @@ hotbar=['taschenlampe','wasserflasche',null];hotbarSel=0;
 mState=defaultMState();
 expStats=defaultExpStats();expeditionConfig.targetLevel='level0';
 lastExpeditionReport=null;
-markus.tranqAmmo=2;markus.tranqCooldown=0;markus.alertedTimer=0;markus.fleeingBacteria=false;
-bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=12;
-smiler.active=false;smiler.scareTimer=0;smiler.spawnCooldown=10;
-poolEntity.active=false;poolEntity.spawnCooldown=11;
-doors.forEach(d=>{d.open=false;d.t=0});level0DoorStates={};dlg=null;worldZone='base';camSnap=true;
+level0DoorStates={};dlg=null;worldZone='base';camSnap=true;
 syncProfileUI();updateObjectivePanel();
 people.forEach(p=>{const g=p.schedule.morning;p.x=g.x;p.y=g.y;p.path=[];});
 area.textContent='M.E.G. BASIS \u00b7 HAUPTKORRIDOR';
