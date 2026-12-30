@@ -392,72 +392,86 @@ worldMinutes+=sec*WORLD_MIN_PER_SEC;
 hunger=Math.max(0,hunger-sec*HUNGER_PER_S);
 thirst=Math.max(0,thirst-sec*THIRST_PER_S);
 stats.playSeconds+=sec;
-const shock=injuries.some(j=>j.type==='schock');
-fatigue=Math.min(100,fatigue+sec*(moving?0.05:0.03)*(thirst<25?1.3:1)*(shock?1.3:1));
-const fm=(fatigue>85?0.5:(fatigue>60?0.75:1))*(hunger<25||thirst<25?0.7:1),fd=(fatigue>85?1.2:1)*(1-fitness/100);
-if((worldZone==='level0'||worldZone==='poolrooms')&&hasItem('taschenlampe')&&torchCharge>0){
- const before=torchCharge;torchCharge=Math.max(0,torchCharge-sec/6);
- if(before>20&&torchCharge<=20)
-  msg.textContent='Die Taschenlampe wird schw\u00e4cher (20 %). Batterien im Inventar benutzen!';
- if(torchCharge===0){
-  msg.textContent='Die Taschenlampe ist leer. Deine Sicht schrumpft \u2013 benutze Batterien.';
-  revealFogAroundPlayer();
- }
-}
-const fl=fatigue>85?2:(fatigue>60?1:0);
-if(fl!==fatigueLvl){
- if(fl>fatigueLvl)msg.textContent=fl===2?
-  'Jonas ist ersch\u00f6pft: Ausdauer erholt sich nur langsam. Zeit f\u00fcr ein Bett!':
-  'Jonas wird m\u00fcde. Bald solltest du dich in einem Quartier ausruhen.';
- fatigueLvl=fl;
-}
+drainTorch(sec);
+updateFatigue(sec);
 ensureCanteenRestock();
-
 const pDepth=getPoolDepthAt(player.x,player.y);
 const sprinting=Boolean(keys.Shift)&&moving&&stamina>1;
-if(kartMode||poolBoatMode){stamina=Math.min(100,stamina+sec*1.5*fm);}
-else if(sprinting){
-stamina=Math.max(0,stamina-sec*fd*(pDepth===2?10:7));
-}else if(pDepth===2&&moving){
-stamina=Math.max(0,stamina-sec*5.5);
-}else if(!moving){
-stamina=Math.min(100,stamina+sec*6.5*fm);
-}else{
-stamina=Math.min(100,stamina+sec*2.2*fm);
-}
-
-if(hunger<=0||thirst<=0){
-health=Math.min(health,Math.max(5,health-sec*1.1));
-}else if(hunger>65&&thirst>65&&health<100&&!injuries.some(j=>j.type==='kratzwunde')){
-health=Math.min(100,health+sec*0.35);
-}
-
-if(moving&&!poolBoatMode){
-stepSoundTimer-=sec*(sprinting?1.45:1);
-if(stepSoundTimer<=0){
- playSfx(pDepth>0?'splash':'step');
- stepSoundTimer=pDepth===2?0.44:0.34;
-}
-}else stepSoundTimer=0;
-
+updateStamina(sec,pDepth,sprinting);
+updateHealth(sec);
+playStepSound(sec,pDepth,sprinting);
 warnCooldown=Math.max(0,warnCooldown-sec);
 drinkCooldown=Math.max(0,drinkCooldown-sec);
-if(warnCooldown<=0){
-if(thirst<20){
-msg.textContent='WARNUNG: '+(thirst<10?'Kritischer':'Starker')+
- ' Durst! Trink bald etwas: Wasserflasche (Inventar: I), Waschbecken oder Wasserspender.';
-warnCooldown=20;
-}else if(hunger<20){
-msg.textContent='WARNUNG: '+(hunger<10?'Kritischer':'Starker')+
- ' Hunger! Iss bald etwas: M\u00fcsliriegel (Inventar: I) oder warmes Essen in der Kantine.';
-warnCooldown=20;
-}
-}
-
+if(warnCooldown<=0)warnOfThirstOrHunger();
 uiTimer+=sec;
 if(uiTimer>=0.25){uiTimer=0;syncProfileUI();}
 saveTimer+=sec;
 if(saveTimer>=10){saveTimer=0;save();}
+}
+// Teile von updateSurvival, in Aufrufreihenfolge.
+function drainTorch(sec){
+ if((worldZone==='level0'||worldZone==='poolrooms')&&hasItem('taschenlampe')&&torchCharge>0){
+  const before=torchCharge;torchCharge=Math.max(0,torchCharge-sec/6);
+  if(before>20&&torchCharge<=20)
+   msg.textContent='Die Taschenlampe wird schw\u00e4cher (20 %). Batterien im Inventar benutzen!';
+  if(torchCharge===0){
+   msg.textContent='Die Taschenlampe ist leer. Deine Sicht schrumpft \u2013 benutze Batterien.';
+   revealFogAroundPlayer();
+  }
+ }
+}
+function updateFatigue(sec){
+ const shock=injuries.some(j=>j.type==='schock');
+ fatigue=Math.min(100,fatigue+sec*(moving?0.05:0.03)*(thirst<25?1.3:1)*(shock?1.3:1));
+ const level=fatigue>85?2:(fatigue>60?1:0);
+ if(level!==fatigueLvl){
+  if(level>fatigueLvl)msg.textContent=level===2?
+   'Jonas ist ersch\u00f6pft: Ausdauer erholt sich nur langsam. Zeit f\u00fcr ein Bett!':
+   'Jonas wird m\u00fcde. Bald solltest du dich in einem Quartier ausruhen.';
+  fatigueLvl=level;
+ }
+}
+// Muede, hungrig oder durstig erholt sich die Ausdauer langsamer; Kondition senkt die Kosten des Sprints.
+function updateStamina(sec,pDepth,sprinting){
+ const regen=(fatigue>85?0.5:(fatigue>60?0.75:1))*(hunger<25||thirst<25?0.7:1);
+ const sprintCost=(fatigue>85?1.2:1)*(1-fitness/100);
+ if(kartMode||poolBoatMode){stamina=Math.min(100,stamina+sec*1.5*regen);}
+ else if(sprinting){
+  stamina=Math.max(0,stamina-sec*sprintCost*(pDepth===2?10:7));
+ }else if(pDepth===2&&moving){
+  stamina=Math.max(0,stamina-sec*5.5);
+ }else if(!moving){
+  stamina=Math.min(100,stamina+sec*6.5*regen);
+ }else{
+  stamina=Math.min(100,stamina+sec*2.2*regen);
+ }
+}
+function updateHealth(sec){
+ if(hunger<=0||thirst<=0){
+  health=Math.min(health,Math.max(5,health-sec*1.1));
+ }else if(hunger>65&&thirst>65&&health<100&&!injuries.some(j=>j.type==='kratzwunde')){
+  health=Math.min(100,health+sec*0.35);
+ }
+}
+function playStepSound(sec,pDepth,sprinting){
+ if(moving&&!poolBoatMode){
+  stepSoundTimer-=sec*(sprinting?SPRINT_STEP_RATE:1);
+  if(stepSoundTimer<=0){
+   playSfx(pDepth>0?'splash':'step');
+   stepSoundTimer=pDepth===2?0.44:0.34;
+  }
+ }else stepSoundTimer=0;
+}
+function warnOfThirstOrHunger(){
+ if(thirst<20){
+  msg.textContent='WARNUNG: '+(thirst<10?'Kritischer':'Starker')+
+   ' Durst! Trink bald etwas: Wasserflasche (Inventar: I), Waschbecken oder Wasserspender.';
+  warnCooldown=20;
+ }else if(hunger<20){
+  msg.textContent='WARNUNG: '+(hunger<10?'Kritischer':'Starker')+
+   ' Hunger! Iss bald etwas: M\u00fcsliriegel (Inventar: I) oder warmes Essen in der Kantine.';
+  warnCooldown=20;
+ }
 }
 function injure(type){
  if(!INJURY_TYPES[type])return '';
@@ -481,10 +495,17 @@ function kartInputAngle(dx,dy){
  return dx>0?(dy<0?P/4:3*P/4):(dy<0?-P/4:-3*P/4);
 }
 const WALK_MPS=2,RUN_MPS=4,KART_MPS=5,KART_FAST_MPS=8,KART_REV_MPS=2;
+const BOAT_MPS=3.8,BOAT_FAST_MPS=5.8,BOAT_REV_MPS=1.4;
+// Ab diesem Winkel (rad) zwischen Eingabe und Fahrzeugnase geht es rueckwaerts.
+const REVERSE_ANGLE=2.7;
+// Rennen beschleunigt Schrittfolge und Schrittsound um diesen Faktor.
+const SPRINT_STEP_RATE=1.45;
 // Golfkart in m/s pro Sekunde: auf 5 m/s in 0,6 s, von 5 m/s ausrollen in 0,4 s.
 const KART_ACCEL=8.5,KART_BRAKE=12.5;
 // Lenkung des Golfkarts: Zeitkonstante in ms, groesser = traeger.
 const KART_TURN_MS=175;
+// Kart und Boot naehern ihr Tempo v dem Zieltempo: beschleunigen oder bremsen.
+function approachSpeed(v,target,dt){return v<target?Math.min(target,v+KART_ACCEL*dt):Math.max(target,v-KART_BRAKE*dt);}
 function bodyBlocked(x,y){return kartMode?kartBlocked(x,y,kartHeading):feetBlocked(x,y,walkBlocked)}
 // An Ecken (Tueren, Moebelkanten) quer zur Laufrichtung um bis zu 0.3 Felder ausweichen.
 function cornerNudge(px,py,ux,uy,st,blk){
@@ -527,8 +548,8 @@ function moveBoat(dx,dy){
  if(dx||dy){const desired=kartInputAngle(dx,dy)-Math.PI/2;turn=wrapAngle(desired-poolBoat.heading);}
  if(!(dx||dy)||(boatV>0&&dx*boatMX+dy*boatMY<-0.3))boatV=Math.max(0,boatV-KART_BRAKE*dt);
  else{
-  const target=Math.abs(turn)>=2.7?1.4:(keys.Shift?5.8:3.8);
-  boatMX=dx;boatMY=dy;boatV=boatV<target?Math.min(target,boatV+KART_ACCEL*dt):Math.max(target,boatV-KART_BRAKE*dt);
+  const target=Math.abs(turn)>=REVERSE_ANGLE?BOAT_REV_MPS:(keys.Shift?BOAT_FAST_MPS:BOAT_MPS);
+  boatMX=dx;boatMY=dy;boatV=approachSpeed(boatV,target,dt);
  }
  if(dx||dy)poolBoat.heading=wrapAngle(poolBoat.heading+turn*Math.min(1,dtNow/(KART_TURN_MS*1.35)));
  const speed=boatV/M_PER_TILE*dt,steps=Math.max(1,Math.ceil(dtNow/17)),st=speed/steps;
@@ -565,8 +586,8 @@ else{
  if(dx||dy)kDelta=wrapAngle(kartInputAngle(dx,dy)-kartHeading);
  if(!(dx||dy)||(kartV>0&&dx*kartMX+dy*kartMY<-0.3))kartV=Math.max(0,kartV-KART_BRAKE*dt);
  else{
-  const tgt=(Math.abs(kDelta)>=2.7?KART_REV_MPS:mps)*injurySpeed();
-  kartMX=dx;kartMY=dy;kartV=kartV<tgt?Math.min(tgt,kartV+KART_ACCEL*dt):Math.max(tgt,kartV-KART_BRAKE*dt);
+  const tgt=(Math.abs(kDelta)>=REVERSE_ANGLE?KART_REV_MPS:mps)*injurySpeed();
+  kartMX=dx;kartMY=dy;kartV=approachSpeed(kartV,tgt,dt);
  }
  mx=kartMX;my=kartMY;
 }
@@ -580,7 +601,7 @@ if(bodyBlocked(player.x,player.y)){
 const ox=player.x,oy=player.y,steps=Math.max(1,Math.ceil(dtNow/17)),st=speed/steps;
 if(kartMode&&(dx||dy)){const nh=wrapAngle(kartHeading+kDelta*Math.min(1,dtNow/KART_TURN_MS));
  // Das Kart dreht nur, wo seine gedrehte Box frei ist; dafuer darf es um bis zu einen Schritt weiterrutschen.
- if(Math.abs(kDelta)<2.7){
+ if(Math.abs(kDelta)<REVERSE_ANGLE){
   const q=kartTurnSpot(player.x,player.y,nh,dx,dy,step);
   if(q){
    player.x=q[0];player.y=q[1];kartHeading=nh;
@@ -607,7 +628,7 @@ for(let i=0;i<steps;i++){const nx=player.x+mx*st;
 if(kartMode&&kartV>0&&dt>0)kartV=Math.min(kartV,hyp(player.x-tx,player.y-ty)*M_PER_TILE/dt);
 moving=player.x!==ox||player.y!==oy;
 if(moving){
- walkT+=dtNow*(sprinting?1.45:1);
+ walkT+=dtNow*(sprinting?SPRINT_STEP_RATE:1);
  const travelled=hyp(player.x-ox,player.y-oy);
  stats.distance+=travelled;
  if(kartMode&&worldZone==='level0')kartDistance+=travelled;
@@ -626,18 +647,16 @@ else if(face==='up'||face==='down')face=dx>0?'right':'left'
 }
 // Erweitert die Karte, deckt Nebel auf und prueft Fallgruben. true: Jonas ist in eine Grube gefallen.
 function exploreAfterMove(){
-if(worldZone==='level0'&&moving){
-ensureLevel0Expansion();
+if(!moving||worldZone==='base')return false;
+if(worldZone==='level0')ensureLevel0Expansion();
+else if(worldZone==='poolrooms')ensurePoolroomsExpansion();
+else ensureFunExpansion();
 revealFogAroundPlayer();checkMissionProgress();
+if(worldZone!=='level0')return false;
 if(kartMode&&leonFollowing)revealFogAt(player.x,player.y,2,'level0');
 const hitPit=pitfalls.find(p=>hyp(p.x+.5-player.x,p.y+.5-player.y)<0.52);
-if(hitPit){triggerPitfall(hitPit);return true;}
-}else if(worldZone==='poolrooms'&&moving){
-ensurePoolroomsExpansion();
-revealFogAroundPlayer();checkMissionProgress();
-}
-else if(worldZone==='fun'&&moving){ensureFunExpansion();revealFogAroundPlayer();checkMissionProgress();}
-return false;
+if(hitPit)triggerPitfall(hitPit);
+return !!hitPit;
 }
 function showMoveHint(){
 if(nearPoolBoat()&&!target()){setObj('M.E.G.-Schlauchboot: Dr\u00fccke E zum Einsteigen.');}
