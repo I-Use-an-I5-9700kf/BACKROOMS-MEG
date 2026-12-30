@@ -1,4 +1,4 @@
-/* SPIELERZUSTAND: POSITION, WERTE, FENSTER & STATISTIK */
+/* SPIELERZUSTAND: POSITION, WERTE, FENSTER, STATISTIK & BLICKRICHTUNG */
 let player={x:SPAWN.x,y:SPAWN.y},keys={},talked=new Set(),started=false;
 let face='down',moving=false,walkT=0;
 let health=100,stamina=100,hunger=85,thirst=85;
@@ -26,10 +26,11 @@ function uiOpen(){
  return !!(dlg||invOpen||missionOpen||reportModalData||canteenOpen||storageOpen||termOpen||statsOpen||
   readerOpen||mapOpen)
 }
+function faceDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
+function faceTo(fx,fy,tx,ty){return faceDir(tx-fx,ty-fy);}
+function headingOfFace(f){return ({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[f]||0;}
 
-/* SCHREIEN, HUPE & SCHLAF IM BETT (+6 STUNDEN SPIELZEIT, JONAS LIEGT SICHTBAR IM BETT) */
-let shoutCooldown=0;
-let shoutEffectTimer=0;
+/* SCHLAF, NICKERCHEN & KRANKENBETT */
 let sleepAnim=null;
 function startSleepAtBed(spot){
 if(sleepAnim)return;
@@ -56,7 +57,6 @@ keys={};moving=false;walkT=0;
 playSfx('interact');
 msg.textContent='Jonas macht auf \u201e'+spot.name+'\u201c einen Power-Nap (+'+minutes+' Minuten)\u2026';
 }
-
 function updateSleepAnim(dt){
 if(!sleepAnim)return;
 sleepAnim.timer-=dt/1000;
@@ -101,11 +101,8 @@ if(medWakeT<=0)return;
 medWakeT=Math.max(0,medWakeT-dt/1000);
 if(medWakeT===0)msg.textContent='Dr. Weber nimmt dir die Infusion ab. Du kannst wieder aufstehen.';
 }
-function faceDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
-function faceTo(fx,fy,tx,ty){return faceDir(tx-fx,ty-fy);}
-function headingOfFace(f){return ({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[f]||0;}
 
-/* INTERAKTION: ZIEL IN DER NAEHE, TUEREN, HUPE & SCHREI */
+/* ZIEL IN DER NAEHE: PERSON, TUER, FELDTEAM, BETT & MOEBEL */
 function nearest(){
 // Namen sind seit Start und Laden bereinigt; die Suche schreibt nichts, weil auch die Darstellung sie aufruft.
 if(worldZone==='level0'){const m=nearestMarkus();return m?m.npc:null;}
@@ -176,7 +173,21 @@ if(worldZone!=='level0'||markusAtBase)return null;
 const dist=hyp(markus.x-player.x,markus.y-player.y);
 return dist<1.7?{npc:markus,dist}:null;
 }
+function nearestProp(){
+ if(worldZone!=='base')return null;
+ let best=null,bd=99;
+ for(const p of BASE_PROPS){
+  if(!p.store&&!p.act)continue;
+  const reach=0.95+Math.max(p.tw,p.th)/2;
+  const dx=Math.max(0,Math.abs(player.x-p.x)-p.tw/2),dy=Math.max(0,Math.abs(player.y-p.y)-p.th/2);
+  const edge=hyp(dx,dy);
+  const dist=hyp(p.x-player.x,p.y-player.y);
+  if(edge<0.75&&dist<reach&&dist<bd){bd=dist;best=p;}
+ }
+ return best?{prop:best,dist:bd}:null;
+}
 
+/* TUEREN */
 function toggleDoor(d){
 if(d.l0)d=level0DoorFor(d.x,d.y);
 d.autoOpen=false;d.idle=0;
@@ -201,7 +212,19 @@ if(!d.l0)people.forEach(p=>{p.path=[];p.repathTimer=0;});
 playSfx(d.kind==='level0Gate'?'gate':'door');
 save();
 }
+function updateDoors(dt){
+ const step=d=>{
+  const g=d.open?1:0;
+  if(d.t<g)d.t=Math.min(g,d.t+dt/DOOR_MS);
+  else if(d.t>g)d.t=Math.max(g,d.t-dt/DOOR_MS)
+ };
+ doors.forEach(step);
+ for(const k in level0DoorStates)step(level0DoorStates[k]);
+}
 
+/* HUPE & SCHREI */
+let shoutCooldown=0;
+let shoutEffectTimer=0;
 // Reichweite der Hupe zu einem Punkt: nach vorn (Fahrtrichtung) 8,5 Felder, seitlich etwa 3,6, nach hinten 2.
 // dot ist der Kosinus zwischen Kartnase und Richtung zum Punkt.
 function hornReach(x,y){
@@ -271,71 +294,7 @@ return;
 msg.textContent='Jonas st\u00f6\u00dft einen lauten Schrei aus (!!!).';
 }
 
-/* M.E.G.-TERMINAL: OEFFNEN & REPARATUR */
-function openTerminal(p){
- const unread=unreadCount();
- termOpen={name:p.name,tab:0,sel:0,detail:false,repair:p.name==='Lagemonitor'};
- keys={};moving=false;walkT=0;
- msg.textContent=p.name+': angemeldet als Jonas. '+unread+' ungelesene Nachricht(en).';
- playSfx('menu');
-}
-function terminalRepair(){
- const rq=sideQuests.repair_monitor;
- if(!termOpen||!termOpen.repair||!rq||!rq.started||rq.done)return false;
- if(!hasItem('werkzeugset')||!hasItem('ersatzteile')){
-  msg.textContent='F\u00fcr die Reparatur brauchst du ein Werkzeugset und ein Ersatzteil (Materiallager, Werkstatt).';
-  playSfx('menu');return true;
- }
- removeItem('ersatzteile',1);worldMinutes+=20;stats.repairs++;
- finishSideQuest('repair_monitor');syncProfileUI();
- msg.textContent='Lagemonitor repariert (+20 Min.): Die Anzeige ist wieder stabil. +15 Anerkennung.';
- playSfx('pickup');save();return true;
-}
-
-/* MEDIZINSTATION, FALLGRUBEN & INTERAKTION (E) */
-function recoverAtMedicalStation(){
-worldZone='base';player={x:35.75,y:11.5};camSnap=true;moving=false;keys={};
-// Das Golfkart wird von der Bergung in die Garage zurueckgebracht.
-kartMode=false;parkedGolfKart=null;garageReturnPending=false;garageBlinkStarted=0;
-sendLeonHome();
-health=45;stamina=40;medWakeT=MED_WAKE_S;deathBlinkStarted=simNow();
-bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=18;smiler.active=false;poolEntity.active=false;
-if(expStats.active)expStats.active=false;
-area.textContent='M.E.G. BASIS \u00b7 MEDIZINSTATION';
-startMusicForZone('base');syncProfileUI();
-msg.textContent='MEDIZINSTATION: Du bist nach dem Pitfall-Sturz am Tropf wieder zu dir gekommen. Dr. Weber hat dich versorgt.';
-triggerRadioMessage('M.E.G. Medizinstation: Jonas ist nach einem schweren Pitfall-Sturz stabil.');
-save();
-}
-
-function triggerPitfall(pit){
-playSfx('pitfall');
-const ef=equipEffect(),pitDmg=Math.round(14*ef.dmg*ef.pit),pitSta=Math.round(18*ef.pit);
-health=Math.max(0,health-pitDmg);
-stamina=Math.min(stamina,Math.max(10,stamina-pitSta));
-const pitInj=simRand()<(ef.pit<1?0.2:0.5)?injure('prellung'):'';
-hunger=Math.max(0,hunger-4);
-thirst=Math.max(0,thirst-5);
-if(health<=0){recoverAtMedicalStation();return;}
-let safePos=null;
-const candidates=[[2,0],[-2,0],[0,2],[0,-2],[3,0],[-3,0],[0,3],[0,-3],[1,1],[-1,-1]];
-for(const [ox,oy] of candidates){
-const tx=pit.x+ox,ty=pit.y+oy;
-if(!pathBlocked(tx,ty,'level0')){
- safePos={x:tx+0.5,y:ty+0.5};
- break;
-}
-}
-if(!safePos)safePos={x:9.5,y:6.2};
-player=safePos;
-camSnap=true;
-revealFogAroundPlayer();
-syncProfileUI();
-msg.textContent='PITFALL-STURZ! Du bist abgerutscht und auf die n\u00e4chste Gangfl\u00e4che geklettert (-'+pitDmg+
- ' Gesundheit, -'+pitSta+' Ausdauer).'+pitInj;
-save();
-}
-
+/* INTERAKTION (E) */
 function interact(){
 if(sleepAnim||medWakeT>0)return;
 if(reportModalData){reportModalData=null;playSfx('menu');return;}
@@ -436,68 +395,8 @@ if(kartMode&&worldZone==='level0'){
 }
 return false;
 }
-function giveSurveyReport(){
- const zone=worldZone;
- if(!megSurveyReports.has(zone)){
-  const reports={
-   level0:'Die Teppich- und Tapetenmuster wiederholen sich in mehreren Korridoren. Verlasst euch nicht allein auf die Wandfarbe zur Orientierung. Markiert Kreuzungen auf eurer Karte.',
-   poolrooms:'Die Becken unterscheiden sich deutlich in ihrer Tiefe. Haltet flache Ufer als Orientierungspunkte fest und lasst das Boot nicht unbeaufsichtigt in engen Durchg\u00e4ngen treiben.',
-   fun:'Dekoration und Musik sagen wenig dar\u00fcber aus, ob ein Raum sicher ist. Haltet Sichtkontakt zueinander und dokumentiert auff\u00e4llige Ver\u00e4nderungen aus sicherer Entfernung.'
-  };
-  const names={level0:'Level 0',poolrooms:'Poolrooms',fun:'Level Fun'};
-  megSurveyReports.add(zone);
-  addMessage('M.E.G.-Feldteam','Feldbericht \u00b7 '+names[zone],reports[zone],true);
-  msg.textContent='Das Feldteam \u00fcbergibt dir einen Bericht. Du findest ihn jetzt im Funkger\u00e4t unter Nachrichten.';
- }else msg.textContent='Das Feldteam hat seinen Bericht f\u00fcr diesen Bereich bereits \u00fcbermittelt. Im Funkger\u00e4t kannst du ihn erneut lesen.';
-}
-// Missionsfortschritt, der beim Ansprechen einer Person zaehlt.
-function markTalkProgress(p){
-const activeMissionId=MISSIONS[activeMissionIdx]?.id;
-if(activeMissionId==='m12_beyond_mapping'&&p.name==='Sara Khan'&&
-  exploredTiles.size-chapter2SurveyStartCount>=110)
- mState.chapter2SaraDebrief=true;
-if(activeMissionId==='m15_beyond_pool_deep'&&p.name==='Elena'&&
-  exploredPoolTiles.size-chapter2SurveyStartCount>=350)
- mState.chapter2ElenaDeepReport=true;
-if(activeMissionId==='m18_fun_report'&&p.name==='Elena'&&activeStepDone('fun_map_220'))mState.chapter2ElenaFunReport=true;
-if(activeMissionId==='m19_ch3_signal'&&p.name==='Darwin')mState.chapter3Briefed=true;
-if(activeMissionId==='m19_ch3_signal'&&p.name==='Mia')mState.chapter3MiaInterview=true;
-if(activeMissionId==='m20_ch3_pool_scan'&&p.name==='Dr. Weber'&&activeStepDone('ch3_pool_scan'))
- mState.chapter3WeberReport=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Pip'&&activeStepDone('ch3_fun_scan'))
- mState.chapter3PipDebrief=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Darwin'&&mState.chapter3PipDebrief&&activeStepDone('ch3_fun_scan'))
- mState.chapter3FinalReport=true;
-if(activeMissionId==='m22_ch3_archive'&&p.name==='David')mState.chapter3DavidDebrief=true;
-if(activeMissionId==='m22_ch3_archive'&&p.name==='Elena'&&mState.chapter3DavidDebrief)mState.chapter3ElenaDebrief=true;
-if(activeMissionId==='m23_ch3_level0_trace'&&p.name==='Miller'&&activeStepDone('ch3_level0_scan'))
- mState.chapter3MillerReport=true;
-if(activeMissionId==='m24_ch4_briefing'&&p.name==='Hayes')mState.chapter4HayesBriefing=true;
-if(activeMissionId==='m25_ch4_pool_scan'&&p.name==='Mia'&&activeStepDone('ch4_pool_scan'))
- mState.chapter4MiaReport=true;
-if(activeMissionId==='m26_ch4_fun_scan'&&p.name==='Pip'&&activeStepDone('ch4_fun_scan'))
- mState.chapter4PipReport=true;
-if(activeMissionId==='m27_ch5_pool_signal'&&p.name==='Mia'){
- if(!mState.chapter5MiaContact)mState.chapter5MiaContact=true;
- else if(mState.chapter5BoatRadio)mState.chapter5MiaReport=true;
-}
-if(activeMissionId==='m28_ch5_fun_distraction'&&p.name==='Pip'){
- if(!mState.chapter5PipBriefing)mState.chapter5PipBriefing=true;
- else if(mState.chapter5PartySignal)mState.chapter5PipDebrief=true;
-}
-}
 
-function updateDoors(dt){
- const step=d=>{
-  const g=d.open?1:0;
-  if(d.t<g)d.t=Math.min(g,d.t+dt/DOOR_MS);
-  else if(d.t>g)d.t=Math.max(g,d.t-dt/DOOR_MS)
- };
- doors.forEach(step);
- for(const k in level0DoorStates)step(level0DoorStates[k]);
-}
-
-/* SURVIVAL, COOLDOWNS & SCHRITTSOUND */
+/* SURVIVAL, VERLETZUNGEN, COOLDOWNS & SCHRITTSOUND */
 let warnCooldown=0,drinkCooldown=0,saveTimer=0,uiTimer=0,stepSoundTimer=0;
 function updateSurvival(dt){
 if(!started||sleepAnim||uiOpen())return;
@@ -576,6 +475,13 @@ if(uiTimer>=0.25){uiTimer=0;syncProfileUI();}
 saveTimer+=sec;
 if(saveTimer>=10){saveTimer=0;save();}
 }
+function injure(type){
+ if(!INJURY_TYPES[type])return '';
+ if(injuries.some(j=>j.type===type)||injuries.length>=3)return '';
+ injuries.push({type});
+ return ' Verletzung: '+INJURY_TYPES[type].label+'.';
+}
+function injurySpeed(){return injuries.reduce((f,j)=>f*INJURY_TYPES[j.type].speed,1)}
 
 /* BEWEGUNG: BOOT, GOLFKART & ZU FUSS */
 function boatRadioReady(){return hotbar[hotbarSel]==='funkgeraet'&&hasItem('funkgeraet');}
@@ -777,15 +683,52 @@ updateArea();
 const sector=sectorName(player.x,player.y);
 if(sector!==lastSector){lastSector=sector;positionEl.textContent=sector;}
 }
-function injure(type){
- if(!INJURY_TYPES[type])return '';
- if(injuries.some(j=>j.type===type)||injuries.length>=3)return '';
- injuries.push({type});
- return ' Verletzung: '+INJURY_TYPES[type].label+'.';
-}
-function injurySpeed(){return injuries.reduce((f,j)=>f*INJURY_TYPES[j.type].speed,1)}
 
-/* INTERAKTIVE MOEBEL: TV, KONSOLE, WERKBANK, FUNK, MESSUNG & LESEN */
+/* FALLGRUBEN & MEDIZINSTATION */
+function triggerPitfall(pit){
+playSfx('pitfall');
+const ef=equipEffect(),pitDmg=Math.round(14*ef.dmg*ef.pit),pitSta=Math.round(18*ef.pit);
+health=Math.max(0,health-pitDmg);
+stamina=Math.min(stamina,Math.max(10,stamina-pitSta));
+const pitInj=simRand()<(ef.pit<1?0.2:0.5)?injure('prellung'):'';
+hunger=Math.max(0,hunger-4);
+thirst=Math.max(0,thirst-5);
+if(health<=0){recoverAtMedicalStation();return;}
+let safePos=null;
+const candidates=[[2,0],[-2,0],[0,2],[0,-2],[3,0],[-3,0],[0,3],[0,-3],[1,1],[-1,-1]];
+for(const [ox,oy] of candidates){
+const tx=pit.x+ox,ty=pit.y+oy;
+if(!pathBlocked(tx,ty,'level0')){
+ safePos={x:tx+0.5,y:ty+0.5};
+ break;
+}
+}
+if(!safePos)safePos={x:9.5,y:6.2};
+player=safePos;
+camSnap=true;
+revealFogAroundPlayer();
+syncProfileUI();
+msg.textContent='PITFALL-STURZ! Du bist abgerutscht und auf die n\u00e4chste Gangfl\u00e4che geklettert (-'+pitDmg+
+ ' Gesundheit, -'+pitSta+' Ausdauer).'+pitInj;
+save();
+}
+function recoverAtMedicalStation(){
+worldZone='base';player={x:35.75,y:11.5};camSnap=true;moving=false;keys={};
+// Das Golfkart wird von der Bergung in die Garage zurueckgebracht.
+kartMode=false;parkedGolfKart=null;garageReturnPending=false;garageBlinkStarted=0;
+sendLeonHome();
+health=45;stamina=40;medWakeT=MED_WAKE_S;deathBlinkStarted=simNow();
+bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=18;smiler.active=false;poolEntity.active=false;
+if(expStats.active)expStats.active=false;
+area.textContent='M.E.G. BASIS \u00b7 MEDIZINSTATION';
+startMusicForZone('base');syncProfileUI();
+msg.textContent='MEDIZINSTATION: Du bist nach dem Pitfall-Sturz am Tropf wieder zu dir gekommen. Dr. Weber hat dich versorgt.';
+triggerRadioMessage('M.E.G. Medizinstation: Jonas ist nach einem schweren Pitfall-Sturz stabil.');
+save();
+}
+
+/* INTERAKTIVE MOEBEL: BUCH, RADIO, GOLFKART, TV, KONSOLE, WERKBANK & TRAINING */
+let libraryBookEntries=[];
 function usePropAction(p){
  if(p.store){openStorage(p);return;}
  const a=p.act;
@@ -947,44 +890,29 @@ function useWorkbench(){
  msg.textContent='Werkbank (+15 Min.): Aus 2 Ersatzteilen hast du eine funktionierende Batterie gebaut.';
  playSfx('pickup');save();
 }
-function radioCall(){
- if(worldZone==='level0'){
-  markusPing=20;
-  const dx=markus.x-player.x,dy=markus.y-player.y,dist=Math.round(hyp(dx,dy));
-  const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'Osten':'Westen'):(dy>0?'S\u00fcden':'Norden');
-  const b=bacteria.active&&bacteria.state!=='defeated'?
-   ' Achtung: Ich h\u00f6re die Bacteria irgendwo in der N\u00e4he.':'';
-  return 'Funk an Markus: \u201eIch bin etwa '+dist+' Felder Richtung '+dir+
-   ' von dir. Ich markiere mich auf deiner Karte.\u201c'+b;
- }
- if(worldZone==='poolrooms'){
-  if(MISSIONS[activeMissionIdx]?.id==='m27_ch5_pool_signal'&&poolBoatMode)mState.chapter5BoatRadio=true;
-  checkMissionProgress();
-  return 'Funk an die Leitstelle: \u201eSignal schwach \u2026 Becken haben sich bisher '+poolShiftCount+
-   '\u00d7 verschoben. Bleib in flachem Wasser, wenn deine Ausdauer sinkt.\u201c';
- }
+
+/* M.E.G.-TERMINAL: OEFFNEN & REPARATUR */
+function openTerminal(p){
  const unread=unreadCount();
- termOpen={name:'Funkger\u00e4t \u00b7 Nachrichten',tab:0,sel:0,detail:false};keys={};moving=false;
- return 'Du rufst die Nachrichten \u00fcber das Funkger\u00e4t ab ('+unread+' ungelesen).';
+ termOpen={name:p.name,tab:0,sel:0,detail:false,repair:p.name==='Lagemonitor'};
+ keys={};moving=false;walkT=0;
+ msg.textContent=p.name+': angemeldet als Jonas. '+unread+' ungelesene Nachricht(en).';
+ playSfx('menu');
 }
-function waterMeasurement(){
- if(worldZone!=='poolrooms')
-  return 'Wasser-Messger\u00e4t: Kein Wasser in der N\u00e4he. Die Messung funktioniert nur in den Poolrooms.';
- let deep=0,shallow=0;
- for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
-  const d=getPoolDepthAt(player.x+dx,player.y+dy);
-  if(d===2)deep++;else if(d===1)shallow++;
+function terminalRepair(){
+ const rq=sideQuests.repair_monitor;
+ if(!termOpen||!termOpen.repair||!rq||!rq.started||rq.done)return false;
+ if(!hasItem('werkzeugset')||!hasItem('ersatzteile')){
+  msg.textContent='F\u00fcr die Reparatur brauchst du ein Werkzeugset und ein Ersatzteil (Materiallager, Werkstatt).';
+  playSfx('menu');return true;
  }
- const here=getPoolDepthAt(player.x,player.y);
- const ent=poolEntity.active?Math.round(hyp(poolEntity.x-player.x,poolEntity.y-player.y)):null;
- const chlor=(0.4+((Math.floor(player.x)*7+Math.floor(player.y)*13)%9)/10).toFixed(1);
- return 'Messung: Hier '+(here===2?'tiefes':(here===1?'flaches':'kein'))+' Wasser \u00b7 Umgebung '+deep+
-  ' tiefe / '+shallow+' flache Felder \u00b7 Chlor '+chlor+' mg/l \u00b7 '+(ent!==null?
-  'Str\u00f6mung! Etwas bewegt sich '+ent+' Felder entfernt.':
-  'keine ungew\u00f6hnliche Str\u00f6mung.');
+ removeItem('ersatzteile',1);worldMinutes+=20;stats.repairs++;
+ finishSideQuest('repair_monitor');syncProfileUI();
+ msg.textContent='Lagemonitor repariert (+20 Min.): Die Anzeige ist wieder stabil. +15 Anerkennung.';
+ playSfx('pickup');save();return true;
 }
-let markusPing=0;
-function updateMarkusPing(dt){markusPing=Math.max(0,markusPing-dt/1000);}
+
+/* LESEANSICHT */
 // Leseansicht: Umbruch nach Zeichenzahl statt Schriftbreite. So hat jeder Rechner dieselben Seiten,
 // und das Blaettern bleibt Spielzustand ohne Zugriff auf die Zeichenflaeche.
 const READER_CHARS=80,READER_LINES=17;
@@ -1006,25 +934,4 @@ function readerPagesFor(lines){
 function openReader(title,lines){
  readerOpen={title,page:0,pages:readerPagesFor(lines)};
  keys={};moving=false;walkT=0;playSfx('menu');
-}
-function journalLines(){
- const L=['Tag '+dayNumber()+' \u00b7 Rang '+rank+' \u00b7 Vertrauen Leon '+Math.round(leonBond)+'/100.'];
- L.push('Leon: Kennengelernt nach den Sch\u00fcssen vor Outpost Alpha. Ich habe ihm die Basis gezeigt und mit ihm Karten gelesen. Seitdem teilen wir das Quartier.');
- if(leonMemoryFlags.mapTraining)L.push('Kartenlesen mit Leon wiederholt. Er ist inzwischen schneller als ich.');
- if(leonMemoryFlags.playedTogether)
-  L.push('Abends mit Leon auf der Xbox gezockt. Er gewinnt \u00f6fter, als ich zugebe.');
- if(mState.expStarted)L.push('Level 0 betreten: gelbe Tapeten, summendes Licht, Markus als Feldbeobachter.');
- if(mState.expReturned)L.push('Von der ersten Expedition zur\u00fcck. Leon hat am Nordtor gewartet.');
- if(mState.visitedPoolrooms)
-  L.push('Level 37 \u2013 die Poolrooms. Die Becken verschieben sich, wenn man nicht hinsieht.');
- if(stats.enemiesDefeated>0)L.push('Markus hat die Bacteria '+stats.enemiesDefeated+
-  '\u00d7 zur\u00fcckgeschlagen. Sie kommt trotzdem immer wieder.');
- if(hasItem('meg_dokument')||mState.foundMegDoc)L.push('M.E.G.-Dokument gesichert: Sektorenbericht 0-B von Trupp 4.');
- if(hasItem('alte_notiz')||collected.has('l0_note_1'))
-  L.push('Alte Notiz gefunden: Gegen den Smiler hilft nur lautes Schreien.');
- if(collected.has('l0_relic_1'))L.push('Ein summender W\u00fcrfel aus Level 0. Dr. Weber will ihn untersuchen.');
- SIDE_QUESTS.forEach(q=>{const s=sideQuests[q.id];if(s&&s.done)L.push('Erledigt: '+q.title+'.');});
- if(injuries.length)L.push('Verletzungen: '+injuries.map(j=>INJURY_TYPES[j.type].label).join(', ')+
-  '. Dr. Weber sollte sich das ansehen.');
- return L;
 }

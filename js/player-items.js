@@ -189,6 +189,7 @@ const EQUIP_SLOTS=[
  {id:'accessory',name:'Zubeh\u00f6r'}
 ];
 
+/* FUNDORTE IN DER WELT */
 const WORLD_PICKUPS=[
 // Basis
 {uid:'med_kit_1',itemId:'verbandspaeckchen',x:32.5,y:11.5,zone:'base'},
@@ -218,8 +219,8 @@ const WORLD_PICKUPS=[
 {uid:'l0_archiv_1',itemId:'archivseite',x:42.5,y:28.5,zone:'level0'},
 {uid:'l0_archiv_2',itemId:'archivseite',x:46.5,y:31.5,zone:'level0'},
 {uid:'l0_archiv_3',itemId:'archivseite',x:55.5,y:24.5,zone:'level0'},
-{uid:'pool_diary_1',itemId:'feldtagebuch',x:46.5,y:8.5,zone:'poolrooms'},
 // Level 37: Poolrooms
+{uid:'pool_diary_1',itemId:'feldtagebuch',x:46.5,y:8.5,zone:'poolrooms'},
 {uid:'pool_tile_1',itemId:'pool_kachelprobe',x:17.5,y:7.5,zone:'poolrooms'},
 {uid:'pool_meter_1',itemId:'chlormesser',x:47.5,y:6.5,zone:'poolrooms'},
 {uid:'pool_water_1',itemId:'wasserflasche',x:33.5,y:8.5,zone:'poolrooms'},
@@ -233,23 +234,7 @@ const WORLD_PICKUPS=[
 
 WORLD_PICKUPS.filter(p=>p.zone==='base').forEach(p=>snapPoint(p));
 
-/* ZUSTAND: INVENTAR, HOTBAR, LAGER, AUSRUESTUNG & KANTINE */
-let canteenDay=1;
-let canteenStock={};
-let roomRationDay=1,roomRationPending=0,roomWaterPending=0;
-let inventory=['taschenlampe','funkgeraet'],collected=new Set();
-let hotbar=['taschenlampe','wasserflasche',null]; // Schnellzugriff: Plaetze 1-3
-let hotbarSel=0;
-let invSlots=[];
-function defaultEquipment(){return {head:null,body:null,back:null,hands:null,accessory:null};}
-let equipment=defaultEquipment();
-let droppedItems=[];
-let storageContents={};
-let torchCharge=100;
-let dailyFlags={};
-let libraryBookEntries=[];
-let robertOilChangeEventTimer=0;
-
+/* LAGER-DEFINITIONEN */
 const STORAGE_DEFS=[
  {
   id:'spind_quartier',name:'Pers\u00f6nlicher Spind',room:'Quartier Jonas & Leon',cap:10,
@@ -282,6 +267,22 @@ const STORAGE_DEFS=[
  {id:'muell_kantine',name:'M\u00fclleimer',room:'Flur vor der Kantine',cap:6,start:[],trash:true}
 ];
 
+/* ZUSTAND: INVENTAR, HOTBAR, LAGER, AUSRUESTUNG & KANTINE */
+let canteenDay=1;
+let canteenStock={};
+let roomRationDay=1,roomRationPending=0,roomWaterPending=0;
+let inventory=['taschenlampe','funkgeraet'],collected=new Set();
+let hotbar=['taschenlampe','wasserflasche',null]; // Schnellzugriff: Plaetze 1-3
+let hotbarSel=0;
+let invSlots=[];
+function defaultEquipment(){return {head:null,body:null,back:null,hands:null,accessory:null};}
+let equipment=defaultEquipment();
+let droppedItems=[];
+let storageContents={};
+let torchCharge=100;
+let dailyFlags={};
+
+/* INVENTARPLAETZE & STAPEL */
 function dropItem(itemId,n,x,y,zone){droppedItems.push({itemId,n,x,y,zone});}
 function stackLimit(id){const d=ITEM_DEFS[id];return d&&d.stack?d.stack:1}
 function invCapacity(){return MAX_INV+(equipment.back==='rucksack'?4:0)}
@@ -362,6 +363,8 @@ function defaultStorageContents(){
  return out;
 }
 storageContents=defaultStorageContents();
+
+/* TAGESZAEHLER */
 function dayNumber(){return Math.floor(worldMinutes/1440)+1}
 function dailyCount(key){const v=dailyFlags[key]||0;return Math.floor(v/10)===dayNumber()?v%10:0}
 function takeDaily(key,max=1){
@@ -432,6 +435,15 @@ function openCanteen(){
  keys={};moving=false;
 }
 function closeCanteen(){canteenOpen=false;canteenModal.classList.add('hidden');}
+function takeCanteenItem(id){
+ if(!canteenStock[id])return;
+ if(!canAddItem(id)){msg.textContent='Dein Inventar ist voll. Lege erst etwas ab.';return;}
+ canteenStock[id]--;addItem(id);
+ if(id==='muesliriegel')mState.gotBar=true;
+ if(id==='wasserflasche')mState.gotWater=true;
+ msg.textContent='Kantine: '+ITEM_DEFS[id].name+' eingepackt. Guten Appetit!';
+ playSfx('pickup');checkMissionProgress();renderCanteen();save();
+}
 
 /* WARME MAHLZEITEN & TRINKWASSER IN DER BASIS */
 const MEALS=[
@@ -460,6 +472,31 @@ function serveMeal(){
  }
  takeDaily('meal_'+m.key);mealTray=m.key;
  msg.textContent='Du nimmst dein '+m.name+' auf einem Tablett. Setz dich an einen Tisch (E), um zu essen.';
+ playSfx('pickup');save();
+}
+function drinkWater(a){
+ // Waschbecken und Wasserspender kosten nichts: sie fuellen immer bis 100 auf, nur Flaschen sparen wir.
+ if(thirst>=100){msg.textContent='Du hast gerade keinen Durst.';playSfx('menu');return;}
+ if(drinkCooldown>0){
+  msg.textContent='Langsam trinken! Der n\u00e4chste Schluck geht in '+Math.ceil(drinkCooldown)+' s.';
+  playSfx('menu');return;
+ }
+ const gain=Math.min(a==='tap'?10:5,100-thirst);
+ thirst=Math.min(100,thirst+gain);drinkCooldown=5;worldMinutes+=2;
+ syncProfileUI();
+ msg.textContent=(a==='tap'?
+  'Du trinkst kaltes Leitungswasser am Waschbecken.':
+  'Du f\u00fcllst einen Becher am Wasserspender und trinkst.')+' Durst +'+Math.max(1,Math.round(gain))+'.';
+ playSfx('interact');save();
+}
+function pullDailyBottle(){
+ if(dailyCount('bottle_machine')){
+  msg.textContent='Wasserautomat: Deine Gratisflasche f\u00fcr heute hast du schon. Morgen gibt es die n\u00e4chste.';
+  playSfx('menu');return;
+ }
+ if(!canAddItem('wasserflasche')){msg.textContent='Dein Inventar ist voll. Lege erst etwas ab.';playSfx('menu');return;}
+ takeDaily('bottle_machine');addItem('wasserflasche');mState.gotWater=true;
+ msg.textContent='Wasserautomat: Klack! Eine Wasserflasche f\u00e4llt ins Ausgabefach. Eine Gratisflasche pro Tag.';
  playSfx('pickup');save();
 }
 
@@ -494,40 +531,6 @@ function updateEating(dt){
  syncProfileUI();
  msg.textContent='Du hast dein warmes '+(m?m.name:'Essen')+' gegessen. Hunger +45, Durst +5, Ausdauer +8.';
  playSfx('interact');save();
-}
-function drinkWater(a){
- // Waschbecken und Wasserspender kosten nichts: sie fuellen immer bis 100 auf, nur Flaschen sparen wir.
- if(thirst>=100){msg.textContent='Du hast gerade keinen Durst.';playSfx('menu');return;}
- if(drinkCooldown>0){
-  msg.textContent='Langsam trinken! Der n\u00e4chste Schluck geht in '+Math.ceil(drinkCooldown)+' s.';
-  playSfx('menu');return;
- }
- const gain=Math.min(a==='tap'?10:5,100-thirst);
- thirst=Math.min(100,thirst+gain);drinkCooldown=5;worldMinutes+=2;
- syncProfileUI();
- msg.textContent=(a==='tap'?
-  'Du trinkst kaltes Leitungswasser am Waschbecken.':
-  'Du f\u00fcllst einen Becher am Wasserspender und trinkst.')+' Durst +'+Math.max(1,Math.round(gain))+'.';
- playSfx('interact');save();
-}
-function pullDailyBottle(){
- if(dailyCount('bottle_machine')){
-  msg.textContent='Wasserautomat: Deine Gratisflasche f\u00fcr heute hast du schon. Morgen gibt es die n\u00e4chste.';
-  playSfx('menu');return;
- }
- if(!canAddItem('wasserflasche')){msg.textContent='Dein Inventar ist voll. Lege erst etwas ab.';playSfx('menu');return;}
- takeDaily('bottle_machine');addItem('wasserflasche');mState.gotWater=true;
- msg.textContent='Wasserautomat: Klack! Eine Wasserflasche f\u00e4llt ins Ausgabefach. Eine Gratisflasche pro Tag.';
- playSfx('pickup');save();
-}
-function takeCanteenItem(id){
- if(!canteenStock[id])return;
- if(!canAddItem(id)){msg.textContent='Dein Inventar ist voll. Lege erst etwas ab.';return;}
- canteenStock[id]--;addItem(id);
- if(id==='muesliriegel')mState.gotBar=true;
- if(id==='wasserflasche')mState.gotWater=true;
- msg.textContent='Kantine: '+ITEM_DEFS[id].name+' eingepackt. Guten Appetit!';
- playSfx('pickup');checkMissionProgress();renderCanteen();save();
 }
 
 /* AUFSAMMELN: GEGENSTAENDE IN DER WELT */
@@ -704,6 +707,65 @@ function applyItemUse(id){
    return null;
  }
 }
+function radioCall(){
+ if(worldZone==='level0'){
+  markusPing=20;
+  const dx=markus.x-player.x,dy=markus.y-player.y,dist=Math.round(hyp(dx,dy));
+  const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'Osten':'Westen'):(dy>0?'S\u00fcden':'Norden');
+  const b=bacteria.active&&bacteria.state!=='defeated'?
+   ' Achtung: Ich h\u00f6re die Bacteria irgendwo in der N\u00e4he.':'';
+  return 'Funk an Markus: \u201eIch bin etwa '+dist+' Felder Richtung '+dir+
+   ' von dir. Ich markiere mich auf deiner Karte.\u201c'+b;
+ }
+ if(worldZone==='poolrooms'){
+  if(MISSIONS[activeMissionIdx]?.id==='m27_ch5_pool_signal'&&poolBoatMode)mState.chapter5BoatRadio=true;
+  checkMissionProgress();
+  return 'Funk an die Leitstelle: \u201eSignal schwach \u2026 Becken haben sich bisher '+poolShiftCount+
+   '\u00d7 verschoben. Bleib in flachem Wasser, wenn deine Ausdauer sinkt.\u201c';
+ }
+ const unread=unreadCount();
+ termOpen={name:'Funkger\u00e4t \u00b7 Nachrichten',tab:0,sel:0,detail:false};keys={};moving=false;
+ return 'Du rufst die Nachrichten \u00fcber das Funkger\u00e4t ab ('+unread+' ungelesen).';
+}
+function waterMeasurement(){
+ if(worldZone!=='poolrooms')
+  return 'Wasser-Messger\u00e4t: Kein Wasser in der N\u00e4he. Die Messung funktioniert nur in den Poolrooms.';
+ let deep=0,shallow=0;
+ for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+  const d=getPoolDepthAt(player.x+dx,player.y+dy);
+  if(d===2)deep++;else if(d===1)shallow++;
+ }
+ const here=getPoolDepthAt(player.x,player.y);
+ const ent=poolEntity.active?Math.round(hyp(poolEntity.x-player.x,poolEntity.y-player.y)):null;
+ const chlor=(0.4+((Math.floor(player.x)*7+Math.floor(player.y)*13)%9)/10).toFixed(1);
+ return 'Messung: Hier '+(here===2?'tiefes':(here===1?'flaches':'kein'))+' Wasser \u00b7 Umgebung '+deep+
+  ' tiefe / '+shallow+' flache Felder \u00b7 Chlor '+chlor+' mg/l \u00b7 '+(ent!==null?
+  'Str\u00f6mung! Etwas bewegt sich '+ent+' Felder entfernt.':
+  'keine ungew\u00f6hnliche Str\u00f6mung.');
+}
+let markusPing=0;
+function updateMarkusPing(dt){markusPing=Math.max(0,markusPing-dt/1000);}
+function journalLines(){
+ const L=['Tag '+dayNumber()+' \u00b7 Rang '+rank+' \u00b7 Vertrauen Leon '+Math.round(leonBond)+'/100.'];
+ L.push('Leon: Kennengelernt nach den Sch\u00fcssen vor Outpost Alpha. Ich habe ihm die Basis gezeigt und mit ihm Karten gelesen. Seitdem teilen wir das Quartier.');
+ if(leonMemoryFlags.mapTraining)L.push('Kartenlesen mit Leon wiederholt. Er ist inzwischen schneller als ich.');
+ if(leonMemoryFlags.playedTogether)
+  L.push('Abends mit Leon auf der Xbox gezockt. Er gewinnt \u00f6fter, als ich zugebe.');
+ if(mState.expStarted)L.push('Level 0 betreten: gelbe Tapeten, summendes Licht, Markus als Feldbeobachter.');
+ if(mState.expReturned)L.push('Von der ersten Expedition zur\u00fcck. Leon hat am Nordtor gewartet.');
+ if(mState.visitedPoolrooms)
+  L.push('Level 37 \u2013 die Poolrooms. Die Becken verschieben sich, wenn man nicht hinsieht.');
+ if(stats.enemiesDefeated>0)L.push('Markus hat die Bacteria '+stats.enemiesDefeated+
+  '\u00d7 zur\u00fcckgeschlagen. Sie kommt trotzdem immer wieder.');
+ if(hasItem('meg_dokument')||mState.foundMegDoc)L.push('M.E.G.-Dokument gesichert: Sektorenbericht 0-B von Trupp 4.');
+ if(hasItem('alte_notiz')||collected.has('l0_note_1'))
+  L.push('Alte Notiz gefunden: Gegen den Smiler hilft nur lautes Schreien.');
+ if(collected.has('l0_relic_1'))L.push('Ein summender W\u00fcrfel aus Level 0. Dr. Weber will ihn untersuchen.');
+ SIDE_QUESTS.forEach(q=>{const s=sideQuests[q.id];if(s&&s.done)L.push('Erledigt: '+q.title+'.');});
+ if(injuries.length)L.push('Verletzungen: '+injuries.map(j=>INJURY_TYPES[j.type].label).join(', ')+
+  '. Dr. Weber sollte sich das ansehen.');
+ return L;
+}
 
 /* SCHNELLZUGRIFF: BENUTZEN & BELEGEN */
 function useHotbarItem(){
@@ -846,19 +908,6 @@ function unequipSlot(slot){
 
 /* LAGERSYSTEM */
 function storageDef(id){return STORAGE_DEFS.find(d=>d.id===id)}
-function nearestProp(){
- if(worldZone!=='base')return null;
- let best=null,bd=99;
- for(const p of BASE_PROPS){
-  if(!p.store&&!p.act)continue;
-  const reach=0.95+Math.max(p.tw,p.th)/2;
-  const dx=Math.max(0,Math.abs(player.x-p.x)-p.tw/2),dy=Math.max(0,Math.abs(player.y-p.y)-p.th/2);
-  const edge=hyp(dx,dy);
-  const dist=hyp(p.x-player.x,p.y-player.y);
-  if(edge<0.75&&dist<reach&&dist<bd){bd=dist;best=p;}
- }
- return best?{prop:best,dist:bd}:null;
-}
 function openStorage(p){
  const def=storageDef(p.store);
  if(!def)return;

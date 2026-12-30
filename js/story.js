@@ -1,4 +1,4 @@
-/* FUNK-EINBLENDUNGEN (KOMPAKTE POPUP-BANNER MIT FUNKGERAETE-SYMBOL & SCHWARZEM TEXT) */
+/* FUNK-EINBLENDUNGEN */
 let radioBanner=null;
 function triggerRadioMessage(text,duration=4.8){
 radioBanner={text:String(text||'M.E.G.-Funk aktiv.'),timer:duration,maxTimer:duration};
@@ -11,7 +11,7 @@ radioBanner.timer-=dt/1000;
 if(radioBanner.timer<=0)radioBanner=null;
 }
 
-/* RANGSYSTEM (LANGSAM & VERDIENT, KEINE DIREKTEN BEFOERDERUNGEN DURCH BLOSSES EINSAMMELN) */
+/* RANGSYSTEM */
 const RANKS=[
 {id:'Recruit',minRep:0},
 {id:'Junior Recruit',minRep:45},
@@ -43,7 +43,8 @@ playSfx('pickup');
 }
 return promoted;
 }
-/* STORY-MISSIONEN: KAPITEL 1 BIS 4 */
+
+/* STORY-MISSIONEN: KAPITEL 1 BIS 5 */
 const MISSIONS=[
 {
  id:'m1_vorraete',
@@ -524,6 +525,8 @@ const MISSIONS=[
   ]
  }
 ];
+
+/* MISSIONSZUSTAND & EXPEDITION */
 let activeMissionIdx=0,completedMissions=new Set();
 let chapter2SurveyMissionId=null,chapter2SurveyStartCount=0,chapter2KartStartDistance=null;
 let chapter3PoolStartCount=null,chapter3FunStartCount=null,chapter3Level0StartCount=null,
@@ -559,12 +562,48 @@ function defaultExpStats(){return {active:false,startMinutes:0,itemsFound:[],sup
 let expStats=defaultExpStats();
 let lastExpeditionReport=null;
 
-/* NEBENAUFGABEN & M.E.G.-NACHRICHTEN */
-let sideQuests={};
+/* M.E.G.-NACHRICHTEN */
 let megMessages=[];
 function unreadCount(){return megMessages.filter(m=>!m.read).length;}
-let megSurveyReports=new Set();
+function addMessage(from,subject,body,silent=false){
+ megMessages.unshift({from,subject,body,day:dayNumber(),read:false});
+ if(megMessages.length>40)megMessages.length=40;
+ if(!silent)playSfx('radio');
+}
+// Wiederkehrende Funkereignisse legen ihre Nachricht nur einmal ab; den Ton spielt die Funkzeile.
+function addFieldMessageOnce(from,subject,body){
+ if(!megMessages.some(m=>m.from===from&&m.subject===subject))addMessage(from,subject,body,true);
+}
+function defaultMessages(){
+ megMessages=[];
+ addMessage('Darwin','Terminals wieder online',
+  'Die Terminals in Leitstelle, Funkraum, Labor, Hayes-B\u00fcro, Miller-B\u00fcro und Medizinstation sind am internen Netz. Meldet St\u00f6rungen bitte direkt bei mir.',
+  true);
+ addMessage('Miller','Willkommen im Einsatz',
+  'Jonas, die Lager der Basis sind f\u00fcr dich freigegeben. Nimm, was du brauchst, und bring zur\u00fcck, was du nicht brauchst. Der gesicherte Spind in der Ausr\u00fcstungskammer \u00f6ffnet sich nur mit Schl\u00fcsselkarte.',
+  true);
+}
+defaultMessages();
 
+/* FELDTEAM-BERICHTE */
+let megSurveyReports=new Set();
+function giveSurveyReport(){
+ const zone=worldZone;
+ if(!megSurveyReports.has(zone)){
+  const reports={
+   level0:'Die Teppich- und Tapetenmuster wiederholen sich in mehreren Korridoren. Verlasst euch nicht allein auf die Wandfarbe zur Orientierung. Markiert Kreuzungen auf eurer Karte.',
+   poolrooms:'Die Becken unterscheiden sich deutlich in ihrer Tiefe. Haltet flache Ufer als Orientierungspunkte fest und lasst das Boot nicht unbeaufsichtigt in engen Durchg\u00e4ngen treiben.',
+   fun:'Dekoration und Musik sagen wenig dar\u00fcber aus, ob ein Raum sicher ist. Haltet Sichtkontakt zueinander und dokumentiert auff\u00e4llige Ver\u00e4nderungen aus sicherer Entfernung.'
+  };
+  const names={level0:'Level 0',poolrooms:'Poolrooms',fun:'Level Fun'};
+  megSurveyReports.add(zone);
+  addMessage('M.E.G.-Feldteam','Feldbericht \u00b7 '+names[zone],reports[zone],true);
+  msg.textContent='Das Feldteam \u00fcbergibt dir einen Bericht. Du findest ihn jetzt im Funkger\u00e4t unter Nachrichten.';
+ }else msg.textContent='Das Feldteam hat seinen Bericht f\u00fcr diesen Bereich bereits \u00fcbermittelt. Im Funkger\u00e4t kannst du ihn erneut lesen.';
+}
+
+/* NEBENAUFGABEN */
+let sideQuests={};
 const SIDE_QUESTS=[
  {
   id:'lena_bandages',rep:15,title:'Verbandsvorrat f\u00fcr Lena',giver:'Lena Vogt',
@@ -612,25 +651,6 @@ const SIDE_QUESTS=[
   ]
  }
 ];
-function addMessage(from,subject,body,silent=false){
- megMessages.unshift({from,subject,body,day:dayNumber(),read:false});
- if(megMessages.length>40)megMessages.length=40;
- if(!silent)playSfx('radio');
-}
-// Wiederkehrende Funkereignisse legen ihre Nachricht nur einmal ab; den Ton spielt die Funkzeile.
-function addFieldMessageOnce(from,subject,body){
- if(!megMessages.some(m=>m.from===from&&m.subject===subject))addMessage(from,subject,body,true);
-}
-function defaultMessages(){
- megMessages=[];
- addMessage('Darwin','Terminals wieder online',
-  'Die Terminals in Leitstelle, Funkraum, Labor, Hayes-B\u00fcro, Miller-B\u00fcro und Medizinstation sind am internen Netz. Meldet St\u00f6rungen bitte direkt bei mir.',
-  true);
- addMessage('Miller','Willkommen im Einsatz',
-  'Jonas, die Lager der Basis sind f\u00fcr dich freigegeben. Nimm, was du brauchst, und bring zur\u00fcck, was du nicht brauchst. Der gesicherte Spind in der Ausr\u00fcstungskammer \u00f6ffnet sich nur mit Schl\u00fcsselkarte.',
-  true);
-}
-defaultMessages();
 function questState(id){if(!sideQuests[id])sideQuests[id]={started:false,done:false};return sideQuests[id]}
 function startSideQuest(id,announce=true){
  const q=questState(id),def=SIDE_QUESTS.find(s=>s.id===id);
@@ -724,6 +744,42 @@ while(activeMissionIdx<MISSIONS.length){
 missionSel=activeMissionIdx;
 if(completedNow>0)save();
 updateObjectivePanel();
+}
+// Missionsfortschritt, der beim Ansprechen einer Person zaehlt.
+function markTalkProgress(p){
+const activeMissionId=MISSIONS[activeMissionIdx]?.id;
+if(activeMissionId==='m12_beyond_mapping'&&p.name==='Sara Khan'&&
+  exploredTiles.size-chapter2SurveyStartCount>=110)
+ mState.chapter2SaraDebrief=true;
+if(activeMissionId==='m15_beyond_pool_deep'&&p.name==='Elena'&&
+  exploredPoolTiles.size-chapter2SurveyStartCount>=350)
+ mState.chapter2ElenaDeepReport=true;
+if(activeMissionId==='m18_fun_report'&&p.name==='Elena'&&activeStepDone('fun_map_220'))mState.chapter2ElenaFunReport=true;
+if(activeMissionId==='m19_ch3_signal'&&p.name==='Darwin')mState.chapter3Briefed=true;
+if(activeMissionId==='m19_ch3_signal'&&p.name==='Mia')mState.chapter3MiaInterview=true;
+if(activeMissionId==='m20_ch3_pool_scan'&&p.name==='Dr. Weber'&&activeStepDone('ch3_pool_scan'))
+ mState.chapter3WeberReport=true;
+if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Pip'&&activeStepDone('ch3_fun_scan'))
+ mState.chapter3PipDebrief=true;
+if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Darwin'&&mState.chapter3PipDebrief&&activeStepDone('ch3_fun_scan'))
+ mState.chapter3FinalReport=true;
+if(activeMissionId==='m22_ch3_archive'&&p.name==='David')mState.chapter3DavidDebrief=true;
+if(activeMissionId==='m22_ch3_archive'&&p.name==='Elena'&&mState.chapter3DavidDebrief)mState.chapter3ElenaDebrief=true;
+if(activeMissionId==='m23_ch3_level0_trace'&&p.name==='Miller'&&activeStepDone('ch3_level0_scan'))
+ mState.chapter3MillerReport=true;
+if(activeMissionId==='m24_ch4_briefing'&&p.name==='Hayes')mState.chapter4HayesBriefing=true;
+if(activeMissionId==='m25_ch4_pool_scan'&&p.name==='Mia'&&activeStepDone('ch4_pool_scan'))
+ mState.chapter4MiaReport=true;
+if(activeMissionId==='m26_ch4_fun_scan'&&p.name==='Pip'&&activeStepDone('ch4_fun_scan'))
+ mState.chapter4PipReport=true;
+if(activeMissionId==='m27_ch5_pool_signal'&&p.name==='Mia'){
+ if(!mState.chapter5MiaContact)mState.chapter5MiaContact=true;
+ else if(mState.chapter5BoatRadio)mState.chapter5MiaReport=true;
+}
+if(activeMissionId==='m28_ch5_fun_distraction'&&p.name==='Pip'){
+ if(!mState.chapter5PipBriefing)mState.chapter5PipBriefing=true;
+ else if(mState.chapter5PartySignal)mState.chapter5PipDebrief=true;
+}
 }
 
 /* RPG-DIALOGSYSTEM: OPTIONEN, AKTIONEN & ABLAUF */
@@ -1130,7 +1186,7 @@ dlg.shown=Math.min(dlg.activeText.length,dlg.shown+dt*.08);
 }
 }
 
-/* ZUFAELLIGE EREIGNISSE & FUNK IN LEVEL 0 UND POOLROOMS */
+/* ZUFAELLIGE EREIGNISSE & FUNK IN LEVEL 0, POOLROOMS UND LEVEL FUN */
 // Hoechstens ein Zufallsereignis pro halber Spielstunde.
 const EVENT_MIN_GAP_S=30/WORLD_MIN_PER_SEC;
 let eventCooldown=EVENT_MIN_GAP_S;
@@ -1209,6 +1265,7 @@ playSfx('pickup');save();
 }
 
 /* SELTENE ZUFALLSEREIGNISSE IN DER BASIS */
+let robertOilChangeEventTimer=0;
 let baseEventCooldown=240;
 function updateBaseEvents(dt){
  if(!eventsEnabled||worldZone!=='base'||!started||sleepAnim||uiOpen())return;
