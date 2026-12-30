@@ -46,6 +46,13 @@ return promoted;
 }
 
 /* STORY-MISSIONEN: KAPITEL 1 BIS 5 */
+// Bedingungen, die mehrere Auftraege und Dialoge pruefen.
+const hasRations=()=>hasItem('wasserflasche')&&hasItem('muesliriegel');
+const hasLightKit=()=>hasItem('taschenlampe')&&hasItem('ersatzbatterien');
+const megDocFound=()=>mState.foundMegDoc||hasItem('meg_dokument');
+const noteFound=()=>hasItem('alte_notiz')||collected.has('l0_note_1');
+const relicFound=()=>hasItem('unbekanntes_relikt')||collected.has('l0_relic_1');
+const tileSampleFound=()=>hasItem('pool_kachelprobe')||collected.has('pool_tile_1');
 const MISSIONS=[
 {
  id:'m1_vorraete',
@@ -103,11 +110,11 @@ const MISSIONS=[
   {id:'visit_armory',label:'Besuche die Ausr\u00fcstungskammer (S\u00fcdfl\u00fcgel)',done:s=>s.visited.armory},
   {
    id:'check_gear',label:'Besitze Taschenlampe und Batterien',
-   done:()=>hasItem('taschenlampe')&&hasItem('ersatzbatterien')
+   done:hasLightKit
   },
   {
    id:'report_elena_m4',label:'Melde dich bei Elena',
-   done:s=>s.visited.armory&&hasItem('taschenlampe')&&hasItem('ersatzbatterien')&&s.reportedElenaM4
+   done:s=>s.visited.armory&&hasLightKit()&&s.reportedElenaM4
   }
  ]
 },
@@ -121,16 +128,15 @@ const MISSIONS=[
  steps:[
   {
    id:'prep_supplies',label:'Habe Wasserflasche und M\u00fcsliriegel dabei',
-   done:()=>hasItem('wasserflasche')&&hasItem('muesliriegel')
+   done:hasRations
   },
   {
    id:'prep_gear',label:'Habe Taschenlampe und Batterien dabei',
-   done:()=>hasItem('taschenlampe')&&hasItem('ersatzbatterien')
+   done:hasLightKit
   },
   {
    id:'briefing_elena',label:'Hole das Expeditions-Briefing bei Elena ab',
-   done:s=>hasItem('wasserflasche')&&hasItem('muesliriegel')&&hasItem('taschenlampe')&&
-    hasItem('ersatzbatterien')&&s.expeditionBriefed
+   done:s=>hasRations()&&hasLightKit()&&s.expeditionBriefed
   }
  ]
 },
@@ -144,10 +150,10 @@ const MISSIONS=[
  steps:[
   {id:'exp_enter',label:'Betritt Level 0 \u00fcber das Nordtor',done:s=>s.expStarted},
   {id:'exp_markus',label:'Sprich in Level 0 mit Markus',done:s=>s.talkedMarkus},
-  {id:'exp_doc',label:'Sichere das M.E.G.-Dokument in Level 0',done:s=>s.foundMegDoc||hasItem('meg_dokument')},
+  {id:'exp_doc',label:'Sichere das M.E.G.-Dokument in Level 0',done:megDocFound},
   {
    id:'exp_return',label:'Kehre \u00fcber die Schleuse zur Basis zur\u00fcck',
-   done:s=>s.expStarted&&s.talkedMarkus&&(s.foundMegDoc||hasItem('meg_dokument'))&&s.expReturned
+   done:s=>s.expStarted&&s.talkedMarkus&&megDocFound()&&s.expReturned
   },
   {id:'exp_debrief',label:'Gib den Abschlussbericht bei Elena ab',done:s=>s.expeditionDebriefed}
  ]
@@ -162,16 +168,15 @@ const MISSIONS=[
  steps:[
   {
    id:'find_old_note',label:'Finde eine Alte Notiz in Level 0',
-   done:()=>hasItem('alte_notiz')||collected.has('l0_note_1')
+   done:noteFound
   },
   {
    id:'find_relic',label:'Birg das Unbekannte Fundst\u00fcck in Level 0',
-   done:()=>hasItem('unbekanntes_relikt')||collected.has('l0_relic_1')
+   done:relicFound
   },
   {
    id:'report_weber_m7',label:'Berichte Dr. Weber von den Fundst\u00fccken',
-   done:s=>(hasItem('alte_notiz')||collected.has('l0_note_1'))&&
-    (hasItem('unbekanntes_relikt')||collected.has('l0_relic_1'))&&s.reportedWeberM7
+   done:s=>noteFound()&&relicFound()&&s.reportedWeberM7
   }
  ]
 },
@@ -186,11 +191,11 @@ const MISSIONS=[
   {id:'enter_pool',label:'Betritt Level 37 (Poolrooms)',done:s=>s.visitedPoolrooms},
   {
    id:'get_tile_sample',label:'Sichere eine Fliesenprobe aus den Poolrooms',
-   done:()=>hasItem('pool_kachelprobe')||collected.has('pool_tile_1')
+   done:tileSampleFound
   },
   {
    id:'report_pool_elena',label:'Erstatte Elena Bericht \u00fcber Level 37',
-   done:s=>s.visitedPoolrooms&&(hasItem('pool_kachelprobe')||collected.has('pool_tile_1'))&&s.reportedPoolElena
+   done:s=>s.visitedPoolrooms&&tileSampleFound()&&s.reportedPoolElena
   }
  ]
 },
@@ -216,11 +221,11 @@ const MISSIONS=[
   steps:[
    {
     id:'beyond_supplies',label:'Nimm Wasser und einen M\u00fcsliriegel mit',
-    done:()=>hasItem('wasserflasche')&&hasItem('muesliriegel')
+    done:hasRations
    },
    {
     id:'beyond_gear',label:'F\u00fchre Taschenlampe und Ersatzbatterien mit',
-    done:()=>hasItem('taschenlampe')&&hasItem('ersatzbatterien')
+    done:hasLightKit
    }
   ]
  }
@@ -239,8 +244,7 @@ const MISSIONS=[
    },
    {
     id:'kart_return',label:'Kehre mit dem Golfkart zur Basisgarage zur\u00fcck',
-    done:()=>worldZone==='base'&&!kartMode&&!!mState.chapter2KartReturned&&
-     chapter2KartStartDistance!==null&&kartDistance-chapter2KartStartDistance>=120
+    done:()=>worldZone==='base'&&!kartMode&&!!mState.chapter2KartReturned&&stepDone('kart_distance')
    }
   ]
  },
@@ -258,8 +262,7 @@ const MISSIONS=[
    },
    {
     id:'beyond_map_sara',label:'Sprich nach der Erkundung mit Sara Khan',
-    done:()=>chapter2SurveyMissionId==='m12_beyond_mapping'&&exploredTiles.size-chapter2SurveyStartCount>=110&&
-     !!mState.chapter2SaraDebrief
+    done:()=>stepDone('beyond_map_25')&&!!mState.chapter2SaraDebrief
    }
   ]
  },
@@ -277,8 +280,7 @@ const MISSIONS=[
    },
    {
     id:'pool_return_survey',label:'Kehre aus Level 37 zur Basis zur\u00fcck',
-    done:()=>worldZone==='base'&&chapter2SurveyMissionId==='m13_beyond_pool_survey'&&
-     exploredPoolTiles.size-chapter2SurveyStartCount>=180
+    done:()=>worldZone==='base'&&stepDone('pool_map_180')
    }
   ]
  },
@@ -296,8 +298,7 @@ const MISSIONS=[
    },
    {
     id:'beyond_return_45',label:'Kehre mit den neuen Kartendaten zur Basis zur\u00fcck',
-    done:()=>worldZone==='base'&&chapter2SurveyMissionId==='m14_beyond_deep_survey'&&
-     exploredTiles.size-chapter2SurveyStartCount>=160
+    done:()=>worldZone==='base'&&stepDone('beyond_map_45')
    }
   ]
  },
@@ -315,8 +316,7 @@ const MISSIONS=[
    },
    {
     id:'pool_report_350',label:'Bringe die Vermessungsdaten zur Basis und berichte Elena',
-    done:()=>worldZone==='base'&&chapter2SurveyMissionId==='m15_beyond_pool_deep'&&
-     exploredPoolTiles.size-chapter2SurveyStartCount>=350&&!!mState.chapter2ElenaDeepReport
+    done:()=>worldZone==='base'&&stepDone('pool_map_350')&&!!mState.chapter2ElenaDeepReport
    }
   ]
  }
@@ -342,7 +342,7 @@ const MISSIONS=[
  rewards:{items:['muesliriegel'],rep:65},
  steps:[
   {id:'fun_map_120',label:'Erkunde mindestens 120 Felder in Level Fun',done:()=>exploredFunTiles.size>=120},
-  {id:'fun_return_120',label:'Kehre nach Level 0 zur\u00fcck',done:()=>worldZone==='level0'&&exploredFunTiles.size>=120}
+  {id:'fun_return_120',label:'Kehre nach Level 0 zur\u00fcck',done:()=>worldZone==='level0'&&stepDone('fun_map_120')}
  ]
 },
 {
@@ -356,7 +356,7 @@ const MISSIONS=[
   {id:'fun_map_220',label:'Erkunde mindestens 220 Felder in Level Fun',done:()=>exploredFunTiles.size>=220},
   {
    id:'fun_report_elena',label:'Kehre zur Basis zur\u00fcck und berichte Elena',
-   done:()=>worldZone==='base'&&!!mState.chapter2ElenaFunReport&&exploredFunTiles.size>=220
+   done:()=>worldZone==='base'&&!!mState.chapter2ElenaFunReport&&stepDone('fun_map_220')
   }
  ]
 },
@@ -386,8 +386,7 @@ const MISSIONS=[
   },
   {
    id:'ch3_weber_report',label:'Kehre zur Basis zur\u00fcck und sprich mit Dr. Weber',
-   done:()=>worldZone==='base'&&!!mState.chapter3WeberReport&&chapter3PoolStartCount!==null&&
-    exploredPoolTiles.size-chapter3PoolStartCount>=260
+   done:()=>worldZone==='base'&&!!mState.chapter3WeberReport&&stepDone('ch3_pool_scan')
   }
  ]
 },
@@ -405,12 +404,11 @@ const MISSIONS=[
   },
   {
    id:'ch3_pip',label:'Sprich nach der Erkundung mit Pip',
-   done:()=>!!mState.chapter3PipDebrief&&chapter3FunStartCount!==null&&exploredFunTiles.size-chapter3FunStartCount>=160
+   done:()=>!!mState.chapter3PipDebrief&&stepDone('ch3_fun_scan')
   },
   {
    id:'ch3_final_report',label:'Kehre zur Basis zur\u00fcck und berichte Darwin',
-   done:()=>worldZone==='base'&&!!mState.chapter3FinalReport&&chapter3FunStartCount!==null&&
-    exploredFunTiles.size-chapter3FunStartCount>=160
+   done:()=>worldZone==='base'&&!!mState.chapter3FinalReport&&stepDone('ch3_fun_scan')
   }
  ]
 },
@@ -440,8 +438,7 @@ const MISSIONS=[
   },
   {
    id:'ch3_miller_report',label:'Kehre zur Basis zur\u00fcck und berichte Miller',
-   done:()=>worldZone==='base'&&!!mState.chapter3MillerReport&&chapter3Level0StartCount!==null&&
-    exploredTiles.size-chapter3Level0StartCount>=180
+   done:()=>worldZone==='base'&&!!mState.chapter3MillerReport&&stepDone('ch3_level0_scan')
   }
  ]
 },
@@ -470,8 +467,7 @@ const MISSIONS=[
   },
   {
    id:'ch4_mia_report',label:'Berichte Mia in Outpost Beta',
-   done:()=>worldZone==='poolrooms'&&!!mState.chapter4MiaReport&&chapter4PoolStartCount!==null&&
-    exploredPoolTiles.size-chapter4PoolStartCount>=300
+   done:()=>worldZone==='poolrooms'&&!!mState.chapter4MiaReport&&stepDone('ch4_pool_scan')
   }
  ]
 },
@@ -489,7 +485,7 @@ const MISSIONS=[
   },
   {
    id:'ch4_pip_report',label:'Sprich nach der Erkundung mit Pip',
-   done:()=>!!mState.chapter4PipReport&&chapter4FunStartCount!==null&&exploredFunTiles.size-chapter4FunStartCount>=200
+   done:()=>!!mState.chapter4PipReport&&stepDone('ch4_fun_scan')
   }
  ]
 },
@@ -689,8 +685,10 @@ evaluateRankPromotion(true);
 syncProfileUI();
 }
 
-// Ist der Schritt stepId des aktiven Auftrags erfuellt?
-function activeStepDone(stepId){return MISSIONS[activeMissionIdx].steps.find(st=>st.id===stepId).done(mState);}
+// Ist der Schritt stepId erfuellt? Spaetere Schritte eines Auftrags bauen damit auf fruehere auf.
+function stepDone(stepId){
+ for(const m of MISSIONS)for(const st of m.steps)if(st.id===stepId)return st.done(mState);
+}
 function checkMissionProgress(){
 if(hasItem('verbandspaeckchen'))mState.gotMedkit=true;
 if(hasItem('wasserflasche'))mState.gotWater=true;
@@ -741,33 +739,29 @@ missionSel=activeMissionIdx;
 if(completedNow>0)save();
 updateObjectivePanel();
 }
-// Missionsfortschritt, der beim Ansprechen einer Person zaehlt.
+// Gespraeche, die im aktiven Auftrag zaehlen: Auftrag, Person, gesetztes Merkmal
+// und der Schritt, der dafuer schon erfuellt sein muss.
+const TALK_FLAGS=[
+ ['m12_beyond_mapping','Sara Khan','chapter2SaraDebrief','beyond_map_25'],
+ ['m15_beyond_pool_deep','Elena','chapter2ElenaDeepReport','pool_map_350'],
+ ['m18_fun_report','Elena','chapter2ElenaFunReport','fun_map_220'],
+ ['m19_ch3_signal','Darwin','chapter3Briefed'],
+ ['m19_ch3_signal','Mia','chapter3MiaInterview'],
+ ['m20_ch3_pool_scan','Dr. Weber','chapter3WeberReport','ch3_pool_scan'],
+ ['m21_ch3_fun_echo','Pip','chapter3PipDebrief','ch3_fun_scan'],
+ ['m21_ch3_fun_echo','Darwin','chapter3FinalReport','ch3_pip'],
+ ['m22_ch3_archive','David','chapter3DavidDebrief'],
+ ['m22_ch3_archive','Elena','chapter3ElenaDebrief','ch3_david_archive'],
+ ['m23_ch3_level0_trace','Miller','chapter3MillerReport','ch3_level0_scan'],
+ ['m24_ch4_briefing','Hayes','chapter4HayesBriefing'],
+ ['m25_ch4_pool_scan','Mia','chapter4MiaReport','ch4_pool_scan'],
+ ['m26_ch4_fun_scan','Pip','chapter4PipReport','ch4_fun_scan']
+];
 function markTalkProgress(p){
 const activeMissionId=MISSIONS[activeMissionIdx]?.id;
-if(activeMissionId==='m12_beyond_mapping'&&p.name==='Sara Khan'&&
-  exploredTiles.size-chapter2SurveyStartCount>=110)
- mState.chapter2SaraDebrief=true;
-if(activeMissionId==='m15_beyond_pool_deep'&&p.name==='Elena'&&
-  exploredPoolTiles.size-chapter2SurveyStartCount>=350)
- mState.chapter2ElenaDeepReport=true;
-if(activeMissionId==='m18_fun_report'&&p.name==='Elena'&&activeStepDone('fun_map_220'))mState.chapter2ElenaFunReport=true;
-if(activeMissionId==='m19_ch3_signal'&&p.name==='Darwin')mState.chapter3Briefed=true;
-if(activeMissionId==='m19_ch3_signal'&&p.name==='Mia')mState.chapter3MiaInterview=true;
-if(activeMissionId==='m20_ch3_pool_scan'&&p.name==='Dr. Weber'&&activeStepDone('ch3_pool_scan'))
- mState.chapter3WeberReport=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Pip'&&activeStepDone('ch3_fun_scan'))
- mState.chapter3PipDebrief=true;
-if(activeMissionId==='m21_ch3_fun_echo'&&p.name==='Darwin'&&mState.chapter3PipDebrief&&activeStepDone('ch3_fun_scan'))
- mState.chapter3FinalReport=true;
-if(activeMissionId==='m22_ch3_archive'&&p.name==='David')mState.chapter3DavidDebrief=true;
-if(activeMissionId==='m22_ch3_archive'&&p.name==='Elena'&&mState.chapter3DavidDebrief)mState.chapter3ElenaDebrief=true;
-if(activeMissionId==='m23_ch3_level0_trace'&&p.name==='Miller'&&activeStepDone('ch3_level0_scan'))
- mState.chapter3MillerReport=true;
-if(activeMissionId==='m24_ch4_briefing'&&p.name==='Hayes')mState.chapter4HayesBriefing=true;
-if(activeMissionId==='m25_ch4_pool_scan'&&p.name==='Mia'&&activeStepDone('ch4_pool_scan'))
- mState.chapter4MiaReport=true;
-if(activeMissionId==='m26_ch4_fun_scan'&&p.name==='Pip'&&activeStepDone('ch4_fun_scan'))
- mState.chapter4PipReport=true;
+for(const [mission,name,flag,step] of TALK_FLAGS)
+ if(activeMissionId===mission&&p.name===name&&(!step||stepDone(step)))mState[flag]=true;
+// Kapitel 5: Das erste Gespraech eroeffnet, das zweite schliesst nach dem Zwischenschritt ab.
 if(activeMissionId==='m27_ch5_pool_signal'&&p.name==='Mia'){
  if(!mState.chapter5MiaContact)mState.chapter5MiaContact=true;
  else if(mState.chapter5BoatRadio)mState.chapter5MiaReport=true;
@@ -887,8 +881,7 @@ if(npc.name==='Elena'){
     mState.rankApprovedJR=true;evaluateRankPromotion(true);
     return 'Elena: Deine ersten beiden Auftr\u00e4ge sind bewertet \u2014 ich gebe deine Bef\u00f6rderung zum Junior Recruit frei.';
    }
-   if(m&&m.id==='m4_ausruestung'&&!completedMissions.has('m4_ausruestung')&&mState.visited.armory&&
-     hasItem('taschenlampe')&&hasItem('ersatzbatterien')){
+   if(m&&m.id==='m4_ausruestung'&&!completedMissions.has('m4_ausruestung')&&mState.visited.armory&&hasLightKit()){
     mState.reportedElenaM4=true;mState.rankApprovedJE=true;
     return 'Elena: Ausr\u00fcstungspr\u00fcfung in Ordnung. Nach Abschluss von Mission 3 und 4 ist der Weg zum Junior Explorer frei.';
    }
@@ -896,21 +889,21 @@ if(npc.name==='Elena'){
     mState.rankApprovedJE=true;evaluateRankPromotion(true);
    }
    if(m&&m.id==='m5_expedition_prep'&&!completedMissions.has('m5_expedition_prep')){
-    if(hasItem('wasserflasche')&&hasItem('muesliriegel')&&hasItem('taschenlampe')&&hasItem('ersatzbatterien')){
+    if(hasRations()&&hasLightKit()){
      mState.expeditionBriefed=true;
      return 'Elena: Expeditions-Briefing erteilt! Vorr\u00e4te und Ausr\u00fcstung sind bereit f\u00fcr den Einsatz in Level 0.';
     }
     return 'Elena: F\u00fcr das Briefing (Mission 5) ben\u00f6tigst du Wasser, M\u00fcsliriegel sowie Taschenlampe und Batterien.';
    }
    if(m&&m.id==='m6_expedition'&&!completedMissions.has('m6_expedition')){
-    if(mState.expStarted&&mState.talkedMarkus&&(mState.foundMegDoc||hasItem('meg_dokument'))&&mState.expReturned){
+    if(mState.expStarted&&mState.talkedMarkus&&megDocFound()&&mState.expReturned){
      mState.expeditionDebriefed=true;
      return 'Elena: Abschlussbericht best\u00e4tigt! Du hast die erste Expedition gemeistert und den Rang Explorer erreicht!';
     }
     return 'Elena: Betritt Level 0 \u00fcber das Nordtor, sprich mit Markus, sichere das M.E.G.-Dokument und kehre \u00fcber die Schleuse zur\u00fcck.';
    }
    if(m&&m.id==='m8_poolrooms'&&!completedMissions.has('m8_poolrooms')){
-    if(mState.visitedPoolrooms&&(hasItem('pool_kachelprobe')||collected.has('pool_tile_1'))){
+    if(mState.visitedPoolrooms&&tileSampleFound()){
      mState.reportedPoolElena=true;mState.rankApprovedFS=true;
      return 'Elena: Ein \u00dcbergang zu Level 37 \u2014 den Poolrooms! Ein kleines Erkundungsteam hat bereits eine weite geflieste Anlage gemeldet, in der sich R\u00e4ume mit der Zeit zu ver\u00e4ndern scheinen.';
     }
@@ -965,8 +958,7 @@ if(npc.name==='Dr. Weber'){
     return 'Dr. Weber: F\u00fcr Mission 3 hole mir bitte einen M\u00fcsliriegel aus der Kantine im Ostfl\u00fcgel.';
    }
    if(m&&m.id==='m7_tiefenerkundung'&&!completedMissions.has('m7_tiefenerkundung')){
-    if((hasItem('alte_notiz')||collected.has('l0_note_1'))&&
-      (hasItem('unbekanntes_relikt')||collected.has('l0_relic_1'))){
+    if(noteFound()&&relicFound()){
      mState.reportedWeberM7=true;mState.rankApprovedSE=true;
      return 'Dr. Weber: Diese alte Notiz und das unbekannte Fundst\u00fcck sind Gold wert! Ich bef\u00fcrworte deine Bef\u00f6rderung zum Senior Explorer.';
     }

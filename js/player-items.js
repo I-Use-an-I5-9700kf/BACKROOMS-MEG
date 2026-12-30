@@ -741,8 +741,8 @@ function journalLines(){
   L.push('Level 37 \u2013 die Poolrooms. Die Becken verschieben sich, wenn man nicht hinsieht.');
  if(stats.enemiesDefeated>0)L.push('Markus hat die Bacteria '+stats.enemiesDefeated+
   '\u00d7 zur\u00fcckgeschlagen. Sie kommt trotzdem immer wieder.');
- if(hasItem('meg_dokument')||mState.foundMegDoc)L.push('M.E.G.-Dokument gesichert: Sektorenbericht 0-B von Trupp 4.');
- if(hasItem('alte_notiz')||collected.has('l0_note_1'))
+ if(megDocFound())L.push('M.E.G.-Dokument gesichert: Sektorenbericht 0-B von Trupp 4.');
+ if(noteFound())
   L.push('Alte Notiz gefunden: Gegen den Smiler hilft nur lautes Schreien.');
  if(collected.has('l0_relic_1'))L.push('Ein summender W\u00fcrfel aus Level 0. Dr. Weber will ihn untersuchen.');
  SIDE_QUESTS.forEach(q=>{const s=sideQuests[q.id];if(s&&s.done)L.push('Erledigt: '+q.title+'.');});
