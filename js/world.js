@@ -63,6 +63,7 @@ const DARK_ZONE_CORES=[
 ];
 const DARK_ZONE_TILES=210,DARK_POCKET_MAX=6,DARK_ROOM_MAX=60,DARK_ROOMS_BASE=5,DARK_ROOMS_SECTOR=2;
 let darkMap=new Uint8Array(0),darkMapRows=null,darkAreas=[];
+// Der Zwischenspeicher haengt allein an MAP0: worldSeed und level0Expansions wechseln nur zusammen mit MAP0.
 function level0DarkMap(){if(darkMapRows!==MAP0)buildDarkMap();return darkMap;}
 function darkKindAt(tx,ty){
 const m=level0DarkMap(),h=MAP0.length,w=h?MAP0[0].length:0;
@@ -70,122 +71,137 @@ return tx<0||ty<0||tx>=w||ty>=h?0:m[ty*w+tx];
 }
 function isDarkTile(tx,ty){return darkKindAt(tx,ty)>0;}
 // darkAreas: je Zone oder Raum {kind, tiles (Feldindizes samt dunkler Waende), x0, y0, x1, y1} fuer die Anzeige.
+// Die Schritte teilen sich d={rows,w,h,m,areas,open}: m ist die entstehende darkMap, open(x,y) ein begehbares Feld.
 function buildDarkMap(){
-const rows=MAP0,h=rows.length,w=h?rows[0].length:0,m=new Uint8Array(w*h),areas=[];
-darkMapRows=rows;darkMap=m;darkAreas=areas;
-if(!w)return;
-const open=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&rows[y][x]!=='#';
-const area=(kind,list)=>{
- const a={kind,tiles:list,x0:w,y0:h,x1:0,y1:0};
- for(const i of list){const x=i%w,y=(i-x)/w;if(x<a.x0)a.x0=x;if(y<a.y0)a.y0=y;if(x>a.x1)a.x1=x;if(y>a.y1)a.y1=y;}
- areas.push(a);return a;
-};
+ const rows=MAP0,h=rows.length,w=h?rows[0].length:0,m=new Uint8Array(w*h),areas=[];
+ darkMapRows=rows;darkMap=m;darkAreas=areas;
+ if(!w)return;
+ const d={rows,w,h,m,areas,open:(x,y)=>x>=0&&y>=0&&x<w&&y<h&&rows[y][x]!=='#'};
+ addDarkRooms(d);addDarkZones(d);addDarkPockets(d);addDarkWalls(d);
+ buildLevel0Furniture(rows,w,h,areas);
+}
+// Nimmt die Felder list in den Bereich a auf und weitet sein Rechteck.
+function darkAreaAdd(a,list,w){
+ for(const i of list){
+  const x=i%w,y=(i-x)/w;
+  a.tiles.push(i);
+  if(x<a.x0)a.x0=x;if(y<a.y0)a.y0=y;if(x>a.x1)a.x1=x;if(y>a.y1)a.y1=y;
+ }
+}
+function darkArea(d,kind,list){
+ const a={kind,tiles:[],x0:d.w,y0:d.h,x1:0,y1:0};
+ darkAreaAdd(a,list,d.w);d.areas.push(a);return a;
+}
 // Raeume: von jeder Tuer aus die Seite fuellen, die nach hoechstens DARK_ROOM_MAX Feldern abgeschlossen ist.
-for(let y=0;y<h;y++)for(let x=0;x<w;x++){
- if(rows[y][x]!=='D')continue;
- for(const [dx,dy] of DIRS4){
-  const sx=x+dx,sy=y+dy;
-  if(!open(sx,sy)||rows[sy][sx]==='D'||m[sy*w+sx])continue;
-  const seen=new Set([sy*w+sx]),q=[sy*w+sx];let ok=true;
-  for(let k=0;k<q.length&&ok;k++){
-   const cx=q[k]%w,cy=(q[k]-cx)/w;
-   for(const [ex,ey] of DIRS4){
-    const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
-    if(!open(nx,ny)||rows[ny][nx]==='D'||seen.has(ni))continue;
-    seen.add(ni);q.push(ni);if(q.length>DARK_ROOM_MAX){ok=false;break;}
+function addDarkRooms(d){
+ const {rows,w,h,m,open}=d;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(rows[y][x]!=='D')continue;
+  for(const [dx,dy] of DIRS4){
+   const sx=x+dx,sy=y+dy;
+   if(!open(sx,sy)||rows[sy][sx]==='D'||m[sy*w+sx])continue;
+   const seen=new Set([sy*w+sx]),q=[sy*w+sx];let ok=true;
+   for(let k=0;k<q.length&&ok;k++){
+    const cx=q[k]%w,cy=(q[k]-cx)/w;
+    for(const [ex,ey] of DIRS4){
+     const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
+     if(!open(nx,ny)||rows[ny][nx]==='D'||seen.has(ni))continue;
+     seen.add(ni);q.push(ni);if(q.length>DARK_ROOM_MAX){ok=false;break;}
+    }
    }
+   if(ok){for(const i of q)m[i]=2;const a=darkArea(d,2,q);a.door={x,y};a.entry=sy*w+sx;}
   }
-  if(ok){for(const i of q)m[i]=2;const a=area(2,q);a.door={x,y};a.entry=sy*w+sx;}
  }
 }
 // Zonen: Kerne der Grundkarte, dazu ein Kern je angebautem Sektor. Mit halber Chance fehlt einer der drei
 // Grundkerne, ein Sektor hat seinen Kern mit Chance 3/4: etwas weniger dunkle Flecken, jeder in voller Groesse.
-const cores=DARK_ZONE_CORES.slice(),coreRng=createRng((worldSeed^0x3c6ef372)>>>0);
-if(coreRng()<0.5)cores.splice(Math.floor(coreRng()*cores.length),1);
-for(let k=1;k<=level0Expansions;k++){
- const rng=createRng((worldSeed^Math.imul(0x6d2b79f5,k))>>>0),xa=W0_START+SECTOR_W*(k-1);
- const c={x:xa+4+Math.floor(rng()*14),y:4+Math.floor(rng()*(h-8))};
- if(rng()<0.75)cores.push(c);
-}
-for(const c of cores){
- const s=ringFind(c.x,c.y,0,8,(x,y)=>open(x,y)&&rows[y][x]!=='D'&&!m[y*w+x]);
- if(!s)continue;
- const start=s.y*w+s.x,list=[start];let ring=[start];m[start]=1;
- while(ring.length&&list.length<DARK_ZONE_TILES){
-  const next=[];
-  for(const i of ring){
-   const cx=i%w,cy=(i-cx)/w;
-   for(const [ex,ey] of DIRS4){
-    const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
-    if(!open(nx,ny)||rows[ny][nx]==='D'||m[ni])continue;
-    m[ni]=1;next.push(ni);list.push(ni);
+function addDarkZones(d){
+ const {rows,w,h,m,open}=d;
+ const cores=DARK_ZONE_CORES.slice(),coreRng=createRng((worldSeed^0x3c6ef372)>>>0);
+ if(coreRng()<0.5)cores.splice(Math.floor(coreRng()*cores.length),1);
+ for(let k=1;k<=level0Expansions;k++){
+  const rng=createRng((worldSeed^Math.imul(0x6d2b79f5,k))>>>0),xa=W0_START+SECTOR_W*(k-1);
+  const c={x:xa+4+Math.floor(rng()*14),y:4+Math.floor(rng()*(h-8))};
+  if(rng()<0.75)cores.push(c);
+ }
+ for(const c of cores){
+  const s=ringFind(c.x,c.y,0,8,(x,y)=>open(x,y)&&rows[y][x]!=='D'&&!m[y*w+x]);
+  if(!s)continue;
+  const start=s.y*w+s.x,list=[start];let ring=[start];m[start]=1;
+  while(ring.length&&list.length<DARK_ZONE_TILES){
+   const next=[];
+   for(const i of ring){
+    const cx=i%w,cy=(i-cx)/w;
+    for(const [ex,ey] of DIRS4){
+     const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
+     if(!open(nx,ny)||rows[ny][nx]==='D'||m[ni])continue;
+     m[ni]=1;next.push(ni);list.push(ni);
+    }
    }
+   ring=next;
   }
-  ring=next;
+  // Spitzen am Rand (Felder mit hoechstens einem dunklen Nachbarn) ragen sonst einzeln in helle Hallen.
+  let kept=list;
+  for(let pass=0;pass<2;pass++){
+   const drop=kept.filter(i=>{
+    if(i===start)return false;
+    const cx=i%w,cy=(i-cx)/w;let n=0;
+    for(const [ex,ey] of DIRS4){const nx=cx+ex,ny=cy+ey;if(nx>=0&&ny>=0&&nx<w&&ny<h&&m[ny*w+nx]===1)n++;}
+    return n<2;
+   });
+   if(!drop.length)break;
+   for(const i of drop)m[i]=0;
+   kept=kept.filter(i=>m[i]===1);
+  }
+  darkArea(d,1,kept);
  }
- // Spitzen am Rand (Felder mit hoechstens einem dunklen Nachbarn) ragen sonst einzeln in helle Hallen.
- let kept=list;
- for(let pass=0;pass<2;pass++){
-  const drop=kept.filter(i=>{
-   if(i===start)return false;
-   const cx=i%w,cy=(i-cx)/w;let n=0;
-   for(const [ex,ey] of DIRS4){const nx=cx+ex,ny=cy+ey;if(nx>=0&&ny>=0&&nx<w&&ny<h&&m[ny*w+nx]===1)n++;}
-   return n<2;
-  });
-  if(!drop.length)break;
-  for(const i of drop)m[i]=0;
-  kept=kept.filter(i=>m[i]===1);
- }
- area(1,kept);
 }
 // Kleine helle Inseln, ringsum nur Dunkelheit und Wand: die Tuer zwischen Dunkelzone und dunklem Raum, kurze
 // Durchgaenge, nicht erreichte Felder am Zonenrand. Sie werden Teil des angrenzenden Bereichs, lieber einer Zone.
-const owner=new Int16Array(w*h).fill(-1);
-areas.forEach((a,ai)=>{for(const i of a.tiles)owner[i]=ai;});
-const pocketSeen=new Uint8Array(w*h);
-for(let y=0;y<h;y++)for(let x=0;x<w;x++){
- const s0=y*w+x;
- if(pocketSeen[s0]||!open(x,y)||m[s0])continue;
- const comp=[s0];pocketSeen[s0]=1;let into=-1;
- for(let k=0;k<comp.length;k++){
-  const cx=comp[k]%w,cy=(comp[k]-cx)/w;
-  for(const [ex,ey] of DIRS4){
-   const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
-   if(!open(nx,ny))continue;
-   if(m[ni]){if(owner[ni]>=0&&(into<0||(areas[into].kind===2&&m[ni]===1)))into=owner[ni];continue;}
-   if(!pocketSeen[ni]){pocketSeen[ni]=1;comp.push(ni);}
+function addDarkPockets(d){
+ const {w,h,m,areas,open}=d;
+ const owner=new Int16Array(w*h).fill(-1);
+ areas.forEach((a,ai)=>{for(const i of a.tiles)owner[i]=ai;});
+ const pocketSeen=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const s0=y*w+x;
+  if(pocketSeen[s0]||!open(x,y)||m[s0])continue;
+  const comp=[s0];pocketSeen[s0]=1;let into=-1;
+  for(let k=0;k<comp.length;k++){
+   const cx=comp[k]%w,cy=(comp[k]-cx)/w;
+   for(const [ex,ey] of DIRS4){
+    const nx=cx+ex,ny=cy+ey,ni=ny*w+nx;
+    if(!open(nx,ny))continue;
+    if(m[ni]){if(owner[ni]>=0&&(into<0||(areas[into].kind===2&&m[ni]===1)))into=owner[ni];continue;}
+    if(!pocketSeen[ni]){pocketSeen[ni]=1;comp.push(ni);}
+   }
   }
- }
- if(into<0||comp.length>DARK_POCKET_MAX)continue;
- const a=areas[into];
- for(const i of comp){
-  m[i]=a.kind;owner[i]=into;a.tiles.push(i);
-  const tx=i%w,ty=(i-tx)/w;if(tx<a.x0)a.x0=tx;if(ty<a.y0)a.y0=ty;if(tx>a.x1)a.x1=tx;if(ty>a.y1)a.y1=ty;
+  if(into<0||comp.length>DARK_POCKET_MAX)continue;
+  const a=areas[into];
+  for(const i of comp){m[i]=a.kind;owner[i]=into;}
+  darkAreaAdd(a,comp,w);
  }
 }
 // Waende gehoeren zur Dunkelheit, wenn sie nur an dunklen Boden grenzen.
-for(const a of areas){
- const walls=[];
- for(const i of a.tiles){
-  const cx=i%w,cy=(i-cx)/w;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-   const x=cx+dx,y=cy+dy;
-   if(x<0||y<0||x>=w||y>=h||rows[y][x]!=='#'||m[y*w+x])continue;
-   let lit=false;
-   for(let ey=-1;ey<=1&&!lit;ey++)for(let ex=-1;ex<=1;ex++){
-    const nx=x+ex,ny=y+ey;
-    if(open(nx,ny)&&!m[ny*w+nx]){lit=true;break;}
+function addDarkWalls(d){
+ const {rows,w,h,m,areas,open}=d;
+ for(const a of areas){
+  const walls=[];
+  for(const i of a.tiles){
+   const cx=i%w,cy=(i-cx)/w;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const x=cx+dx,y=cy+dy;
+    if(x<0||y<0||x>=w||y>=h||rows[y][x]!=='#'||m[y*w+x])continue;
+    let lit=false;
+    for(let ey=-1;ey<=1&&!lit;ey++)for(let ex=-1;ex<=1;ex++){
+     const nx=x+ex,ny=y+ey;
+     if(open(nx,ny)&&!m[ny*w+nx]){lit=true;break;}
+    }
+    if(!lit){m[y*w+x]=a.kind;walls.push(y*w+x);}
    }
-   if(!lit){m[y*w+x]=a.kind;walls.push(y*w+x);}
   }
+  darkAreaAdd(a,walls,w);
  }
- for(const i of walls){
-  a.tiles.push(i);
-  const x=i%w,y=(i-x)/w;
-  if(x<a.x0)a.x0=x;if(y<a.y0)a.y0=y;if(x>a.x1)a.x1=x;if(y>a.y1)a.y1=y;
- }
-}
-buildLevel0Furniture(rows,w,h,areas);
 }
 
 /* VERZERRTE MOEBEL IN DUNKLEN RAEUMEN */
