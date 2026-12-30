@@ -43,6 +43,22 @@ let poolBoatMode=false,boatV=0,boatMX=0,boatMY=0;
 let kartHeading=0,kartDistance=0,kartV=0,kartMX=0,kartMY=0;
 let deathBlinkStarted=0;
 let garageBlinkStarted=0,garageReturnPending=false,hornCooldown=0,hornEffectTimer=0;
+// Weltzustand eines neuen Laufs, nach dem Setzen von worldSeed.
+function resetWorldState(){
+ worldZone='base';
+ leonFollowing=false;kartMode=false;parkedGolfKart=null;
+ kartHeading=0;kartDistance=0;kartV=0;kartMX=0;kartMY=0;
+ poolBoat=defaultPoolBoat();poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
+ garageReturnPending=false;garageBlinkStarted=0;deathBlinkStarted=0;hornCooldown=0;hornEffectTimer=0;
+ playerHidden=false;hiddenVent=null;ventHatches={};surveyTeams={};level0DoorStates={};
+ if(fovFogPending!==null){fovFog=fovFogPending;fovFogPending=null;}
+ fovFogMissions=0;fovDirX=0;fovDirY=1;fovKey='';fovVisible=new Set();
+ resetMapSizes();poolShiftCount=0;
+ MAP0=buildLevel0Map(worldSeed);
+ MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
+ exploredTiles=new Set();exploredPoolTiles=new Set();exploredFunTiles=new Set();
+ generatedChunks=new Set();discoveredLandmarks=new Set(['spawn_0']);
+}
 // Winkel in (-PI, PI].
 function wrapAngle(a){
  a%=Math.PI*2;
@@ -661,7 +677,7 @@ MAP_FUN=buildFunMap();
 
 /* ENDLOSE SEKTORGENERATION */
 // Neue, begehbare Bereiche werden am Ostrand angefuegt.
-function expandLevel0World(announce=true){
+function expandLevel0World(){
  const oldW=W0,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(H0-4,Math.floor(player.y)));
  const rng=createRng((worldSeed+0x9e3779b9*(level0Expansions+1))>>>0);
  // Jede Zeile nur einmal in ein Arbeitsarray umwandeln: vermeidet hunderte String-Neuaufbauten pro Sektor.
@@ -681,11 +697,11 @@ function expandLevel0World(announce=true){
   level0SectorRoomRng(level0Expansions+1),oldW+1,newW-1,DARK_ROOMS_SECTOR
  ));
  level0Expansions++;generatedChunks.add('level0-east-'+level0Expansions);miniMapDirty=true;
- if(announce)msg.textContent='Neuer Level-0-Sektor generiert. Die Erkundung geht weiter.';
+ msg.textContent='Neuer Level-0-Sektor generiert. Die Erkundung geht weiter.';
  scheduleExpansionSave();
 }
 function ensureLevel0Expansion(){if(worldZone==='level0'&&player.x>W0-SECTOR_TRIGGER)expandLevel0World();}
-function expandPoolroomsWorld(announce=true){
+function expandPoolroomsWorld(){
  const oldW=WP,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(HP-4,Math.floor(player.y))),
   rng=createRng((worldSeed^0x51ed270b^((poolExpansions+1)*0x45d9f3b))>>>0);
  const rows=MAP_POOL.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));
@@ -707,14 +723,14 @@ function expandPoolroomsWorld(announce=true){
  }
  MAP_POOL=rows.map(row=>{row[WP-1]='#';return row.join('');});
  poolExpansions++;generatedChunks.add('pool-east-'+poolExpansions);miniMapDirty=true;
- if(announce)msg.textContent='Neuer Poolrooms-Abschnitt generiert. Die Becken setzen sich endlos fort.';
+ msg.textContent='Neuer Poolrooms-Abschnitt generiert. Die Becken setzen sich endlos fort.';
  scheduleExpansionSave();
 }
 // Auf Hoehe von Outpost Beta wuerde der Verbindungsgang durch den Aussenposten fuehren.
 function ensurePoolroomsExpansion(){
  if(worldZone==='poolrooms'&&player.x>WP-SECTOR_TRIGGER&&!(player.x<53&&player.y>=3&&player.y<11))expandPoolroomsWorld();
 }
-function expandFunWorld(announce=true){
+function expandFunWorld(){
  const oldW=WF,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),
   rng=createRng((worldSeed^0x2c1b3c6d^((funExpansions+1)*0x27d4eb2d))>>>0);
  const rows=MAP_FUN.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));WF=newW;
@@ -728,7 +744,7 @@ function expandFunWorld(announce=true){
  }
  MAP_FUN=rows.map(row=>{row[WF-1]='#';return row.join('');});
  funExpansions++;generatedChunks.add('fun-east-'+funExpansions);miniMapDirty=true;
- if(announce)msg.textContent='Ein neuer Party-Sektor von Level Fun wurde generiert.';
+ msg.textContent='Ein neuer Party-Sektor von Level Fun wurde generiert.';
  scheduleExpansionSave();
 }
 function ensureFunExpansion(){if(worldZone==='fun'&&player.x>WF-SECTOR_TRIGGER)expandFunWorld();}
@@ -1007,7 +1023,6 @@ for(const k of keys){
  }
 }
 }
-function revealFogAroundPlayer(){updateFov();}
 
 /* SICHTFELD-NEBEL: ENTDECKT WIRD NUR, WAS IM BLICK LIEGT; WAENDE VERDECKEN */
 // Zwei Blickformen in Laufrichtung, dazu ein kleiner Kreis um Jonas. Welche gilt, haengt vom Standort von Jonas ab:
@@ -1470,7 +1485,8 @@ function pickSurveyTeam(zone){
 
 /* LEVELWECHSEL: LEVEL 0, POOLROOMS, LEVEL FUN, BASIS & GARAGE */
 // Ankunftspunkte in Level 0 (hinter dem Nordtor) und in Level Fun; PORTAL_REACH: so nah wirkt ein Uebergang.
-const LEVEL0_START={x:9.5,y:11.5},FUN_ENTRY={x:3.5,y:3.5},PORTAL_REACH=1.45;
+// LEVEL0_SAFE: sicherer Platz, wenn Jonas zurueckgedraengt wird oder feststeckt.
+const LEVEL0_START={x:9.5,y:11.5},LEVEL0_SAFE={x:9.5,y:6.2},FUN_ENTRY={x:3.5,y:3.5},PORTAL_REACH=1.45;
 function nearLevel0Return(){
 if(worldZone!=='level0')return false;
 const r=level0Exit();
@@ -1494,7 +1510,7 @@ function nearNorthGate(){return worldZone==='base'&&player.y<1.2&&player.x>9&&pl
 // Ankunft in einer Zone: Standort, Kamera, Blick, Bereichstext und Musik.
 function arriveIn(zone,pos,areaText,music=zone){
  worldZone=zone;camSnap=true;player=pos;
- revealFogAroundPlayer();
+ updateFov();
  area.textContent=areaText;
  startMusicForZone(music);
 }
@@ -1546,7 +1562,7 @@ freePoolBoat();
 mState.visitedPoolrooms=true;
 expeditionConfig.targetLevel='poolrooms';
 if(!expStats.active)expStats={active:true,startMinutes:worldMinutes,itemsFound:[],suppliesUsed:0};
-revealFogAroundPlayer();
+updateFov();
 area.textContent='LEVEL 37 \u00b7 POOLROOMS \u00b7 EINGANGSDECK';
 startMusicForZone('poolrooms');
 triggerRadioMessage(

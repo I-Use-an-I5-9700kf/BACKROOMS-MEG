@@ -33,7 +33,6 @@ return function(){
  return((t^t>>>14)>>>0)/4294967296;
 };
 }
-let dtNow=16;
 
 /* SIMULATIONSSCHRITT: FESTER 60-HZ-TAKT, NACHHOLEN DER BILDZEIT */
 // Hinter Hauptmenue und Einfuehrung steht die Simulation still; die Schrittzahl laeuft dann nicht weiter.
@@ -46,12 +45,12 @@ simInTick=true;
 try{
  applyCommands();
  pickZoneSpots(worldZone);
- const dt=TICK_MS;dtNow=dt;
+ const dt=TICK_MS;
  updateMarkusPing(dt);updateDoors(dt);updateRadioBanner(dt);
  updateSleepAnim(dt);updateMedicalWake(dt);updateEating(dt);
  if(!mapOpen){
   updateNpcs(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);
-  updateAmbient(dt);move();updateFov();
+  updateRadio(dt);updateAmbient(dt);move();updateFov();
  }
  updateGarageParking();updateFovSetting();
  simTick++;
@@ -622,6 +621,18 @@ function flushPendingSave(){if(expansionSaveQueued||saveWanted){expansionSaveQue
 window.addEventListener('pagehide',flushPendingSave);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendingSave();});
 
+/* SPIELSTART: SPIELSTAND LADEN, VORRAT, NPC-POSITIONEN & NEBEL */
+// Einmal beim Laden der Seite. Rueckgabe: Gibt es einen geladenen Spielstand?
+function bootGame(){
+ captureEntityBase();
+ const loaded=loadSave();
+ if(!Object.keys(canteenStock).length)restockCanteen(dayNumber());
+ if(!npcStateLoaded)people.forEach(p=>{const g=npcGoal(p,getDayPhase().key);p.x=g.x;p.y=g.y;p.path=[];});
+ if(fogZone())updateFov();
+ if(walkBlocked(player.x,player.y))player=worldZone==='base'?nearestFreeTile(player.x,player.y):{...LEVEL0_SAFE};
+ return loaded;
+}
+
 /* NEUES SPIEL: ZURUECKSETZEN MIT SICHERUNG */
 function saveHasProgress(raw){
 try{
@@ -648,59 +659,18 @@ return true;
 }
 // Neuer Lauf, als Befehl im Simulationsschritt. Weltseed und Zufallsstart kommen aus dem Befehl.
 // Noch wartende Befehle behalten ihren Abstand zum neuen Schritt 0.
-function resetGameState(newSeed=null,rngSeed=null){
-safeRemoveItem(SAVE_KEY);
-restoreEntityBase();face='down';moving=false;walkT=0;
-kartMode=false;parkedGolfKart=null;kartHeading=0;kartDistance=0;kartV=0;kartMX=0;kartMY=0;
-poolBoat=defaultPoolBoat();poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
-playerHidden=false;hiddenVent=null;ventHatches={};
-leonFollowing=false;radioPlaying=false;radioNoteIndex=0;garageReturnPending=false;garageBlinkStarted=0;
-// Die Seeds kommen mit dem reset-Befehl; ohne sie bleibt der Lauf deterministisch (alter Weltseed, Zufallsseed 0).
-worldSeed=typeof newSeed==='number'?newSeed:worldSeed;
-// Jeder neue Lauf bekommt eigene Zufallsfolgen; der Zustand liegt im Spielstand, Mitspieler laden ihn von dort.
-for(const e of commandQueue)e.tick=Math.max(0,e.tick-simTick);
-simTick=0;seedSimRng(worldSeed^(typeof rngSeed==='number'?rngSeed:0));
-eventCooldown=EVENT_MIN_GAP_S;baseEventCooldown=240;leonReactT=20;saveTimer=0;warnCooldown=0;drinkCooldown=0;
-for(const k in npcSocialCooldowns)delete npcSocialCooldowns[k];
-npcDoorScanTimer=0;npcDoorScanElapsed=0;
-npcSocialScan=0;markusPing=0;suppressClick=false;
-shoutCooldown=0;shoutEffectTimer=0;hornCooldown=0;hornEffectTimer=0;flickerBoost=0;keys={};
-if(fovFogPending!==null){fovFog=fovFogPending;fovFogPending=null;}
-fovFogMissions=0;fovDirX=0;fovDirY=1;fovKey='';fovVisible=new Set();
-resetMapSizes();
-poolShiftCount=0;fatigue=0;fatigueLvl=0;
-MAP0=buildLevel0Map(worldSeed);
-MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
-exploredTiles=new Set();exploredPoolTiles=new Set();exploredFunTiles=new Set();
-generatedChunks=new Set();discoveredLandmarks=new Set(['spawn_0']);
-player={x:SPAWN.x,y:SPAWN.y};talked.clear();megSurveyReports.clear();surveyTeams={};
-health=100;stamina=100;hunger=85;thirst=85;reputation=0;rank='Recruit';worldMinutes=8*60;
- roomRationDay=1;roomRationPending=0;roomWaterPending=0;
- leonBond=85;leonMemoryFlags={firstMeeting:true,mapTraining:false};restockCanteen(1);
-equipment=defaultEquipment();
-invSlots=slotsFromList(['taschenlampe','funkgeraet'],MAX_INV);
-droppedItems=[];storageContents=defaultStorageContents();torchCharge=100;
-injuries=[];fitness=0;dailyFlags={};sideQuests={};defaultMessages();
-stats=defaultStats();
-markusAtBase=false;
-medWakeT=0;deathBlinkStarted=0;
-miniMapDirty=true;
-storageOpen=null;termOpen=null;statsOpen=false;readerOpen=null;
-libraryBookEntries=[];seat=null;eatT=0;mealTray='';robertOilChangeEventTimer=0;
-invDrag=null;invGrab=-1;invInspect=false;npcBubbles={};
-collected.clear();invOpen=false;invSel=0;missionOpen=false;missionSel=0;missionScroll=0;
-reportModalData=null;radioBanner=null;sleepAnim=null;
-activeMissionIdx=0;completedMissions.clear();
-chapter2SurveyMissionId=null;chapter2SurveyStartCount=0;chapter2KartStartDistance=null;
-chapter3PoolStartCount=null;chapter3FunStartCount=null;chapter3Level0StartCount=null;
-chapter4PoolStartCount=null;chapter4FunStartCount=null;
-hotbar=['taschenlampe','wasserflasche',null];hotbarSel=0;
-mState=defaultMState();
-expStats=defaultExpStats();expeditionConfig.targetLevel='level0';
-lastExpeditionReport=null;
-level0DoorStates={};dlg=null;worldZone='base';camSnap=true;
-syncProfileUI();updateObjectivePanel();
-people.forEach(p=>{const g=p.schedule.morning;p.x=g.x;p.y=g.y;p.path=[];});
+function resetGameState(newSeed,rngSeed){
+ safeRemoveItem(SAVE_KEY);
+ // Die Seeds kommen mit dem reset-Befehl; ohne sie bleibt der Lauf deterministisch (alter Weltseed, Zufallsseed 0).
+ if(typeof newSeed==='number')worldSeed=newSeed;
+ for(const e of commandQueue)e.tick=Math.max(0,e.tick-simTick);
+ // Jeder neue Lauf bekommt eigene Zufallsfolgen; der Zustand liegt im Spielstand, Mitspieler laden ihn von dort.
+ simTick=0;seedSimRng(worldSeed^(typeof rngSeed==='number'?rngSeed:0));
+ // Jede Datei setzt ihren Zustand selbst zurueck. Vorrat und Nachrichten brauchen Weltseed und Spielzeit von davor.
+ restoreEntityBase();
+ resetWorldState();resetPlayerState();resetNpcState();resetItemState();resetStoryState();
+ suppressClick=false;miniMapDirty=true;camSnap=true;
+ syncProfileUI();updateObjectivePanel();
 area.textContent='M.E.G. BASIS \u00b7 HAUPTKORRIDOR';
 msg.textContent='Neuer Einsatz gestartet (Seed '+worldSeed+
  '). Leon erwartet dich im Quartier. Die Kantine hat eine frische Tagesration.';
@@ -710,7 +680,7 @@ save();
 // Gehaltene Tasten aus dem Spielstand oder von vor der Pause gelten nicht mehr:
 // sonst laeuft Jonas nach dem Laden weiter.
 function startSession(resume){
-started=true;keys={};moving=false;walkT=0;
-if(resume){checkMissionProgress();if(worldZone==='level0'||worldZone==='poolrooms')revealFogAroundPlayer();}
+started=true;stopPlayer();
+if(resume){checkMissionProgress();if(worldZone==='level0'||worldZone==='poolrooms')updateFov();}
 save();
 }

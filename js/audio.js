@@ -278,28 +278,10 @@ else if(kind==='hum')playTone(118,0.9,'sawtooth',0.006,2);
 else if(kind==='drip')playTone(1250+Math.random()*500,0.09,'sine',0.018,-600);
 }
 
-/* UMGEBUNGSGERAEUSCHE & QUARTIER-RADIO */
+/* UMGEBUNGSGERAEUSCHE */
 let ambTimer=0;
-let radioPlaying=false,radioTimer=0,radioNoteIndex=0;
-// Das Quartier-Radio ist bis RADIO_RANGE Felder weit zu hoeren.
-const RADIO_POS={x:4.5,y:4.5},RADIO_RANGE=9;
 function updateAmbient(dt){
-if(!started)return;
-// Das Radio laeuft unabhaengig von den Ton-Einstellungen weiter; nur das Abspielen haengt an ihnen.
-if(radioPlaying&&worldZone==='base'&&hyp(player.x-RADIO_POS.x,player.y-RADIO_POS.y)<RADIO_RANGE){
- radioTimer-=dt/1000;
- if(radioTimer<=0){
-  const melody=[392,440,523.25,587.33,523.25,440,392,329.63,349.23,392,440,392,329.63,293.66,329.63,392];
-  const note=melody[radioNoteIndex%melody.length];
-  if(soundEnabled&&musicEnabled){
-   playTone(note,0.22,'triangle',0.018,0);
-   if(radioNoteIndex%4===0)playTone(note/2,0.42,'sine',0.022,0);
-   if(radioNoteIndex%8===0)playTone(196,0.55,'triangle',0.012,0);
-  }
-  radioNoteIndex++;radioTimer=0.31;
- }
-}
-if(!soundEnabled)return;
+if(!started||!soundEnabled)return;
 ambTimer-=dt/1000;
 if(ambTimer<=0){
 if(worldZone==='poolrooms'){

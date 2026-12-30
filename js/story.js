@@ -545,6 +545,17 @@ let mState=defaultMState();
 function defaultExpStats(){return {active:false,startMinutes:0,itemsFound:[],suppliesUsed:0};}
 let expStats=defaultExpStats();
 let lastExpeditionReport=null;
+// Missionen, Nachrichten und Ereignisse eines neuen Laufs, nach dem Setzen der Spielzeit.
+function resetStoryState(){
+ activeMissionIdx=0;completedMissions.clear();
+ chapter2SurveyMissionId=null;chapter2SurveyStartCount=0;chapter2KartStartDistance=null;
+ chapter3PoolStartCount=null;chapter3FunStartCount=null;chapter3Level0StartCount=null;
+ chapter4PoolStartCount=null;chapter4FunStartCount=null;
+ mState=defaultMState();expStats=defaultExpStats();expeditionConfig.targetLevel='level0';lastExpeditionReport=null;
+ resetMessages();megSurveyReports.clear();sideQuests={};
+ radioBanner=null;dlg=null;
+ eventCooldown=EVENT_MIN_GAP_S;baseEventCooldown=240;flickerBoost=0;robertOilChangeEventTimer=0;
+}
 
 /* M.E.G.-NACHRICHTEN */
 let megMessages=[];
@@ -558,7 +569,7 @@ function addMessage(from,subject,body,silent=false){
 function addFieldMessageOnce(from,subject,body){
  if(!megMessages.some(m=>m.from===from&&m.subject===subject))addMessage(from,subject,body,true);
 }
-function defaultMessages(){
+function resetMessages(){
  megMessages=[];
  addMessage('Darwin','Terminals wieder online',
   'Die Terminals in Leitstelle, Funkraum, Labor, Hayes-B\u00fcro, Miller-B\u00fcro und Medizinstation sind am internen Netz. Meldet St\u00f6rungen bitte direkt bei mir.',
@@ -567,7 +578,7 @@ function defaultMessages(){
   'Jonas, die Lager der Basis sind f\u00fcr dich freigegeben. Nimm, was du brauchst, und bring zur\u00fcck, was du nicht brauchst. Der gesicherte Spind in der Ausr\u00fcstungskammer \u00f6ffnet sich nur mit Schl\u00fcsselkarte.',
   true);
 }
-defaultMessages();
+resetMessages();
 
 /* FELDTEAM-BERICHTE */
 let megSurveyReports=new Set();

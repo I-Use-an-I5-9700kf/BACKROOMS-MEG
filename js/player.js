@@ -29,6 +29,19 @@ function uiOpen(){
   readerOpen||mapOpen)
 }
 function stopPlayer(){keys={};moving=false;walkT=0;}
+// Jonas und seine Fenster in einem neuen Lauf.
+function resetPlayerState(){
+ player={x:SPAWN.x,y:SPAWN.y};face='down';stopPlayer();talked.clear();
+ health=100;stamina=100;hunger=85;thirst=85;fatigue=0;fatigueLvl=0;injuries=[];fitness=0;
+ reputation=0;rank='Recruit';worldMinutes=8*60;stats=defaultStats();
+ leonBond=85;leonMemoryFlags={firstMeeting:true,mapTraining:false};
+ invOpen=false;invSel=0;invDrag=null;invGrab=-1;invInspect=false;
+ missionOpen=false;missionSel=0;missionScroll=0;reportModalData=null;
+ storageOpen=null;termOpen=null;statsOpen=false;readerOpen=null;npcBubbles={};
+ sleepAnim=null;medWakeT=0;shoutCooldown=0;shoutEffectTimer=0;
+ saveTimer=0;warnCooldown=0;drinkCooldown=0;
+ libraryBookEntries=[];radioPlaying=false;radioNoteIndex=0;
+}
 function faceDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
 function faceTo(fx,fy,tx,ty){return faceDir(tx-fx,ty-fy);}
 function headingOfFace(f){return ({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[f]||0;}
@@ -416,7 +429,7 @@ function drainTorch(sec){
    msg.textContent='Die Taschenlampe wird schw\u00e4cher (20 %). Batterien im Inventar benutzen!';
   if(torchCharge===0){
    msg.textContent='Die Taschenlampe ist leer. Deine Sicht schrumpft \u2013 benutze Batterien.';
-   revealFogAroundPlayer();
+   updateFov();
   }
  }
 }
@@ -543,7 +556,7 @@ updatePositionHud();
 }
 // Teile von move, in Aufrufreihenfolge.
 function moveBoat(dx,dy){
- const dt=dtNow/1000,ox=player.x,oy=player.y;
+ const dt=TICK_MS/1000,ox=player.x,oy=player.y;
  let turn=0;
  if(dx||dy){const desired=kartInputAngle(dx,dy)-Math.PI/2;turn=wrapAngle(desired-poolBoat.heading);}
  if(!(dx||dy)||(boatV>0&&dx*boatMX+dy*boatMY<-0.3))boatV=Math.max(0,boatV-KART_BRAKE*dt);
@@ -551,8 +564,8 @@ function moveBoat(dx,dy){
   const target=Math.abs(turn)>=REVERSE_ANGLE?BOAT_REV_MPS:(keys.Shift?BOAT_FAST_MPS:BOAT_MPS);
   boatMX=dx;boatMY=dy;boatV=approachSpeed(boatV,target,dt);
  }
- if(dx||dy)poolBoat.heading=wrapAngle(poolBoat.heading+turn*Math.min(1,dtNow/(KART_TURN_MS*1.35)));
- const speed=boatV/M_PER_TILE*dt,steps=Math.max(1,Math.ceil(dtNow/17)),st=speed/steps;
+ if(dx||dy)poolBoat.heading=wrapAngle(poolBoat.heading+turn*Math.min(1,TICK_MS/(KART_TURN_MS*1.35)));
+ const speed=boatV/M_PER_TILE*dt,steps=Math.max(1,Math.ceil(TICK_MS/17)),st=speed/steps;
  for(let i=0;i<steps;i++){
   const nx=player.x+boatMX*st,ny=player.y+boatMY*st;
   if(boatMX&&!boatMY){if(poolBoatCanMove(nx,player.y))player.x=nx;}
@@ -565,8 +578,8 @@ function moveBoat(dx,dy){
   const a=((poolBoat.heading%(Math.PI*2))+Math.PI*2)%(Math.PI*2),card=Math.round(a/(Math.PI/2))%4;
   face=['right','down','left','up'][card];
  }
- if(moving){stats.distance+=moved;ensurePoolroomsExpansion();revealFogAroundPlayer();checkMissionProgress();}
- walkT+=moving?dtNow:0;if(!moving)walkT=0;
+ if(moving){stats.distance+=moved;ensurePoolroomsExpansion();updateFov();checkMissionProgress();}
+ walkT+=moving?TICK_MS:0;if(!moving)walkT=0;
  setObj(boatHint());
  updatePositionHud();
 }
@@ -576,7 +589,7 @@ const depthFactor=kartMode?1:(pDepth===2?0.68:(pDepth===1?0.86:1.0));
 const sprinting=!kartMode&&Boolean(keys.Shift)&&(dx||dy)&&stamina>1;
 // Tempo in m/s (Shift: rennen bzw. Vollgas), umgerechnet in Felder pro Schritt
 const mps=kartMode?(keys.Shift?KART_FAST_MPS:KART_MPS):(sprinting?RUN_MPS:WALK_MPS);
-const dt=dtNow/1000,step=mps/M_PER_TILE*dt*depthFactor*injurySpeed();
+const dt=TICK_MS/1000,step=mps/M_PER_TILE*dt*depthFactor*injurySpeed();
 // Golfkart: Tempo kartV (m/s) steigt und faellt allmaehlich;
 // ohne Taste rollt es in der letzten Richtung (kartMX/kartMY) aus.
 // Gegen die Fahrtrichtung wird erst gebremst. Rueckwaerts (Taste gegen die Kartnase) faehrt es langsam.
@@ -598,8 +611,8 @@ if(bodyBlocked(player.x,player.y)){
  const q=freeSpotFor(player.x,player.y,bodyBlocked);
  if(q){player.x=q[0];player.y=q[1];}
 }
-const ox=player.x,oy=player.y,steps=Math.max(1,Math.ceil(dtNow/17)),st=speed/steps;
-if(kartMode&&(dx||dy)){const nh=wrapAngle(kartHeading+kDelta*Math.min(1,dtNow/KART_TURN_MS));
+const ox=player.x,oy=player.y,steps=Math.max(1,Math.ceil(TICK_MS/17)),st=speed/steps;
+if(kartMode&&(dx||dy)){const nh=wrapAngle(kartHeading+kDelta*Math.min(1,TICK_MS/KART_TURN_MS));
  // Das Kart dreht nur, wo seine gedrehte Box frei ist; dafuer darf es um bis zu einen Schritt weiterrutschen.
  if(Math.abs(kDelta)<REVERSE_ANGLE){
   const q=kartTurnSpot(player.x,player.y,nh,dx,dy,step);
@@ -628,7 +641,7 @@ for(let i=0;i<steps;i++){const nx=player.x+mx*st;
 if(kartMode&&kartV>0&&dt>0)kartV=Math.min(kartV,hyp(player.x-tx,player.y-ty)*M_PER_TILE/dt);
 moving=player.x!==ox||player.y!==oy;
 if(moving){
- walkT+=dtNow*(sprinting?SPRINT_STEP_RATE:1);
+ walkT+=TICK_MS*(sprinting?SPRINT_STEP_RATE:1);
  const travelled=hyp(player.x-ox,player.y-oy);
  stats.distance+=travelled;
  if(kartMode&&worldZone==='level0')kartDistance+=travelled;
@@ -651,7 +664,7 @@ if(!moving||worldZone==='base')return false;
 if(worldZone==='level0')ensureLevel0Expansion();
 else if(worldZone==='poolrooms')ensurePoolroomsExpansion();
 else ensureFunExpansion();
-revealFogAroundPlayer();checkMissionProgress();
+updateFov();checkMissionProgress();
 if(worldZone!=='level0')return false;
 if(kartMode&&leonFollowing)revealFogAt(player.x,player.y,2,'level0');
 const hitPit=pitfalls.find(p=>hyp(p.x+.5-player.x,p.y+.5-player.y)<0.52);
@@ -706,10 +719,10 @@ if(!pathBlocked(tx,ty,'level0')){
  break;
 }
 }
-if(!safePos)safePos={x:9.5,y:6.2};
+if(!safePos)safePos={...LEVEL0_SAFE};
 player=safePos;
 camSnap=true;
-revealFogAroundPlayer();
+updateFov();
 syncProfileUI();
 msg.textContent='PITFALL-STURZ! Du bist abgerutscht und auf die n\u00e4chste Gangfl\u00e4che geklettert (-'+pitDmg+
  ' Gesundheit, -'+pitSta+' Ausdauer).'+pitInj;
@@ -768,12 +781,29 @@ function useLibraryDesk(){
    ': '+e.text));
  openReader('M.E.G. \u00b7 DAS GROSSE BIBLIOTHEKSBUCH',lines);
 }
+let radioPlaying=false,radioTimer=0,radioNoteIndex=0;
+// Das Quartier-Radio ist bis RADIO_RANGE Felder weit zu hoeren.
+const RADIO_POS={x:4.5,y:4.5},RADIO_RANGE=9;
+const RADIO_MELODY=[392,440,523.25,587.33,523.25,440,392,329.63,349.23,392,440,392,329.63,293.66,329.63,392];
 function toggleRoomRadio(){
  radioPlaying=!radioPlaying;radioNoteIndex=0;radioTimer=0;
  msg.textContent=radioPlaying?
   'Das Quartier-Radio spielt jetzt fr\u00f6hliche Country-Musik.':
   'Das Quartier-Radio ist ausgeschaltet.';
  playSfx('interact');save();
+}
+// Die Melodie laeuft unabhaengig von den Ton-Einstellungen weiter; nur das Abspielen haengt an ihnen.
+function updateRadio(dt){
+ if(!started||!radioPlaying||worldZone!=='base'||hyp(player.x-RADIO_POS.x,player.y-RADIO_POS.y)>=RADIO_RANGE)return;
+ radioTimer-=dt/1000;
+ if(radioTimer>0)return;
+ const note=RADIO_MELODY[radioNoteIndex%RADIO_MELODY.length];
+ if(soundEnabled&&musicEnabled){
+  playTone(note,0.22,'triangle',0.018,0);
+  if(radioNoteIndex%4===0)playTone(note/2,0.42,'sine',0.022,0);
+  if(radioNoteIndex%8===0)playTone(196,0.55,'triangle',0.012,0);
+ }
+ radioNoteIndex++;radioTimer=0.31;
 }
 function useGarageKart(p){
  kartMode=!kartMode;

@@ -998,15 +998,10 @@ ctx.fillText('[E / Enter / Esc: Bericht schlie\u00dfen]',px+pw-20,py+ph-10);
 ctx.textAlign='left';ctx.lineWidth=1;
 }
 
-/* SPIELSTART: SPIELSTAND LADEN, NPC-POSITIONEN, NEBEL & ANZEIGEN */
-captureEntityBase();
-const hasExistingSave=loadSave();
-if(!Object.keys(canteenStock).length)restockCanteen(dayNumber());
-if(!npcStateLoaded)people.forEach(p=>{const g=npcGoal(p,getDayPhase().key);p.x=g.x;p.y=g.y;p.path=[];});
-if(fogZone())revealFogAroundPlayer();
+/* SPIELSTART & ERSTE ANZEIGE */
+const hasExistingSave=bootGame();
 syncProfileUI();
 updateObjectivePanel();
-if(walkBlocked(player.x,player.y))player=worldZone==='base'?nearestFreeTile(player.x,player.y):{x:9.5,y:6.2};
 
 /* HAUPTMENUE & EINFUEHRUNG */
 const mainMenu=document.getElementById('mainMenu'),introModal=document.getElementById('intro');
@@ -1229,7 +1224,6 @@ window.addEventListener('blur',()=>queueCommand({t:'blur'}));
 /* MAUS: KLICKS UND ZIEHEN WERDEN ZU BEFEHLEN */
 // Das Bild wird per object-fit:contain eingepasst; Klicks rechnen auf die sichtbare Bildflaeche um.
 function canvasPos(ev){
- if(ev.canvasX!==undefined)return {x:ev.canvasX,y:ev.canvasY};
  const r=c.getBoundingClientRect(),s=Math.min(r.width/800,r.height/520);
  return {x:(ev.clientX-r.left-(r.width-800*s)/2)/s,y:(ev.clientY-r.top-(r.height-520*s)/2)/s};
 }

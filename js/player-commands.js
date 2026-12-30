@@ -107,7 +107,7 @@ function openMessages(){
 function runCommand(cmd){
  const ev={
   key:cmd.key||'',repeat:!!cmd.repeat,shiftKey:!!cmd.shift,button:cmd.button|0,deltaY:cmd.dy||0,
-  canvasX:cmd.x,canvasY:cmd.y
+  x:cmd.x,y:cmd.y // Punkt auf dem 800x520-Spielbild
  };
  cmdText=typeof cmd.text==='string'?cmd.text:null;
  if(cmd.t==='kd')handleKeyDown(ev);
@@ -304,22 +304,21 @@ function mapTileAt(p){
 }
 function handlePointerDown(ev){
  if(ev.button!==0||!(invOpen||storageOpen)||readerOpen||termOpen||statsOpen)return;
- const p=canvasPos(ev),hit=slotAt(p);
- const s=hit&&slotEntry(hit);
+ const hit=slotAt(ev),s=hit&&slotEntry(hit);
  if(!s)return;
- invDrag={area:hit.area,idx:hit.idx,id:s.id,sx:p.x,sy:p.y,mx:p.x,my:p.y,started:false};
+ invDrag={area:hit.area,idx:hit.idx,id:s.id,sx:ev.x,sy:ev.y,mx:ev.x,my:ev.y,started:false};
 }
 function handlePointerMove(ev){
  if(!invDrag)return;
- const p=canvasPos(ev);invDrag.mx=p.x;invDrag.my=p.y;
- if(!invDrag.started&&hyp(p.x-invDrag.sx,p.y-invDrag.sy)>6)invDrag.started=true;
+ invDrag.mx=ev.x;invDrag.my=ev.y;
+ if(!invDrag.started&&hyp(ev.x-invDrag.sx,ev.y-invDrag.sy)>6)invDrag.started=true;
 }
 function handlePointerUp(ev){
  if(!invDrag)return;
  const d=invDrag;invDrag=null;
  if(!d.started||!(invOpen||storageOpen))return;
  suppressClick=true;
- finishDrag(d,canvasPos(ev));
+ finishDrag(d,ev);
 }
 function handleWheel(ev){
  if(!missionOpen)return;
@@ -328,7 +327,7 @@ function handleWheel(ev){
 }
 function handleCanvasClick(ev){
 if(mapOpen){
- const {tx,ty,ok}=mapTileAt(canvasPos(ev));
+ const {tx,ty,ok}=mapTileAt(ev);
  if(ok){
   if(ev.shiftKey){
    let best=-1,bd=Infinity;
@@ -353,7 +352,7 @@ if(mapOpen){
 }
 if(suppressClick){suppressClick=false;return;}
 if(readerOpen||termOpen||statsOpen)return;
-const {x:sx,y:sy}=canvasPos(ev);
+const {x:sx,y:sy}=ev;
 if(dlg){
 const {bx,bw}=DLG_UI,optBoxY=DLG_UI.by+DLG_UI.optY;
 for(let i=0;i<dlg.options.length;i++){
@@ -363,7 +362,7 @@ dlg.sel=i;selectDialogOption(i);break;
 }
 }
 }else if(invOpen||storageOpen){
-const hit=slotAt({x:sx,y:sy});
+const hit=slotAt(ev);
 if(!hit)return;
 if(storageOpen){
  const side=hit.area==='inv'?0:1;

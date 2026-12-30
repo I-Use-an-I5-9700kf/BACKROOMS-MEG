@@ -684,6 +684,13 @@ function updateNpcSocial(dt){
 
 /* LEVEL 0: MARKUS IM FELD */
 let markusAtBase=false;
+// Figuren eines neuen Laufs: Laufzeitfelder setzt restoreEntityBase(), hier Timer und Morgenplaetze.
+function resetNpcState(){
+ markusAtBase=false;leonReactT=20;npcSocialScan=0;
+ npcDoorScanTimer=0;npcDoorScanElapsed=0;
+ for(const k in npcSocialCooldowns)delete npcSocialCooldowns[k];
+ people.forEach(p=>{const g=p.schedule.morning;p.x=g.x;p.y=g.y;p.path=[];});
+}
 // Einsatzbeginn am Morgen und bei jeder Expedition; unter MARKUS_WEAK_HP weicht Markus zurueck.
 const MARKUS_START={x:11.5,y:6.5},MARKUS_WEAK_HP=25;
 const markus={
@@ -985,7 +992,7 @@ function bacteriaChase(dt,dPlayer,dMarkus){
   const inj=injure('kratzwunde');
   playSfx('bacteriaAttack');
   bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=25;
-  player={x:9.5,y:6.2};camSnap=true;revealFogAroundPlayer();
+  player={...LEVEL0_SAFE};camSnap=true;updateFov();
   syncProfileUI();playSfx('bacteria');
   msg.textContent='ANGRIFF DER BACTERIA! Du wurdest zum sicheren Startbereich von Level 0 zur\u00fcckgedr\u00e4ngt (-'+
    bDmg+' Gesundheit).'+inj;

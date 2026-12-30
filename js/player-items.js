@@ -281,6 +281,16 @@ let droppedItems=[];
 let storageContents={};
 let torchCharge=100;
 let dailyFlags={};
+// Gegenstaende eines neuen Laufs, nach dem Setzen von worldSeed.
+function resetItemState(){
+ restockCanteen(1);roomRationDay=1;roomRationPending=0;roomWaterPending=0;
+ collected.clear();droppedItems=[];
+ equipment=defaultEquipment();invSlots=slotsFromList(['taschenlampe','funkgeraet'],MAX_INV);
+ hotbar=['taschenlampe','wasserflasche',null];hotbarSel=0;
+ storageContents=defaultStorageContents();
+ torchCharge=100;dailyFlags={};markusPing=0;
+ seat=null;eatT=0;mealTray='';
+}
 
 /* INVENTARPLAETZE & STAPEL */
 function dropItem(itemId,n,x,y,zone){droppedItems.push({itemId,n,x,y,zone});}
@@ -593,7 +603,7 @@ const def=ITEM_DEFS[p.itemId];
 msg.textContent=(p.crate?
  'M.E.G.-Ern\u00e4hrungsbox gepl\u00fcndert: ':
  'Eingesammelt: ')+def.name+(take>1?' \u00d7'+take:'')+' ('+usedSlots()+'/'+invCapacity()+' Pl\u00e4tze).';
-if(worldZone==='level0'||worldZone==='poolrooms')revealFogAroundPlayer();
+if(worldZone==='level0'||worldZone==='poolrooms')updateFov();
 playSfx('pickup');
 checkMissionProgress();
 save();
