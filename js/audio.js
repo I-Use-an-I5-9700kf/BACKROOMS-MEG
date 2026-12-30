@@ -90,7 +90,7 @@ if(on&&!comfortEl){
 if(comfortEl){
 // iOS ignoriert volume-Schreibzugriffe und liefert immer 1 zurueck; die Blende laeuft daher ueber comfortVol
 comfortVol+=Math.sign(target-comfortVol)*Math.min(Math.abs(target-comfortVol),dt*0.6);
-comfortVol=Math.max(0,Math.min(1,comfortVol));
+comfortVol=clamp(comfortVol,0,1);
 comfortEl.volume=comfortVol;
 if(comfortEl.paused&&target>0&&document.visibilityState==='visible')comfortEl.play().catch(()=>{});
 if(target===0&&comfortVol<=0.002){comfortEl.pause();comfortEl=null;}
@@ -109,7 +109,7 @@ function updateMusic(){
  if(musicZone!==worldZone||!musicNodes)startMusicForZone(worldZone);
 }
 function setMusicVolume(v){
-musicVol=Math.max(0,Math.min(1,v));
+musicVol=clamp(v,0,1);
 if(musicGain&&audioCtx)musicGain.gain.setTargetAtTime(MUSIC_GAIN*musicVol,audioCtx.currentTime,0.3);
 }
 
@@ -206,7 +206,7 @@ function playDoorSound(spooky){
  o.type='sawtooth';
  let hz=48;
  for(let k=0;k*0.035<dur;k++){
-  hz=Math.max(26,Math.min(85,hz+(Math.random()-0.5)*22));
+  hz=clamp(hz+(Math.random()-0.5)*22,26,85);
   o.frequency.setValueAtTime(hz,t+0.12+k*0.035);
  }
  f1.type='bandpass';f1.frequency.value=780;f1.Q.value=9;f2.type='bandpass';f2.frequency.value=1620;f2.Q.value=12;

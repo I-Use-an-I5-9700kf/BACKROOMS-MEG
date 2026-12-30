@@ -15,6 +15,7 @@ function simNow(){return simTick*TICK_MS;}
 function seedSimRng(seed){simRngState=(seed^0x9E3779B9)|0;}
 // Math.hypot ist je nach Browser minimal anders gerundet, Math.sqrt ist ueberall exakt.
 function hyp(x,y){return Math.sqrt(x*x+y*y);}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
 // [sin, cos] nur aus Grundrechenarten (Taylorreihe auf -pi..pi), weil Math.sin/cos je nach Browser anders runden.
 function simSinCos(a){
 const P=Math.PI*2;a-=Math.floor(a/P+0.5)*P;
@@ -218,7 +219,7 @@ poolBoat=s.poolBoat&&Number.isFinite(s.poolBoat.x)&&Number.isFinite(s.poolBoat.y
  {x:s.poolBoat.x,y:s.poolBoat.y,heading:Number.isFinite(s.poolBoat.heading)?s.poolBoat.heading:-Math.PI/2}:
  defaultPoolBoat();
 poolBoatMode=Boolean(s.poolBoatMode&&s.worldZone==='poolrooms');
-boatV=Number.isFinite(s.boatV)?Math.max(0,Math.min(5.8,s.boatV)):0;
+boatV=Number.isFinite(s.boatV)?clamp(s.boatV,0,5.8):0;
 boatMX=Number.isFinite(s.boatMX)?s.boatMX:0;
 boatMY=Number.isFinite(s.boatMY)?s.boatMY:0;
 radioPlaying=Boolean(s.radioPlaying);
@@ -244,7 +245,7 @@ if(Array.isArray(s.poolMap)&&s.poolMap.length===HP&&
  MAP_POOL=s.poolMap.slice();WP=MAP_POOL[0].length;
  if(Array.isArray(s.poolDepthMap)&&s.poolDepthMap.length===HP&&
    s.poolDepthMap.every(r=>Array.isArray(r)&&r.length===WP)){
-  poolDepth=s.poolDepthMap.map(r=>new Uint8Array(r.map(v=>Math.max(0,Math.min(2,Number(v)||0)))));
+  poolDepth=s.poolDepthMap.map(r=>new Uint8Array(r.map(v=>clamp(Number(v)||0,0,2))));
  }
 }
 poolExpansions=Number.isFinite(s.poolExpansions)?Math.max(0,Math.floor(s.poolExpansions)):0;
@@ -276,18 +277,18 @@ if(Array.isArray(s.invSlots)){
 }
 if(Array.isArray(s.hotbar))hotbar=s.hotbar.map(id=>id&&ITEM_DEFS[id]?id:null).slice(0,3);
 while(hotbar.length<3)hotbar.push(null);
-if(typeof s.hotbarSel==='number')hotbarSel=Math.max(0,Math.min(2,s.hotbarSel));
+if(typeof s.hotbarSel==='number')hotbarSel=clamp(s.hotbarSel,0,2);
 if(Array.isArray(s.collected))collected=new Set(s.collected);
 if(Array.isArray(s.exploredTiles))exploredTiles=new Set(s.exploredTiles.filter(isTileKey));
 if(Array.isArray(s.exploredPoolTiles))exploredPoolTiles=new Set(s.exploredPoolTiles.filter(isTileKey));
 if(Array.isArray(s.exploredFunTiles))exploredFunTiles=new Set(s.exploredFunTiles.filter(isTileKey));
 if(Array.isArray(s.generatedChunks))generatedChunks=new Set(s.generatedChunks);
 if(Array.isArray(s.discoveredLandmarks))discoveredLandmarks=new Set(s.discoveredLandmarks);
-if(typeof s.health==='number')health=Math.max(0,Math.min(100,s.health));
-if(typeof s.stamina==='number')stamina=Math.max(0,Math.min(100,s.stamina));
-if(typeof s.hunger==='number')hunger=Math.max(0,Math.min(100,s.hunger));
-if(typeof s.thirst==='number')thirst=Math.max(0,Math.min(100,s.thirst));
-if(typeof s.leonBond==='number')leonBond=Math.max(0,Math.min(100,s.leonBond));
+if(typeof s.health==='number')health=clamp(s.health,0,100);
+if(typeof s.stamina==='number')stamina=clamp(s.stamina,0,100);
+if(typeof s.hunger==='number')hunger=clamp(s.hunger,0,100);
+if(typeof s.thirst==='number')thirst=clamp(s.thirst,0,100);
+if(typeof s.leonBond==='number')leonBond=clamp(s.leonBond,0,100);
 if(s.leonMemoryFlags&&typeof s.leonMemoryFlags==='object')leonMemoryFlags={...leonMemoryFlags,...s.leonMemoryFlags};
 if(s.canteenStock&&typeof s.canteenStock==='object')
  canteenStock=Object.fromEntries(Object.entries(s.canteenStock).filter(([id,q])=>
@@ -309,8 +310,8 @@ if(typeof s.hdGraphicsEnabled==='boolean')hdGraphicsEnabled=s.hdGraphicsEnabled;
 if(typeof s.fpsVisible==='boolean')fpsVisible=s.fpsVisible;
 if(typeof s.eventsEnabled==='boolean')eventsEnabled=s.eventsEnabled;
 if(typeof s.musicEnabled==='boolean')musicEnabled=s.musicEnabled;
-if(typeof s.fatigue==='number')fatigue=Math.max(0,Math.min(100,s.fatigue));
-if(typeof s.musicVol==='number')musicVol=Math.max(0,Math.min(1,s.musicVol));
+if(typeof s.fatigue==='number')fatigue=clamp(s.fatigue,0,100);
+if(typeof s.musicVol==='number')musicVol=clamp(s.musicVol,0,1);
 if(s.expeditionConfig)expeditionConfig={...expeditionConfig,...s.expeditionConfig};
 if(Array.isArray(s.completedMissions)){
 completedMissions=new Set(s.completedMissions);
@@ -323,7 +324,7 @@ chapter3FunStartCount=Number.isFinite(s.chapter3FunStartCount)?s.chapter3FunStar
 chapter3Level0StartCount=Number.isFinite(s.chapter3Level0StartCount)?s.chapter3Level0StartCount:null;
 chapter4PoolStartCount=Number.isFinite(s.chapter4PoolStartCount)?s.chapter4PoolStartCount:null;
 chapter4FunStartCount=Number.isFinite(s.chapter4FunStartCount)?s.chapter4FunStartCount:null;
-if(typeof s.activeMissionIdx==='number')activeMissionIdx=Math.max(0,Math.min(MISSIONS.length,s.activeMissionIdx));
+if(typeof s.activeMissionIdx==='number')activeMissionIdx=clamp(s.activeMissionIdx,0,MISSIONS.length);
 if(s.mState&&typeof s.mState==='object'){
 mState={...mState,...s.mState,visited:{...mState.visited,...(s.mState.visited||{})}};
 }
@@ -331,8 +332,8 @@ if(s.expStats)expStats={...expStats,...s.expStats};
 if(s.lastExpeditionReport)lastExpeditionReport=s.lastExpeditionReport;
 if(s.markusState){
 markusAtBase=Boolean(s.markusState.atBase);
-if(typeof s.markusState.tranqAmmo==='number')markus.tranqAmmo=Math.max(0,Math.min(5,s.markusState.tranqAmmo));
-if(typeof s.markusState.hp==='number')markus.hp=Math.max(10,Math.min(100,s.markusState.hp));
+if(typeof s.markusState.tranqAmmo==='number')markus.tranqAmmo=clamp(s.markusState.tranqAmmo,0,5);
+if(typeof s.markusState.hp==='number')markus.hp=clamp(s.markusState.hp,10,100);
 }
 if(s.bacteriaState){
 bacteria.active=Boolean(s.bacteriaState.active);
@@ -341,9 +342,9 @@ bacteria.state=['patrol','detected','chase','search','stunned'].includes(s.bacte
 if(typeof s.bacteriaState.x==='number')bacteria.x=s.bacteriaState.x;
 if(typeof s.bacteriaState.y==='number')bacteria.y=s.bacteriaState.y;
 if(typeof s.bacteriaState.stunTimer==='number')bacteria.stunTimer=s.bacteriaState.stunTimer;
-if(typeof s.bacteriaState.hp==='number')bacteria.hp=Math.max(1,Math.min(bacteria.maxHp,s.bacteriaState.hp));
+if(typeof s.bacteriaState.hp==='number')bacteria.hp=clamp(s.bacteriaState.hp,1,bacteria.maxHp);
 if(typeof s.bacteriaState.spawnCooldown==='number')
- bacteria.spawnCooldown=Math.max(0,Math.min(180,s.bacteriaState.spawnCooldown));
+ bacteria.spawnCooldown=clamp(s.bacteriaState.spawnCooldown,0,180);
 }
 }
 function loadSaveItemsAndQuests(s){
@@ -354,7 +355,7 @@ function loadSaveItemsAndQuests(s){
     Number.isFinite(d.x)&&Number.isFinite(d.y)
    ).map(d=>({
     itemId:d.itemId,
-    n:Math.max(1,Math.min(stackLimit(d.itemId),Math.floor(d.n)||1)),
+    n:clamp(Math.floor(d.n)||1,1,stackLimit(d.itemId)),
     x:d.x,y:d.y,zone:d.zone
    })));
  });
@@ -365,12 +366,12 @@ function loadSaveItemsAndQuests(s){
    });
   }
  });
- loadPart(()=>{if(typeof s.torchCharge==='number')torchCharge=Math.max(0,Math.min(100,s.torchCharge));});
+ loadPart(()=>{if(typeof s.torchCharge==='number')torchCharge=clamp(s.torchCharge,0,100);});
  loadPart(()=>{
   if(Array.isArray(s.injuries))
    injuries=s.injuries.filter(j=>j&&INJURY_TYPES[j.type]).slice(0,4).map(j=>({type:j.type}));
  });
- loadPart(()=>{if(typeof s.fitness==='number')fitness=Math.max(0,Math.min(15,s.fitness));});
+ loadPart(()=>{if(typeof s.fitness==='number')fitness=clamp(s.fitness,0,15);});
  loadPart(()=>{
   if(s.dailyFlags&&typeof s.dailyFlags==='object')
    dailyFlags=Object.fromEntries(Object.entries(s.dailyFlags).filter(([,v])=>Number.isFinite(v)));
@@ -524,12 +525,12 @@ function loadSimState(s){
  loadPart(()=>{
   const s0=st.seat&&seatAt(st.seat.x,st.seat.y);
   seat=s0?{x:s0.x,y:s0.y,dir:s0.dir}:null;
-  eatT=seat&&Number.isFinite(st.eatT)?Math.max(0,Math.min(EAT_MS,st.eatT)):0;
+  eatT=seat&&Number.isFinite(st.eatT)?clamp(st.eatT,0,EAT_MS):0;
  });
  loadPart(()=>{
   const k=st.kart;
   if(kartMode&&Array.isArray(k)&&k.length===3&&k.every(Number.isFinite)){
-   kartV=Math.max(0,Math.min(KART_FAST_MPS,k[0]));kartMX=k[1];kartMY=k[2];
+   kartV=clamp(k[0],0,KART_FAST_MPS);kartMX=k[1];kartMY=k[2];
   }
   else{kartV=0;kartMX=0;kartMY=0;}
  });
@@ -540,7 +541,7 @@ function loadSimState(s){
   for(const s of st.level0Doors){
    if(!s||!Number.isInteger(s.x)||!Number.isInteger(s.y)||typeof s.open!=='boolean')continue;
    out[s.x+','+s.y]={x:s.x,y:s.y,name:'T\u00fcr',l0:true,open:s.open,
-    t:Number.isFinite(s.t)?Math.max(0,Math.min(1,s.t)):(s.open?1:0),
+    t:Number.isFinite(s.t)?clamp(s.t,0,1):(s.open?1:0),
     autoOpen:s.autoOpen===true,idle:Number.isFinite(s.idle)?s.idle:0,
     pIn:s.pIn===true,pSide:Number.isFinite(s.pSide)?s.pSide:0,slamIn:Number.isFinite(s.slamIn)?Math.max(0,s.slamIn):0};
   }
@@ -558,7 +559,7 @@ function loadSimState(s){
   robertOilChangeEventTimer=num('robertOilChangeEventTimer',robertOilChangeEventTimer);
   shoutCooldown=num('shoutCooldown',shoutCooldown);shoutEffectTimer=num('shoutEffectTimer',shoutEffectTimer);
   hornCooldown=num('hornCooldown',hornCooldown);hornEffectTimer=num('hornEffectTimer',hornEffectTimer);
-  medWakeT=Math.max(0,Math.min(MED_WAKE_S,num('medWakeT',0)));
+  medWakeT=clamp(num('medWakeT',0),0,MED_WAKE_S);
   flickerBoost=num('flickerBoost',flickerBoost);fatigueLvl=num('fatigueLvl',fatigueLvl);walkT=num('walkT',walkT);
   radioTimer=num('radioTimer',radioTimer);
  });
@@ -570,7 +571,7 @@ function loadSimState(s){
   const a=st.sleepAnim;
   if(!a||typeof a!=='object')return;
   if(![a.timer,a.duration,a.minutes,a.targetMinutes,a.bedX,a.bedY].every(Number.isFinite)||a.duration<=0)return;
-  sleepAnim={timer:Math.max(0,Math.min(a.duration,a.timer)),duration:a.duration,minutes:a.minutes,
+  sleepAnim={timer:clamp(a.timer,0,a.duration),duration:a.duration,minutes:a.minutes,
    targetMinutes:a.targetMinutes,bedName:String(a.bedName||'').slice(0,60),bedX:a.bedX,bedY:a.bedY};
   if(a.nap===true)sleepAnim.nap=true;
  });

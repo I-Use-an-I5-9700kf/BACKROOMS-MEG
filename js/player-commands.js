@@ -3,10 +3,10 @@ function clampInvSel(){if(invSel<100&&invSel>=invCapacity())invSel=invCapacity()
 function missionListLen(){return missionTab===0?MISSIONS.length:SIDE_QUESTS.length;}
 function keepMissionVisible(){
  const n=missionListLen();
- missionSel=Math.max(0,Math.min(n-1,missionSel));
+ missionSel=clamp(missionSel,0,n-1);
  if(missionSel<missionScroll)missionScroll=missionSel;
  if(missionSel>=missionScroll+LOG_UI.rows)missionScroll=missionSel-LOG_UI.rows+1;
- missionScroll=Math.max(0,Math.min(Math.max(0,n-LOG_UI.rows),missionScroll));
+ missionScroll=clamp(missionScroll,0,Math.max(0,n-LOG_UI.rows));
 }
 function handleInventoryKey(e,k){
  const cap=invCapacity(),cols=INV_UI.cols,rows=Math.ceil(cap/cols),inEq=invSel>=100,n=EQUIP_SLOTS.length;
@@ -323,7 +323,7 @@ function handlePointerUp(ev){
 function handleWheel(ev){
  if(!missionOpen)return;
  const n=missionListLen();
- if(n>8){missionSel=Math.max(0,Math.min(n-1,missionSel+(ev.deltaY>0?1:-1)));keepMissionVisible();playSfx('menu');}
+ if(n>8){missionSel=clamp(missionSel+(ev.deltaY>0?1:-1),0,n-1);keepMissionVisible();playSfx('menu');}
 }
 function handleCanvasClick(ev){
 if(mapOpen){

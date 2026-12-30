@@ -365,7 +365,7 @@ let camX=0,camY=0,camSnap=true;
 function updateCam(dt){
 const g=getActiveGrid(worldZone);
 const ww=g.w*tile,hh=g.h*tile;
-const tx=Math.max(0,Math.min(ww-VIEW_W,player.x*tile-VIEW_W/2)),ty=Math.max(0,Math.min(hh-VIEW_H,player.y*tile-VIEW_H/2));
+const tx=clamp(player.x*tile-VIEW_W/2,0,ww-VIEW_W),ty=clamp(player.y*tile-VIEW_H/2,0,hh-VIEW_H);
 if(camSnap||Math.abs(tx-camX)>400||Math.abs(ty-camY)>400){camX=tx;camY=ty;camSnap=false;return}
 const k=1-Math.exp(-dt/110);camX+=(tx-camX)*k;camY+=(ty-camY)*k;
 }

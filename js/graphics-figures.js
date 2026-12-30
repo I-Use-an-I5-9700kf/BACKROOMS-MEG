@@ -19,7 +19,7 @@ const PAL={
 };
 function shade(h,a){
  const n=parseInt(h.slice(1),16);
- const f=v=>Math.max(0,Math.min(255,v+a));
+ const f=v=>clamp(v+a,0,255);
  return'rgb('+f(n>>16)+','+f((n>>8)&255)+','+f(n&255)+')'
 }
 
@@ -211,7 +211,7 @@ const defeated=bacteria.state==='defeated';
 const baseAlpha=ctx.globalAlpha;
 ctx.save();
 if(defeated){
- const f=Math.max(0,Math.min(1,bacteria.defeatT/1.4));
+ const f=clamp(bacteria.defeatT/1.4,0,1);
  ctx.globalAlpha=f*baseAlpha;
  ctx.fillStyle='#080a09';
  ctx.beginPath();ctx.ellipse(cx,cy+5,25+(1-f)*20,7*f+1,0,0,Math.PI*2);ctx.fill();

@@ -561,8 +561,8 @@ function walkBaseNpc(p,goal,dt,avoid){
  // Entfernte Basis-NPCs werden abstrakt simuliert statt pro Schritt A*-Pfade zu berechnen.
  const playerDist=hyp(p.x-player.x,p.y-player.y);
  // Sichtbereich aus dem Kameraziel des Spielers, nicht aus der geglaetteten Kamera: die gehoert nur zur Darstellung.
- const vx=Math.max(0,Math.min(W*tile-800,player.x*tile-400))/tile;
- const vy=Math.max(0,Math.min(H*tile-520,player.y*tile-260))/tile;
+ const vx=clamp(player.x*tile-400,0,W*tile-800)/tile;
+ const vy=clamp(player.y*tile-260,0,H*tile-520)/tile;
  const offView=(x,y)=>x<vx-2||y<vy-2||x>vx+22||y>vy+15;
  if(playerDist>13&&offView(p.x,p.y)&&offView(goal.x,goal.y)){
   p.farSimTimer=(p.farSimTimer||0)-sec;
@@ -762,8 +762,8 @@ function markusFight(distB,dt){
    msg.textContent='MARKUS SCHIESST EINEN BET\u00c4UBUNGSPFEIL! Bacteria sackt bet\u00e4ubt zusammen \u2014 Markus flieht in Sicherheit (Rest: '+
     markus.tranqAmmo+').';
   }else{
-   const awayX=Math.max(2,Math.min(W0-3,markus.x+(markus.x-bacteria.x)*2.4));
-   const awayY=Math.max(2,Math.min(H0-3,markus.y+(markus.y-bacteria.y)*2.4));
+   const awayX=clamp(markus.x+(markus.x-bacteria.x)*2.4,2,W0-3);
+   const awayY=clamp(markus.y+(markus.y-bacteria.y)*2.4,2,H0-3);
    stepEntityAlongPath(markus,awayX,awayY,2.1,dt,'level0');
   }
  }else{

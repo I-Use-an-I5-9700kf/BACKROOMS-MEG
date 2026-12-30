@@ -106,7 +106,7 @@ if(g.rows!==fovLightRows||!fovLight){
  fovViewAng=null;fovLastNow=null;fovViewDark=null;
  buildFovDark(g);
 }else if(fovDarkKey!==fovDarkSource())buildFovDark(g);
-const dt=fovLastNow===null?16.7:Math.max(0,Math.min(100,now-fovLastNow));fovLastNow=now;
+const dt=fovLastNow===null?16.7:clamp(now-fovLastNow,0,100);fovLastNow=now;
 const target=Math.atan2(fovDirY,fovDirX);
 if(fovViewAng===null)fovViewAng=target;
 let diff=target-fovViewAng;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
@@ -223,7 +223,7 @@ function bacteriaAlpha(now){
   bacteria.targetKind!=='markus';
  if(hunting&&hyp(bacteria.x-player.x,bacteria.y-player.y)<CHASER_FEEL&&
   fovLineOpen(getActiveGrid(worldZone),player.x,player.y,bacteria.x,bacteria.y))a=1;
- const v=bacteriaVis,dt=Math.max(0,Math.min(250,now-v.t));v.t=now;
+ const v=bacteriaVis,dt=clamp(now-v.t,0,250);v.t=now;
  if(a>=0.5)v.seen=now;
  if(a>=v.a||!hunting)v.a=a;
  else if(now-v.seen>CHASER_HOLD_MS)v.a=Math.max(a,v.a-dt/CHASER_FADE_MS);
@@ -468,7 +468,7 @@ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
 }
 // Dunkelheit am Standort, wie in updateFovLight nachgefuehrt.
 ensureFovDark();
-const dt=simpleLastNow===null?16.7:Math.max(0,Math.min(100,now-simpleLastNow));
+const dt=simpleLastNow===null?16.7:clamp(now-simpleLastNow,0,100);
 simpleLastNow=now;
 simpleViewDark=adaptViewDark(simpleViewDark,darkAtPlayer(),dt);
 }

@@ -260,7 +260,7 @@ for(const a of areas){
   }
  }
  const order=floor.filter(i=>dist.get(i)>1).map(i=>[i,dist.get(i)+rng()*0.9]).sort((p,r)=>r[1]-p[1]).map(p=>p[0]);
- const want=Math.max(3,Math.min(8,Math.round(floor.length*0.4))),used=new Set();
+ const want=clamp(Math.round(floor.length*0.4),3,8),used=new Set();
  const allReachable=()=>{const seen=new Set([a.entry]),s=[a.entry];
   for(let k=0;k<s.length;k++){
    const cx=s[k]%w,cy=(s[k]-cx)/w;
@@ -344,7 +344,7 @@ function furnishLevel0Tiles(list,solid,tiles,used,style,rng,w,isWall,open){
   for(const t of tiles){
    const kind=pick(['table','table','chairUp','officeUp','cabinetSide','lampDown','chair']);
    const p=piece(t,kind,{rot:kind==='cabinetSide'?r(1.2,1.8):r(-0.7,0.7)});
-   p.ox+=Math.max(-14,Math.min(14,(mx-t.x)*tile*0.4));p.oy+=Math.max(-14,Math.min(14,(my-t.y)*tile*0.4));
+   p.ox+=clamp((mx-t.x)*tile*0.4,-14,14);p.oy+=clamp((my-t.y)*tile*0.4,-14,14);
    if(kind==='table'||rng()<0.5){
     p.top=pick(['chair','chair','officeUp','chairUp']);
     p.topRot=r(-0.9,0.9);p.tox=r(-7,7);p.toy=r(-7,7);
@@ -678,7 +678,7 @@ MAP_FUN=buildFunMap();
 /* ENDLOSE SEKTORGENERATION */
 // Neue, begehbare Bereiche werden am Ostrand angefuegt.
 function expandLevel0World(){
- const oldW=W0,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(H0-4,Math.floor(player.y)));
+ const oldW=W0,newW=oldW+SECTOR_W,gy=clamp(Math.floor(player.y),3,H0-4);
  const rng=createRng((worldSeed+0x9e3779b9*(level0Expansions+1))>>>0);
  // Jede Zeile nur einmal in ein Arbeitsarray umwandeln: vermeidet hunderte String-Neuaufbauten pro Sektor.
  const rows=MAP0.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));W0=newW;
@@ -702,7 +702,7 @@ function expandLevel0World(){
 }
 function ensureLevel0Expansion(){if(worldZone==='level0'&&player.x>W0-SECTOR_TRIGGER)expandLevel0World();}
 function expandPoolroomsWorld(){
- const oldW=WP,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(HP-4,Math.floor(player.y))),
+ const oldW=WP,newW=oldW+SECTOR_W,gy=clamp(Math.floor(player.y),3,HP-4),
   rng=createRng((worldSeed^0x51ed270b^((poolExpansions+1)*0x45d9f3b))>>>0);
  const rows=MAP_POOL.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));
  poolDepth=poolDepth.map(row=>{const next=new Uint8Array(newW);next.set(row);return next;});WP=newW;
@@ -731,7 +731,7 @@ function ensurePoolroomsExpansion(){
  if(worldZone==='poolrooms'&&player.x>WP-SECTOR_TRIGGER&&!(player.x<53&&player.y>=3&&player.y<11))expandPoolroomsWorld();
 }
 function expandFunWorld(){
- const oldW=WF,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),
+ const oldW=WF,newW=oldW+SECTOR_W,gy=clamp(Math.floor(player.y),3,HF-4),
   rng=createRng((worldSeed^0x2c1b3c6d^((funExpansions+1)*0x27d4eb2d))>>>0);
  const rows=MAP_FUN.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));WF=newW;
  const floor=(x,y)=>{if(y>0&&y<HF-1&&x>0&&x<WF-1)rows[y][x]='.';};
@@ -1251,10 +1251,10 @@ try{return findPathAStarCore(sx,sy,gx,gy,zone)}finally{npcIgnoreDoors=prev}
 }
 function findPathAStarCore(sx,sy,gx,gy,zone){
 const g=getActiveGrid(zone);
-const startX=Math.max(0,Math.min(g.w-1,Math.floor(sx)));
-const startY=Math.max(0,Math.min(g.h-1,Math.floor(sy)));
-let goalX=Math.max(0,Math.min(g.w-1,Math.floor(gx)));
-let goalY=Math.max(0,Math.min(g.h-1,Math.floor(gy)));
+const startX=clamp(Math.floor(sx),0,g.w-1);
+const startY=clamp(Math.floor(sy),0,g.h-1);
+let goalX=clamp(Math.floor(gx),0,g.w-1);
+let goalY=clamp(Math.floor(gy),0,g.h-1);
 if(pathBlocked(goalX,goalY,zone)){
 const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
 // Liegt das Ziel auf einer Grube, gilt das freie Nachbarfeld, das dem Ziel am naechsten liegt.

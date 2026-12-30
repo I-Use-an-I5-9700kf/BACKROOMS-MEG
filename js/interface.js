@@ -48,7 +48,7 @@ setStyle(hudFatigueBarEl,'width',Math.round(100-fatigue)+'%');
  setText(sideZone,ZONE_TITLE[worldZone]);
  const mapped=fogZone()?exploredSetOf(worldZone).size:0;
  setText(sideExplored,mapped.toLocaleString('de-DE')+' FELDER');
- const bond=Math.max(0,Math.min(100,Math.round(leonBond)));
+ const bond=clamp(Math.round(leonBond),0,100);
  setText(sideLeonBond,bond+'%');
  setStyle(sideLeonTrustBar,'width',bond+'%');
  const leon=leonNpc();
@@ -94,7 +94,7 @@ setObj('<b>'+m.title+'</b><br>'+(nextStep?nextStep.label:'Bereit zum Abschluss')
 /* SEITENLEISTEN-LAYOUT */
 // Die Seitenkonsolen passen nur in die freien Raender neben dem Bild; sonst bleiben sie aus.
 function layoutSidePanels(){
- const r=c.getBoundingClientRect(),s=Math.min(r.width/800,r.height/520),room=(r.width-800*s)/2-16;
+ const r=c.getBoundingClientRect(),s=Math.min(r.width/VIEW_W,r.height/VIEW_H),room=(r.width-VIEW_W*s)/2-16;
  c.parentElement.classList.toggle('no-sidepanels',room<160);
  document.querySelectorAll('.meg-sidepanel').forEach(el=>{el.style.width=Math.min(270,Math.max(0,room))+'px';});
 }
@@ -157,7 +157,7 @@ if(t<0.18)alpha=0.9;
 else if(t<0.34)alpha=0.9*(1-(t-0.18)/0.16);
 else if(t<0.46)alpha=0.78;
 else if(t<0.60)alpha=0.78*(1-(t-0.46)/0.14);
-if(alpha>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+alpha+')';ctx.fillRect(0,0,800,520);ctx.restore();}
+if(alpha>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+alpha+')';ctx.fillRect(0,0,VIEW_W,VIEW_H);ctx.restore();}
 }
 function drawMedicalWakeOverlay(){
 if(!deathBlinkStarted)return;
@@ -171,7 +171,7 @@ else if(t<1.34)alpha=0.82*(1-(t-1.18)/0.16);
 else if(t<1.52)alpha=0.72*(1-(t-1.34)/0.18);
 else if(t<1.70)alpha=0.72*(1-(t-1.52)/0.18);
 else if(t<2.0)alpha=0.12*(1-(t-1.70)/0.30);
-if(alpha>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+alpha+')';ctx.fillRect(0,0,800,520);ctx.restore();}
+if(alpha>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+alpha+')';ctx.fillRect(0,0,VIEW_W,VIEW_H);ctx.restore();}
 }
 
 /* FUNK-BANNER */
@@ -196,7 +196,7 @@ ctx.save();
 ctx.globalAlpha=Math.max(0,alpha);
 ctx.font=RADIO_BANNER_FONT;
 const text=radioBannerText(radioBanner.text);
-const bw=Math.ceil(ctx.measureText(text).width)+30,bh=20,bx=Math.round((800-bw)/2),by=8;
+const bw=Math.ceil(ctx.measureText(text).width)+30,bh=20,bx=Math.round((VIEW_W-bw)/2),by=8;
 ctx.fillStyle='#ebe7d2';
 ctx.fillRect(bx,by,bw,bh);
 ctx.strokeStyle='#232a22';
@@ -259,7 +259,7 @@ function drawLevel0Compass(){
 function drawHotbar(){
 if(!started||!mainMenu.classList.contains('hidden')||uiOpen())return;
 const slot=48,gap=8,total=3*slot+2*gap;
-const bx=(800-total)/2,by=520-slot-14;
+const bx=(VIEW_W-total)/2,by=VIEW_H-slot-14;
 ctx.save();
 ctx.fillStyle='rgba(10,16,12,0.82)';
 ctx.fillRect(bx-10,by-10,total+20,slot+20);
@@ -325,8 +325,8 @@ function miniLayer(w,h,key,colorAt){
 function miniView(w,h,vw,vh){
  const cw=Math.min(w,vw),ch=Math.min(h,vh);
  return {
-  ox:Math.max(0,Math.min(w-cw,Math.floor(player.x-cw/2))),
-  oy:Math.max(0,Math.min(h-ch,Math.floor(player.y-ch/2))),
+  ox:clamp(Math.floor(player.x-cw/2),0,w-cw),
+  oy:clamp(Math.floor(player.y-ch/2),0,h-ch),
   cw,ch
  };
 }
@@ -334,7 +334,7 @@ function inMiniView(v,x,y){return x>=v.ox&&y>=v.oy&&x<v.ox+v.cw&&y<v.oy+v.ch;}
 // Zeichnet Hintergrund und Kartenausschnitt oben rechts, m Bildpunkte je Feld.
 // Liefert den Ausschnitt v und den Bildpunkt ox,oy, an dem Feld 0,0 liegt.
 function drawMiniMap(layer,vw,vh,m,bg){
- const v=miniView(layer.width,layer.height,vw,vh),mx=800-v.cw*m-10,my=10;
+ const v=miniView(layer.width,layer.height,vw,vh),mx=VIEW_W-v.cw*m-10,my=10;
  ctx.fillStyle=bg;ctx.fillRect(mx-4,my-4,v.cw*m+8,v.ch*m+8);
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(layer,v.ox,v.oy,v.cw,v.ch,mx,my,v.cw*m,v.ch*m);
@@ -413,7 +413,7 @@ function drawWorldMap(){
  const g=getActiveGrid(worldZone),
   set=mapExploredSet();
  const {scale,ox,oy}=worldMapGeom(g);
- ctx.save();ctx.fillStyle='rgba(4,8,7,.98)';ctx.fillRect(0,0,800,520);
+ ctx.save();ctx.fillStyle='rgba(4,8,7,.98)';ctx.fillRect(0,0,VIEW_W,VIEW_H);
  ctx.fillStyle='#d9e7d5';ctx.font='bold 17px system-ui';
  ctx.fillText('M.E.G. KARTENARCHIV \u00b7 '+ZONE_TITLE[worldZone],24,30);
  ctx.fillStyle='#9eafa1';ctx.font='11px system-ui';
@@ -426,10 +426,10 @@ function drawWorldMap(){
  visibleMarkers.forEach((m,i)=>{
   const px=ox+(m.x+.5)*scale,py=oy+(m.y+.5)*scale;
   ctx.fillStyle='#ffb85c';
-  ctx.beginPath();ctx.arc(px,py,Math.max(3,Math.min(7,scale*.65)),0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(px,py,clamp(scale*.65,3,7),0,Math.PI*2);ctx.fill();
   if(scale>7){
    ctx.fillStyle='#21180d';
-   ctx.font='bold '+Math.max(8,Math.min(11,scale))+'px system-ui';
+   ctx.font='bold '+clamp(scale,8,11)+'px system-ui';
    ctx.textAlign='center';ctx.fillText(String(i+1),px,py+3);ctx.textAlign='left';
   }
   if(scale>9){
@@ -449,7 +449,7 @@ function drawWorldMap(){
  });
  const px=ox+(player.x+.5)*scale,py=oy+(player.y+.5)*scale;
  ctx.fillStyle='#6be0b4';
- ctx.beginPath();ctx.arc(px,py,Math.max(3,Math.min(7,scale*.8)),0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(px,py,clamp(scale*.8,3,7),0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#dce8dc';ctx.font='11px system-ui';
  ctx.fillText('Orange = eigene Marker \u00b7 T\u00fcrkis = du \u00b7 Dunkel = unerforscht',24,490);
  ctx.restore();
@@ -785,7 +785,7 @@ function drawTerminal(){
    ctx.fillStyle='#6fbf7a';ctx.fillText('[Enter / R\u00fccktaste] zur\u00fcck zur Liste',cx,py+ph-16);
    return;
   }
-  const first=Math.max(0,Math.min(termOpen.sel-8,megMessages.length-16));
+  const first=clamp(termOpen.sel-8,0,megMessages.length-16);
   megMessages.slice(first,first+16).forEach((m,k)=>{
    const i=first+k,y=cy+4+k*21,sel=i===termOpen.sel;
    if(sel){ctx.fillStyle='#1f5a2c';ctx.fillRect(cx-4,y-14,cw+8,20);}
@@ -861,7 +861,7 @@ function drawReader(){
 /* MISSIONSLOGBUCH (J) MIT REITER FUER NEBENAUFGABEN */
 // Liste links (lx), Detailspalte rechts (rx). Beide beginnen bei ly und sind listH hoch.
 const LOG_UI={px:64,py:46,pw:672,ph:428,lx:78,ly:92,lw:248,listH:362,rows:8,rowH:45,rx:340,rw:382};
-function logListStart(n){return Math.max(0,Math.min(missionScroll,Math.max(0,n-LOG_UI.rows)));}
+function logListStart(n){return clamp(missionScroll,0,Math.max(0,n-LOG_UI.rows));}
 // Zeichnet die sichtbaren Zeilen und den Rollbalken. row(i) liefert {done,active,status,title}.
 function drawLogList(n,row){
  const {lx,ly,lw,listH,rows,rowH}=LOG_UI,start=logListStart(n);
@@ -1224,8 +1224,8 @@ window.addEventListener('blur',()=>queueCommand({t:'blur'}));
 /* MAUS: KLICKS UND ZIEHEN WERDEN ZU BEFEHLEN */
 // Das Bild wird per object-fit:contain eingepasst; Klicks rechnen auf die sichtbare Bildflaeche um.
 function canvasPos(ev){
- const r=c.getBoundingClientRect(),s=Math.min(r.width/800,r.height/520);
- return {x:(ev.clientX-r.left-(r.width-800*s)/2)/s,y:(ev.clientY-r.top-(r.height-520*s)/2)/s};
+ const r=c.getBoundingClientRect(),s=Math.min(r.width/VIEW_W,r.height/VIEW_H);
+ return {x:(ev.clientX-r.left-(r.width-VIEW_W*s)/2)/s,y:(ev.clientY-r.top-(r.height-VIEW_H*s)/2)/s};
 }
 c.addEventListener('pointerdown',ev=>{const p=canvasPos(ev);queueCommand({t:'pd',x:p.x,y:p.y,button:ev.button});});
 window.addEventListener('pointermove',ev=>{
