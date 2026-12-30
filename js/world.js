@@ -19,6 +19,12 @@ function carveL(x0,y0,x1,y1,w,put){
  while(y!==y1){block(w,0);y+=y<y1?1:-1;}
  block(w,w);
 }
+// Erstes Feld um (tx,ty), fuer das test gilt: Ringe im Abstand r0 bis r1, von innen nach aussen. Sonst null.
+function ringFind(tx,ty,r0,r1,test){
+ for(let r=r0;r<=r1;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)
+  if(Math.max(Math.abs(dx),Math.abs(dy))===r&&test(tx+dx,ty+dy))return {x:tx+dx,y:ty+dy};
+ return null;
+}
 let generatedChunks=new Set();
 let level0Expansions=0,poolExpansions=0,funExpansions=0,mapOpen=false,mapMarkers=[];
 let exploredTiles=new Set();
@@ -102,13 +108,9 @@ for(let k=1;k<=level0Expansions;k++){
  if(rng()<0.75)cores.push(c);
 }
 for(const c of cores){
- let start=-1;
- for(let r=0;r<=8&&start<0;r++)for(let dy=-r;dy<=r&&start<0;dy++)for(let dx=-r;dx<=r;dx++){
-  const x=c.x+dx,y=c.y+dy;
-  if(Math.max(Math.abs(dx),Math.abs(dy))===r&&open(x,y)&&rows[y][x]!=='D'&&!m[y*w+x]){start=y*w+x;break;}
- }
- if(start<0)continue;
- const list=[start];let ring=[start];m[start]=1;
+ const s=ringFind(c.x,c.y,0,8,(x,y)=>open(x,y)&&rows[y][x]!=='D'&&!m[y*w+x]);
+ if(!s)continue;
+ const start=s.y*w+s.x,list=[start];let ring=[start];m[start]=1;
  while(ring.length&&list.length<DARK_ZONE_TILES){
   const next=[];
   for(const i of ring){
@@ -333,13 +335,15 @@ return level0DoorStates[k]||(level0DoorStates[k]={
  x:tx,y:ty,name:'T\u00fcr',l0:true,open:false,t:0,autoOpen:false,idle:0,pIn:false,pSide:0,slamIn:0
 });
 }
-function level0DoorPassable(tx,ty){const d=level0DoorState(tx,ty);return d.open&&d.t>.4;}
+// Durch eine Tuer kommt man, sobald sie weit genug offen ist.
+function doorPassable(d){return d.open&&d.t>.4;}
+function level0DoorPassable(tx,ty){return doorPassable(level0DoorState(tx,ty));}
 // Welche Level-0-Tueren gerade die Sicht freigeben: Teil des Schluessels von updateFov, damit der Blick
 // sich auch dann erneuert, wenn eine Tuer vor dem stehenden Jonas auf- oder zugeht.
 function openDoorSig(){
 if(worldZone!=='level0')return '';
 let s='';
-for(const k in level0DoorStates){const d=level0DoorStates[k];if(d.open&&d.t>.4)s+=k+';';}
+for(const k in level0DoorStates){if(doorPassable(level0DoorStates[k]))s+=k+';';}
 return s;
 }
 let level0DoorList=[],level0DoorRows=null;
@@ -776,7 +780,6 @@ const DOOR_MS=380;
 // Solide Moebel sperren ihre Felder fuer Spieler UND NPCs (PROP_GRID: 1 = Moebel, 2 = Pflanze).
 // buildProps() verwirft Moebel, die Waende/Tueren/Tuervorraeume belegen oder Wege abschneiden.
 const PROP_GRID=Array.from({length:H},()=>new Uint8Array(W));
-const DROPPED_PROPS=[];
 const P=(kind,x,y,w,h,o={})=>({
  kind,tx:x,ty:y,tw:w,th:h,x:x+w/2,y:y+h/2,w:w-.08,h:h-.08,
  solid:!['rug','mat','chair','gamingchair','clutter'].includes(kind),...o
@@ -912,19 +915,15 @@ for(const p of list){
   if(!connected()){reason='schneidet Weg ab';tiles.forEach(([x,y])=>grid[y][x]=0)}
   else if(p.kind==='bed'&&!p.chest)grid[p.ty][p.tx]=3;}
  if(reason){
-  DROPPED_PROPS.push(p.kind+'@'+p.tx+','+p.ty+' ('+reason+')');
   console.warn('M\u00f6bel verworfen:',p.kind,p.tx,p.ty,reason)
  }else out.push(p);
 }
 return out}
 function nearestFreeTile(x,y){
-const tx0=Math.floor(x),ty0=Math.floor(y);
-for(let r=0;r<=10;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
- if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
- const tx=tx0+dx,ty=ty0+dy;
- if(tx<0||ty<0||tx>=W||ty>=H||map[ty][tx]!=='.'||PROP_GRID[ty][tx])continue;
- return{x:tx+.5,y:ty+.5}}
-return{x:SPAWN.x,y:SPAWN.y}}
+ const free=(tx,ty)=>tx>=0&&ty>=0&&tx<W&&ty<H&&map[ty][tx]==='.'&&!PROP_GRID[ty][tx];
+ const f=ringFind(Math.floor(x),Math.floor(y),0,10,free);
+ return f?{x:f.x+.5,y:f.y+.5}:{x:SPAWN.x,y:SPAWN.y};
+}
 const BASE_PROPS=buildProps(RAW_BASE_PROPS);
 // Sitzplaetze: jedes Feld einer Sitzbank oder eines Stuhls mit act 'seat', Blick zum Tisch (seat).
 const SEATS=BASE_PROPS.filter(p=>p.seat).flatMap(p=>{
@@ -938,24 +937,15 @@ function seatAt(x,y){return SEATS.find(s=>hyp(s.x-x,s.y-y)<0.3)||null}
 function getFogRadius(){
 return (kartMode?16:(hasItem('taschenlampe')&&torchCharge>0?8:4))+equipEffect().sight;
 }
-function revealFogAt(worldX,worldY,rad,zone=worldZone){
-if(!fogZone(zone))return;
-rad=Math.ceil(rad);
-const px=Math.floor(worldX),py=Math.floor(worldY);
-const Wc=zone==='poolrooms'?WP:(zone==='fun'?WF:W0);
-const Hc=zone==='poolrooms'?HP:(zone==='fun'?HF:H0);
-const set=exploredSetOf(zone),fresh=[];
-for(let dy=-rad;dy<=rad;dy++){
-for(let dx=-rad;dx<=rad;dx++){
-if(dx*dx+dy*dy<=rad*rad+1){
-const tx=px+dx,ty=py+dy;
-if(tx>=0&&ty>=0&&tx<Wc&&ty<Hc){
-markExplored(set,tx+','+ty,zone,fresh);
-}
-}
-}
-}
-fillWallPockets(zone,fresh);
+function revealFogAt(worldX,worldY,rad,zone){
+ if(!fogZone(zone))return;
+ rad=Math.ceil(rad);
+ const g=getActiveGrid(zone),px=Math.floor(worldX),py=Math.floor(worldY),set=exploredSetOf(zone),fresh=[];
+ for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){
+  const tx=px+dx,ty=py+dy;
+  if(dx*dx+dy*dy<=rad*rad+1&&tx>=0&&ty>=0&&tx<g.w&&ty<g.h)markExplored(set,tx+','+ty,zone,fresh);
+ }
+ fillWallPockets(zone,fresh);
 }
 // Geschlossene Wandtaschen: unentdeckte Wandfelder, die ringsum nur an Entdecktes grenzen (das Innere eines
 // Pfeilers), gelten als entdeckt. Jonas sieht sie nie, sie verraten aber nichts Neues.
@@ -1018,7 +1008,7 @@ let fovVisible=new Set(),fovKey='';
 const FOV_FWD=1.65,FOV_NEAR=1.1,FOV_SEEN=0.1;
 const FOV_DARK_COS=0.7071,FOV_DARK_HALF=0.866,FOV_DARK_FULL=0.9397,FOV_LIT_COS=-0.174,FOV_LIT_FULL=0.5,FOV_LIT_REACH=14;
 const FOV_SAMPLES=[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]];
-function fogZone(zone=worldZone){return zone==='level0'||zone==='poolrooms'||zone==='fun';}
+function fogZone(zone=worldZone){return FIELD_ZONES.includes(zone);}
 function fovActive(zone=worldZone){return fovFog&&fogZone(zone);}
 function fovSmooth(t){return t<=0?0:(t>=1?1:t*t*(3-2*t));}
 function fovNear(d){return d<FOV_NEAR?1:fovSmooth(1-(d-FOV_NEAR)/0.9);}
@@ -1054,7 +1044,7 @@ return true;
 }
 function computeFov(){
 const g=getActiveGrid(worldZone),R=getFogRadius(),px=player.x,py=player.y,vis=new Set(),round=!fovActive();
-const dark=fovDarkAt(Math.floor(px),Math.floor(py)),RM=round?R:(dark?R*FOV_FWD:FOV_LIT_REACH),rt=RM,
+const dark=fovDarkAt(Math.floor(px),Math.floor(py)),RM=round?R:(dark?R*FOV_FWD:FOV_LIT_REACH),
  ct=round?-1:(dark?FOV_DARK_COS:FOV_LIT_COS);
 const solid=(x,y)=>x<0||y<0||x>=g.w||y>=g.h||blocksSight(g,x,y);
 const dl=hyp(fovDirX,fovDirY)||1;
@@ -1066,10 +1056,10 @@ for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
  // Ganzes Feld sicher ausserhalb (zu weit, oder hinter Jonas ausserhalb des kleinen Kreises):
  // kein Messpunkt kann es sehen.
  const cvx=tx+.5-px,cvy=ty+.5-py,dc=hyp(cvx,cvy);
- if(dc>rt+0.6||(dc>FOV_NEAR+1.5&&(cvx*fovDirX+cvy*fovDirY)/dl+0.7<ct*dc))continue;
+ if(dc>RM+0.6||(dc>FOV_NEAR+1.5&&(cvx*fovDirX+cvy*fovDirY)/dl+0.7<ct*dc))continue;
  for(const [ox,oy] of FOV_SAMPLES){
   const vx=tx+ox-px,vy=ty+oy-py,d=hyp(vx,vy);
-  if(d>rt)continue;
+  if(d>RM)continue;
   const cs=d>0?(vx*fovDirX+vy*fovDirY)/(dl*d):1;
   if(!round&&(dark?fovShape(cs,d,R):fovLitShape(cs,d))<FOV_SEEN)continue;
   if(fovLineOpen(g,px,py,tx+ox,ty+oy)){vis.add(tx+','+ty);seen[(ty-y0)*bw+tx-x0]=1;break;}
@@ -1153,9 +1143,9 @@ if(zone==='level0'){
  return ch==='#'||(ch==='D'&&!npcIgnoreDoors&&!level0DoorPassable(tx,ty))||level0FurnitureAt(tx,ty);
 }
 if(zone==='poolrooms'||zone==='fun')return g.rows[ty][tx]==='#';
-if(g.rows[ty][tx]!=='#')return zone==='base'&&PROP_GRID[ty][tx]!==0;
+if(g.rows[ty][tx]!=='#')return PROP_GRID[ty][tx]!==0;
 const d=doorAt(tx,ty);
-return !(d&&((d.open&&d.t>.4)||npcIgnoreDoors));
+return !(d&&(doorPassable(d)||npcIgnoreDoors));
 }
 // Fuer den Spieler blockiert eine Pflanze nur um den Topf, Rand und Ecken ihres Feldes sind begehbar.
 // Ein Bett ohne Truhe (PROP_GRID 3) laesst am Fussende BED_GAP Felder frei, dort kommt der Spieler vorbei.
@@ -1214,12 +1204,8 @@ for(let k=1;k<=4;k++){
 return null;
 }
 function freeSpotNear(x,y,zone=worldZone,blocked=isTileBlocked){
-const tx0=Math.floor(x),ty0=Math.floor(y);
-for(let r=0;r<=12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
- if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
- if(!blocked(tx0+dx,ty0+dy,zone))return{x:tx0+dx+.5,y:ty0+dy+.5};
-}
-return null;
+ const f=ringFind(Math.floor(x),Math.floor(y),0,12,(tx,ty)=>!blocked(tx,ty,zone));
+ return f&&{x:f.x+.5,y:f.y+.5};
 }
 
 /* A*-PATHFINDING */
@@ -1251,7 +1237,7 @@ if(!found)return [];
 }
 if(startX===goalX&&startY===goalY)return [{x:goalX+0.5,y:goalY+0.5}];
 
-const W=g.w,n=W*g.h,key=(x,y)=>y*W+x;
+const gw=g.w,n=gw*g.h,key=(x,y)=>y*gw+x;
 const pits=zone==='level0'?new Set(pitfalls.map(p=>key(p.x,p.y))):null;
 const blocked=(x,y)=>isTileBlocked(x,y,zone,g)||(pits!==null&&pits.has(key(x,y)));
 const cameFrom=new Int32Array(n).fill(-1),gScore=new Int32Array(n).fill(-1),closed=new Uint8Array(n);
@@ -1285,7 +1271,7 @@ let iterations=0;
 
 while(heap.length>0&&iterations<1100){
 iterations++;
-const e=pop(),ck=ks[e],curG=gs[e],curX=ck%W,curY=(ck-curX)/W;
+const e=pop(),ck=ks[e],curG=gs[e],curX=ck%gw,curY=(ck-curX)/gw;
 if(closed[ck])continue;
 closed[ck]=1;
 
@@ -1296,7 +1282,7 @@ while(!(cx===startX&&cy===startY)){
 pts.push({x:cx+0.5,y:cy+0.5});
 const prev=cameFrom[key(cx,cy)];
 if(prev<0)break;
-cx=prev%W;cy=(prev-cx)/W;
+cx=prev%gw;cy=(prev-cx)/gw;
 }
 pts.reverse();
 return pts;
@@ -1331,7 +1317,7 @@ return true;
 
 /* POOLROOMS: WASSERTIEFE UND SCHLAUCHBOOT */
 function getPoolDepthAt(x,y){
-if(worldZone!=='poolrooms'||!poolDepth||!poolDepth.length)return 0;
+if(worldZone!=='poolrooms')return 0;
 const tx=Math.floor(x),ty=Math.floor(y);
 if(ty<0||ty>=HP||tx<0||tx>=WP)return 0;
 return poolDepth[ty][tx]||0;
@@ -1348,15 +1334,10 @@ function poolBoatCanMove(x,y){
 // rueckt es zum naechsten freien Wasserfeld.
 function freePoolBoat(){
  if(worldZone!=='poolrooms'||!poolBoat||poolBoatCanMove(poolBoat.x,poolBoat.y))return;
- const bx=Math.floor(poolBoat.x),by=Math.floor(poolBoat.y);
- for(let r=1;r<=8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
-  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
-  const x=bx+dx+.5,y=by+dy+.5;
-  if(!poolBoatCanMove(x,y))continue;
-  poolBoat.x=x;poolBoat.y=y;
-  if(poolBoatMode){player.x=x;player.y=y;boatV=0;}
-  return;
- }
+ const f=ringFind(Math.floor(poolBoat.x),Math.floor(poolBoat.y),1,8,(x,y)=>poolBoatCanMove(x+.5,y+.5));
+ if(!f)return;
+ poolBoat.x=f.x+.5;poolBoat.y=f.y+.5;
+ if(poolBoatMode){player.x=poolBoat.x;player.y=poolBoat.y;boatV=0;}
 }
 // Einsteigen nur in Reichweite und mit freier Sicht, nicht durch eine Trennwand.
 function nearPoolBoat(){
@@ -1381,8 +1362,7 @@ function spotClear(zone,x,y){
 function plainFloor(zone,x,y){
  const g=getActiveGrid(zone);
  if(!g.rows[y]||g.rows[y][x]!=='.'||isTileBlocked(x,y,zone))return false;
- if(zone==='poolrooms'&&(!poolDepth[y]||poolDepth[y][x]!==0))return false;
- return zone!=='fun'||!FUN_SOLID_TILES.has(x+','+y);
+ return zone!=='poolrooms'||poolDepth[y][x]===0;
 }
 // Kleine Wartungsklappen als Verstecke. Sie werden je Welt einmal deterministisch aus freien
 // Bodenfeldern gewaehlt und liegen im Spielstand: der Anbau eines Sektors verschiebt sie nicht.
@@ -1641,7 +1621,8 @@ function level0Exit(){
 }
 
 /* BEREICHSNAMEN & BESUCHTE RAEUME */
-const ZONES=rooms.map(r=>[r.name.toUpperCase(),r.x,r.y,r.x+r.w,r.y+r.h]);
+// Raeume, deren erster Besuch fuer Missionen zaehlt: Raum-id und Schluessel in mState.visited.
+const VISIT_FLAGS={medizin:'med',training:'train',kantine:'kantine',ausruestung:'armory'};
 function corridorName(){
 const x=player.x,y=player.y;
 if(y>=15&&y<17)return 'S\u00dcD-KORRIDOR';
@@ -1674,11 +1655,9 @@ const dk=darkKindAt(Math.floor(player.x),Math.floor(player.y)),
 setAreaText('LEVEL 0 \u00b7 '+zName+darkSuffix);
 return;
 }
-let n=null;for(const z of ZONES)if(player.x>=z[1]&&player.x<z[3]&&player.y>=z[2]&&player.y<z[4]){n=z[0];break}
+const r=rooms.find(q=>roomHas(q,player.x,player.y)),n=r?r.name.toUpperCase():null;
 if(n&&!stats.roomsVisited.includes(n))stats.roomsVisited.push(n);
 setAreaText('M.E.G. BASIS \u00b7 '+(n||corridorName()));
-if(n==='MEDIZINSTATION'&&!mState.visited.med){mState.visited.med=true;checkMissionProgress();save();}
-if(n==='TRAININGSHALLE'&&!mState.visited.train){mState.visited.train=true;checkMissionProgress();save();}
-if(n==='KANTINE'&&!mState.visited.kantine){mState.visited.kantine=true;checkMissionProgress();save();}
-if(n==='AUSR\u00dcSTUNGSKAMMER'&&!mState.visited.armory){mState.visited.armory=true;checkMissionProgress();save();}
+const flag=r&&VISIT_FLAGS[r.id];
+if(flag&&!mState.visited[flag]){mState.visited[flag]=true;checkMissionProgress();save();}
 }

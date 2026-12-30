@@ -223,13 +223,9 @@ RING.forEach(pt=>snapPoint(pt));
 function claimNpcGoal(goal,claimed){
  const tx=Math.floor(goal.x),ty=Math.floor(goal.y);
  if(!claimed.has(tx+','+ty)){claimed.add(tx+','+ty);return goal;}
- for(let r=1;r<=3;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
-  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
-  const x=tx+dx,y=ty+dy,k=x+','+y;
-  if(claimed.has(k)||isTileBlocked(x,y,'base')||doorAt(x,y))continue;
-  claimed.add(k);return {...goal,x:x+.5,y:y+.5};
- }
- return goal;
+ const f=ringFind(tx,ty,1,3,(x,y)=>!claimed.has(x+','+y)&&!isTileBlocked(x,y,'base')&&!doorAt(x,y));
+ if(!f)return goal;
+ claimed.add(f.x+','+f.y);return {...goal,x:f.x+.5,y:f.y+.5};
 }
 function npcGoal(p,ph){
  const main=p.schedule[ph]||p.schedule.morning;
