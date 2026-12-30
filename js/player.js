@@ -717,7 +717,7 @@ kartMode=false;parkedGolfKart=null;garageReturnPending=false;garageBlinkStarted=
 sendLeonHome();
 health=45;stamina=40;medWakeT=MED_WAKE_S;deathBlinkStarted=simNow();
 bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=18;smiler.active=false;poolEntity.active=false;
-if(expStats.active)expStats.active=false;
+expStats.active=false;
 area.textContent='M.E.G. BASIS \u00b7 MEDIZINSTATION';
 startMusicForZone('base');syncProfileUI();
 msg.textContent='MEDIZINSTATION: Du bist nach dem Pitfall-Sturz am Tropf wieder zu dir gekommen. Dr. Weber hat dich versorgt.';

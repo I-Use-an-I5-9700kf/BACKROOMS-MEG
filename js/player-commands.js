@@ -163,11 +163,11 @@ if(k==='ArrowUp'||k==='w'){dlg.sel=(dlg.sel+dlg.options.length-1)%dlg.options.le
 if(e.key==='Enter'){selectDialogOption(dlg.sel);return;}
 }
 
-if(k==='m'&&!e.repeat&&started&&!mapOpen&&!uiOpen()&&worldZone==='base'){
- msg.textContent='Das Kartenarchiv (M) zeigt Level 0, Level 37 und Level Fun. In der Basis gibt es nichts zu kartieren.';
- playSfx('menu');return;
-}
-if(k==='m'&&!e.repeat&&started&&(!uiOpen()||mapOpen)&&(mapOpen||worldZone!=='base')){
+if(k==='m'&&!e.repeat&&started&&(mapOpen||!uiOpen())){
+ if(!mapOpen&&worldZone==='base'){
+  msg.textContent='Das Kartenarchiv (M) zeigt Level 0, Level 37 und Level Fun. In der Basis gibt es nichts zu kartieren.';
+  playSfx('menu');return;
+ }
  mapOpen=!mapOpen;stopPlayer();playSfx('menu');return;
 }
 if(mapOpen)return;
@@ -274,10 +274,7 @@ function finishDrag(d,p){
  else if(d.area==='eq'&&hit.area==='inv'){unequipSlot(EQUIP_SLOTS[d.idx].id);clampInvSel();return;}
  else if(d.area==='inv'&&hit.area==='store'){
   const id=invSlots[d.idx]&&invSlots[d.idx].id;
-  if(storageDef(storageOpen.id).lock===id){
-   msg.textContent='Die '+ITEM_DEFS[id].name+' bleibt bei dir \u2013 sonst geht der Spind nicht mehr auf.';
-   playSfx('menu');return;
-  }
+  if(lockItemStays(storageDef(storageOpen.id),id))return;
   if(!transferInto(invSlots,d.idx,storageSlots(),hit.idx)){
    msg.textContent=storageDef(storageOpen.id).name+' ist voll.';
    playSfx('menu');return;

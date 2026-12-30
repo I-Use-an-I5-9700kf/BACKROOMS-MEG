@@ -311,9 +311,8 @@ function roomForItem(slots,id){
 function slotsFromList(list,cap){
  const out=Array(cap).fill(null);
  for(const e of list){
-  const id=Array.isArray(e)?e[0]:(e&&typeof e==='object'?e.id:e);
-  const n=Array.isArray(e)?e[1]:(e&&typeof e==='object'?e.n:1);
-  if(ITEM_DEFS[id]&&Number.isFinite(n)&&n>0)addToSlots(out,id,Math.floor(n));
+  const [id,n]=Array.isArray(e)?e:[e,1];
+  addToSlots(out,id,n);
  }
  return out;
 }
@@ -368,14 +367,13 @@ function takeDaily(key,max=1){
 /* KANTINE & ZIMMERRATIONEN */
 let canteenOpen=false;
 function restockCanteen(day){
- const d=Math.max(1,Math.floor(day||1));
- const rng=createRng((worldSeed+d*7919+0x4d4547)>>>0);
+ const rng=createRng((worldSeed+day*7919+0x4d4547)>>>0);
  // Keine Wasserflaschen an der Essensausgabe: die gibt es am Wasserautomaten und in den Lagern.
  canteenStock={};
  ['muesliriegel','konservenmahlzeit','apfel','isotonisches_getraenk'].forEach(id=>{
   canteenStock[id]=2+Math.floor(rng()*3);
  });
- canteenDay=d;
+ canteenDay=day;
 }
 function ensureRoomRations(){
  const day=dayNumber();
@@ -431,8 +429,6 @@ function takeCanteenItem(id){
  if(!canteenStock[id])return;
  if(!canAddItem(id)){msg.textContent='Dein Inventar ist voll. Lege erst etwas ab.';return;}
  canteenStock[id]--;addItem(id);
- if(id==='muesliriegel')mState.gotBar=true;
- if(id==='wasserflasche')mState.gotWater=true;
  msg.textContent='Kantine: '+ITEM_DEFS[id].name+' eingepackt. Guten Appetit!';
  playSfx('pickup');checkMissionProgress();renderCanteen();save();
 }
@@ -590,10 +586,6 @@ return;
 collected.add(p.uid);
 addItem(p.itemId,take);
 stats.itemsFound+=take;
-if(p.itemId==='verbandspaeckchen')mState.gotMedkit=true;
-if(p.itemId==='wasserflasche')mState.gotWater=true;
-if(p.itemId==='muesliriegel')mState.gotBar=true;
-if(p.itemId==='meg_dokument')mState.foundMegDoc=true;
 if(expStats.active)expStats.itemsFound.push(ITEM_DEFS[p.itemId].name);
 const def=ITEM_DEFS[p.itemId];
 msg.textContent=(p.crate?
@@ -789,10 +781,8 @@ if(!hasItem(id))hotbar[hotbarSel]=null;
 save();
 }
 function setHotbarFromInv(slot,invIdx){
-if(slot<0||slot>2)return;
 const id=invSlots[invIdx]?invSlots[invIdx].id:null;
-if(!id){hotbar[slot]=null;}
-else hotbar[slot]=id;
+hotbar[slot]=id;
 playSfx('menu');
 save();
 }
@@ -924,6 +914,12 @@ function transferItem(fromSlots,idx,toSlots,all){
  s.n-=n;if(s.n<=0)fromSlots[idx]=null;
  return n;
 }
+// Der Schluessel eines Lagers bleibt im Inventar.
+function lockItemStays(def,id){
+ if(def.lock!==id)return false;
+ msg.textContent='Die '+ITEM_DEFS[id].name+' bleibt bei dir \u2013 sonst geht der Spind nicht mehr auf.';
+ playSfx('menu');return true;
+}
 function storageTransfer(all){
  if(!storageOpen)return;
  const st=storageSlots(),def=storageDef(storageOpen.id);
@@ -932,10 +928,7 @@ function storageTransfer(all){
  const s=src[storageOpen.sel];
  if(!s){playSfx('menu');return;}
  const id=s.id;
- if(fromInv&&def.lock===id){
-  msg.textContent='Die '+ITEM_DEFS[id].name+' bleibt bei dir \u2013 sonst geht der Spind nicht mehr auf.';
-  playSfx('menu');return;
- }
+ if(fromInv&&lockItemStays(def,id))return;
  const n=transferItem(src,storageOpen.sel,dst,all);
  if(!n){msg.textContent=(fromInv?def.name:'Dein Inventar')+' ist voll.';playSfx('menu');return;}
  if(fromInv)clearHotbarIfGone(id);

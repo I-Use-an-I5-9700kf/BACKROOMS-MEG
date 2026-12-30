@@ -1,7 +1,8 @@
 /* FUNK-EINBLENDUNGEN */
 let radioBanner=null;
-function triggerRadioMessage(text,duration=4.8){
-radioBanner={text:String(text||'M.E.G.-Funk aktiv.'),timer:duration,maxTimer:duration};
+const RADIO_BANNER_S=4.8;
+function triggerRadioMessage(text){
+radioBanner={text,timer:RADIO_BANNER_S,maxTimer:RADIO_BANNER_S};
 playSfx('radio');
 msg.textContent='[Funk] '+radioBanner.text;
 }
@@ -652,15 +653,12 @@ const SIDE_QUESTS=[
  }
 ];
 function questState(id){if(!sideQuests[id])sideQuests[id]={started:false,done:false};return sideQuests[id]}
-function startSideQuest(id,announce=true){
+function startSideQuest(id){
  const q=questState(id),def=SIDE_QUESTS.find(s=>s.id===id);
- if(!def||q.started||q.done)return false;
+ if(q.started||q.done)return;
  q.started=true;
- if(announce){
-  msg.textContent='NEBENAUFGABE: '+def.title+' \u2014 '+def.desc;
-  addMessage(def.giver,'Nebenaufgabe: '+def.title,def.desc+' Belohnung: '+def.reward+'.');
- }
- return true;
+ msg.textContent='NEBENAUFGABE: '+def.title+' \u2014 '+def.desc;
+ addMessage(def.giver,'Nebenaufgabe: '+def.title,def.desc+' Belohnung: '+def.reward+'.');
 }
 function finishSideQuest(id){
  const q=questState(id),def=SIDE_QUESTS.find(s=>s.id===id);
@@ -673,9 +671,8 @@ function finishSideQuest(id){
 
 /* MISSIONSFORTSCHRITT & BELOHNUNGEN */
 function grantMissionRewards(m){
-if(!m||!m.rewards)return;
-if(typeof m.rewards.rep==='number')reputation+=m.rewards.rep;
-(m.rewards.items||[]).forEach(itemId=>{
+reputation+=m.rewards.rep;
+m.rewards.items.forEach(itemId=>{
 if(canAddItem(itemId)){
 addItem(itemId);
 }else{
@@ -704,7 +701,6 @@ if(hasItem('meg_dokument'))mState.foundMegDoc=true;
 let completedNow=0;
 while(activeMissionIdx<MISSIONS.length){
  const m=MISSIONS[activeMissionIdx];
- if(!m){activeMissionIdx++;continue;}
  if(completedMissions.has(m.id)){activeMissionIdx++;continue;}
  if(m.id==='m11_beyond_cart_test'&&chapter2KartStartDistance===null)chapter2KartStartDistance=kartDistance;
  if(m.id==='m20_ch3_pool_scan'&&chapter3PoolStartCount===null)chapter3PoolStartCount=exploredPoolTiles.size;
