@@ -1,4 +1,4 @@
-/* DOM-ELEMENTE DER ANZEIGE */
+/* DOM-ELEMENTE DER ANZEIGE UM DAS SPIELBILD */
 const msg=document.getElementById('message'),obj=document.getElementById('objective'),
  area=document.getElementById('area'),clockEl=document.getElementById('clock'),
  positionEl=document.getElementById('position');
@@ -17,7 +17,7 @@ const canteenModal=document.getElementById('canteenModal');
 const repVal=document.getElementById('repVal'),rankVal=document.getElementById('rankVal'),
  rankHint=document.getElementById('rankHint');
 
-/* FUNK-BANNER ZEICHNEN */
+/* FUNK-BANNER */
 // Schmale Leiste am oberen Rand, so breit wie der Text, links von der Minikarte.
 // Zu lange Texte werden gekuerzt; der volle Text steht in der Meldung und im Funklog.
 const RADIO_BANNER_FONT='bold 10px system-ui',RADIO_BANNER_MAX_TEXT=380;
@@ -57,7 +57,7 @@ ctx.fillText(text,bx+20,by+bh/2+0.5);
 ctx.restore();
 }
 
-/* KANTINE: FENSTER */
+/* KANTINE: DOM-FENSTER */
 function renderCanteen(){
  const list=document.getElementById('canteenList');
  const day=dayNumber();
@@ -984,6 +984,9 @@ function layoutSidePanels(){
  c.parentElement.classList.toggle('no-sidepanels',room<160);
  document.querySelectorAll('.meg-sidepanel').forEach(el=>{el.style.width=Math.min(270,Math.max(0,room))+'px';});
 }
+window.addEventListener('resize',layoutSidePanels);
+document.addEventListener('fullscreenchange',layoutSidePanels);
+layoutSidePanels();
 
 /* SPIELSTART: SPIELSTAND LADEN, NPC-POSITIONEN, NEBEL & ANZEIGEN */
 captureEntityBase();
@@ -1213,10 +1216,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>queueCommand({t:'ku',key:e.key}));
 window.addEventListener('blur',()=>queueCommand({t:'blur'}));
 
-/* SEITENLEISTEN & MELDUNGS-EINBLENDUNG */
-window.addEventListener('resize',layoutSidePanels);
-document.addEventListener('fullscreenchange',layoutSidePanels);
-layoutSidePanels();
+/* MELDUNGS-EINBLENDUNG */
 // Funk-/Logbuchzeilen erscheinen kurz als Einblendung ueber dem Spielbild.
 const msgToast=document.getElementById('msgToast');let msgToastTimer=0;
 new MutationObserver(()=>{

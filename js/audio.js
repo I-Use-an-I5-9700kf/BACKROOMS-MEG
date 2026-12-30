@@ -1,9 +1,5 @@
-/* WEB-AUDIO SOUND- & ATMOSPHAEREN-SYSTEM */
-let soundEnabled=true,musicEnabled=true,musicVol=0.7,audioCtx=null,ambTimer=0;
-let radioPlaying=false,radioTimer=0,radioNoteIndex=0;
-// Das Quartier-Radio ist bis RADIO_RANGE Felder weit zu hoeren.
-const RADIO_POS={x:4.5,y:4.5},RADIO_RANGE=9;
-let musicNodes=null,musicZone=null,musicGain=null;
+/* AUDIO-KONTEXT & TON-EINSTELLUNGEN */
+let soundEnabled=true,musicEnabled=true,musicVol=0.7,audioCtx=null;
 
 function ensureAudio(){
 if(!soundEnabled&&!musicEnabled)return null;
@@ -12,7 +8,8 @@ if(audioCtx&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
 return audioCtx;
 }
 
-/* PROZEDURALE ATMOSPHAERISCHE MUSIK */
+/* KLANGBETTEN: PROZEDURALE MUSIK JE ZONE */
+let musicNodes=null,musicZone=null,musicGain=null;
 function stopMusic(){
 if(!musicNodes)return;
 musicNodes.forEach(n=>{try{n.stop();}catch(e){} try{n.disconnect();}catch(e){}});
@@ -74,7 +71,7 @@ function startMusicForZone(zone){
  musicNodes=nodes;
 }
 
-/* COMFORT CHAIN (Level 0) - assets/comfort-chain.mp3, sauberes Ein-/Ausblenden, nie doppelt */
+/* COMFORT CHAIN (LEVEL 0): EIN- UND AUSBLENDEN, NIE DOPPELT */
 let comfortEl=null,comfortAudio=null,comfortVol=0,comfortT=performance.now(),comfortFailed=false;
 function updateComfortChain(want){
 const now=performance.now(),dt=Math.min(.1,(now-comfortT)/1000);comfortT=now;
@@ -104,6 +101,8 @@ return on&&!!comfortEl;
  if(comfortEl&&comfortEl.paused&&musicEnabled&&document.visibilityState==='visible')comfortEl.play().catch(()=>{});
 },{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&comfortEl)comfortEl.pause();});
+
+/* MUSIKSTEUERUNG: COMFORT CHAIN IN LEVEL 0, SONST DAS KLANGBETT DER ZONE */
 // Die Musik laeuft auch hinter dem Menue weiter; sie endet erst, wenn kein Spiel laeuft.
 function updateMusic(){
  if(updateComfortChain(started&&worldZone==='level0')||!started||!musicEnabled){stopMusic();return;}
@@ -114,6 +113,7 @@ musicVol=Math.max(0,Math.min(1,v));
 if(musicGain&&audioCtx)musicGain.gain.setTargetAtTime(MUSIC_GAIN*musicVol,audioCtx.currentTime,0.3);
 }
 
+/* TONERZEUGER */
 function playTone(freq,dur,type='sine',vol=0.04,slide=0){
 if(!soundEnabled)return;
 const ac=ensureAudio();if(!ac)return;
@@ -127,7 +127,8 @@ gain.gain.exponentialRampToValueAtTime(0.0008,now+dur);
 osc.connect(gain);gain.connect(ac.destination);
 osc.start(now);osc.stop(now+dur);
 }
-/* BACTERIA: EIGENE, PROZEDURALE MONSTER-SOUNDS -- KEINE EXTERNEN AUDIO-DATEIEN */
+
+/* BACTERIA: PROZEDURALE MONSTER-SOUNDS */
 function playBacteriaSound(kind='growl'){
  if(!soundEnabled)return;
  const ac=ensureAudio();if(!ac)return;
@@ -239,6 +240,8 @@ function playGateSound(){
  noise(t+0.47,0.06,'bandpass',1200,2,0.18);tone(t+0.47,0.18,'sine',150,90,0.1);
  tone(t+0.48,0.6,'sine',980,975,0.03);tone(t+0.48,0.45,'sine',2460,2450,0.012);
 }
+
+/* SOUNDEFFEKTE NACH NAMEN */
 function playSfx(kind){
 if(!soundEnabled)return;
 if(kind==='step')playTone(worldZone==='poolrooms'?210:(worldZone==='level0'?135:115),0.045,'triangle',0.018,-25);
@@ -274,6 +277,12 @@ else if(kind==='zap'){playTone(880,0.07,'square',0.03,-420);setTimeout(()=>playT
 else if(kind==='hum')playTone(118,0.9,'sawtooth',0.006,2);
 else if(kind==='drip')playTone(1250+Math.random()*500,0.09,'sine',0.018,-600);
 }
+
+/* UMGEBUNGSGERAEUSCHE & QUARTIER-RADIO */
+let ambTimer=0;
+let radioPlaying=false,radioTimer=0,radioNoteIndex=0;
+// Das Quartier-Radio ist bis RADIO_RANGE Felder weit zu hoeren.
+const RADIO_POS={x:4.5,y:4.5},RADIO_RANGE=9;
 function updateAmbient(dt){
 if(!started)return;
 // Das Radio laeuft unabhaengig von den Ton-Einstellungen weiter; nur das Abspielen haengt an ihnen.
