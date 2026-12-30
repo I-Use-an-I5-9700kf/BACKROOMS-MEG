@@ -152,7 +152,7 @@ if(pk)cands.push({kind:'pickup',obj:pk.pickup,dist:pk.dist-facing(pk.pickup.x,pk
 if(rs)cands.push({kind:'rest',obj:rs.rest,dist:rs.dist+.15-facing(rs.rest.x,rs.rest.y)});
 if(!cands.length)return null;
 cands.sort((a,b)=>a.dist-b.dist);
-return {kind:cands[0].kind,obj:cands[0].obj,dist:cands[0].dist};
+return cands[0];
 }
 // Eine Lueftungsklappe geht nur vor, wenn sie naeher liegt als das naechste andere Ziel.
 function ventToHide(t){
@@ -298,8 +298,6 @@ msg.textContent='Jonas st\u00f6\u00dft einen lauten Schrei aus (!!!).';
 function interact(){
 if(sleepAnim||medWakeT>0)return;
 if(reportModalData){reportModalData=null;playSfx('menu');return;}
-if(missionOpen){missionOpen=false;playSfx('menu');return;}
-if(invOpen){useInventoryItem(invSel);return;}
 if(dlg){selectDialogOption(dlg.sel);return;}
 if(playerHidden){
  playerHidden=false;hiddenVent=null;
@@ -321,14 +319,13 @@ if(t&&t.kind==='pickup'){collectPickup(t.obj);return;}
 if(t&&t.kind==='door'){toggleDoor(t.obj);return;}
 if(t&&t.kind==='rest'){if(t.obj.kind==='sofa')startNap(t.obj,60);else startSleepAtBed(t.obj);return;}
 if(t&&t.kind==='prop'){usePropAction(t.obj);return;}
-let p=t&&t.kind==='person'?(worldZone==='poolrooms'?t.obj:nearest()):null;
-if(p){
-talked.add(p.name);
-markTalkProgress(p);
-startDialog(p);
-checkMissionProgress();
-save();
-return;
+if(t&&t.kind==='person'){
+ talked.add(t.obj.name);
+ markTalkProgress(t.obj);
+ startDialog(t.obj);
+ checkMissionProgress();
+ save();
+ return;
 }
 if(worldZone==='base'&&player.x>=35&&player.x<=42&&player.y>=1&&player.y<=5.7){
 openCanteen();

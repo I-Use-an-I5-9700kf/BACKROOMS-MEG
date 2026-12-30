@@ -171,7 +171,7 @@ if(k==='m'&&!e.repeat&&started&&(!uiOpen()||mapOpen)&&(mapOpen||worldZone!=='bas
  mapOpen=!mapOpen;keys={};moving=false;walkT=0;playSfx('menu');return;
 }
 if(mapOpen)return;
-if(k==='h'&&!e.repeat){if(kartMode&&worldZone==='level0')triggerKartHorn();else triggerShout();return;}
+if(k==='h'&&!e.repeat){triggerShout();return;}
 if((k==='1'||k==='2'||k==='3')&&started&&!e.repeat&&!sleepAnim&&!uiOpen()){
  hotbarSel=parseInt(k,10)-1;
  playSfx('menu');
@@ -210,8 +210,7 @@ if(k==='ArrowUp'||k==='w'){missionSel=(missionSel+listLen-1)%listLen;keepMission
 if(k==='e'||e.key==='Enter'){missionOpen=false;playSfx('menu');return;}
 }
 if((k==='e'||e.key==='Enter')&&started&&!e.repeat){
- if(invOpen){useInventoryItem(invSel);return;}
- if(dlg||missionOpen||reportModalData||sleepAnim){interact();return;}
+ if(dlg||reportModalData||sleepAnim){interact();return;}
  // Zuerst die Welt (Person, Tuer, Item, Moebel), sonst das Item im Schnellzugriff
  const t=target();
  // Im Boot funkt E mit dem gewaehlten Funkgeraet; sonst steigt Jonas aus.
