@@ -5,9 +5,7 @@ let musicNodes=null,musicZone=null,musicGain=null;
 
 function ensureAudio(){
 if(!soundEnabled&&!musicEnabled)return null;
-if(!audioCtx){
-if(window.AudioContext)audioCtx=new AudioContext();
-}
+if(!audioCtx&&window.AudioContext)audioCtx=new AudioContext();
 if(audioCtx&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
 return audioCtx;
 }
@@ -15,122 +13,67 @@ return audioCtx;
 /* PROZEDURALE ATMOSPHAERISCHE MUSIK */
 function stopMusic(){
 if(!musicNodes)return;
-try{
- musicNodes.forEach(n=>{try{n.stop();}catch(e){} try{n.disconnect();}catch(e){}});
-}catch(e){}
+musicNodes.forEach(n=>{try{n.stop();}catch(e){} try{n.disconnect();}catch(e){}});
 musicNodes=null;
 if(musicGain){try{musicGain.disconnect();}catch(e){} musicGain=null;}
 musicZone=null;
 }
-function startMusicForZone(zone){
-if(!musicEnabled){stopMusic();return;}
-const ac=ensureAudio();if(!ac)return;
-if(musicZone===zone&&musicNodes)return; // das passende Klangbett laeuft bereits
-stopMusic();
-musicZone=zone;
-musicGain=ac.createGain();
-musicGain.gain.setValueAtTime(0.0001,ac.currentTime);
-musicGain.connect(ac.destination);
-const targetVol=0.028*musicVol;
-musicGain.gain.linearRampToValueAtTime(targetVol,ac.currentTime+2.2);
-
-const nodes=[];
-const now=ac.currentTime;
-
-if(zone==='base'){
- // Warme, ruhige Basis-Ambient: langsame Pad-Toene
- const freqs=[110,164.81,196,246.94]; // A2 E3 G3 B3
- freqs.forEach((f,i)=>{
-  const o=ac.createOscillator();
-  const g=ac.createGain();
-  const ftr=ac.createBiquadFilter();
-  o.type=i%2===0?'sine':'triangle';
-  o.frequency.value=f;
-  ftr.type='lowpass';ftr.frequency.value=600+i*80;
-  g.gain.value=0.22-i*0.03;
-  o.connect(ftr);ftr.connect(g);g.connect(musicGain);
-  o.start(now);
-  // sanftes Tremolo
-  const lfo=ac.createOscillator();
-  const lfoG=ac.createGain();
-  lfo.frequency.value=0.05+i*0.02;
-  lfoG.gain.value=0.04;
-  lfo.connect(lfoG);lfoG.connect(g.gain);
-  lfo.start(now);
-  nodes.push(o,lfo);
- });
-}else if(zone==='level0'){
- // Liminal / Dreamcore: duenne, melancholische Intervalle
- const freqs=[98,146.83,174.61,220]; // G2 D3 F3 A3
- freqs.forEach((f,i)=>{
-  const o=ac.createOscillator();
-  const g=ac.createGain();
-  const ftr=ac.createBiquadFilter();
-  o.type='sine';
-  o.frequency.value=f;
-  ftr.type='lowpass';ftr.frequency.value=420;
-  g.gain.value=0.18-i*0.025;
-  o.connect(ftr);ftr.connect(g);g.connect(musicGain);
-  o.start(now);
-  const lfo=ac.createOscillator();
-  const lfoG=ac.createGain();
-  lfo.frequency.value=0.03+i*0.015;
-  lfoG.gain.value=0.05;
-  lfo.connect(lfoG);lfoG.connect(g.gain);
-  lfo.start(now);
-  nodes.push(o,lfo);
- });
- // leiser hoher Gloeckchen-Hauch
- const bell=ac.createOscillator();
- const bg=ac.createGain();
- bell.type='sine';bell.frequency.value=523.25;
- bg.gain.value=0.04;
- bell.connect(bg);bg.connect(musicGain);
- bell.start(now);
- nodes.push(bell);
-}else if(zone==='poolrooms'){
+// Klangbett je Zone: Pad-Toene mit Tiefpass und sanftem Tremolo. Mit jedem Ton steigen oder fallen die Werte um ihren Step.
+// Level Fun hat kein Klangbett.
+const MUSIC_GAIN=0.028;
+const MUSIC_BEDS={
+ // Warme, ruhige Basis-Ambient: A2 E3 G3 B3
+ base:{freqs:[110,164.81,196,246.94],waves:['sine','triangle'],cutoff:600,cutoffStep:80,
+  gain:0.22,gainStep:0.03,lfo:0.05,lfoStep:0.02,lfoDepth:0.04},
+ // Liminal / Dreamcore: duenne, melancholische Intervalle (G2 D3 F3 A3) und ein leiser hoher Gloeckchen-Hauch
+ level0:{freqs:[98,146.83,174.61,220],waves:['sine'],cutoff:420,cutoffStep:0,
+  gain:0.18,gainStep:0.025,lfo:0.03,lfoStep:0.015,lfoDepth:0.05,bell:523.25},
  // Tuerkises Wasser-Ambient: weiche, schwebende Toene
- const freqs=[130.81,164.81,196,261.63];
- freqs.forEach((f,i)=>{
-  const o=ac.createOscillator();
-  const g=ac.createGain();
-  const ftr=ac.createBiquadFilter();
-  o.type='sine';
-  o.frequency.value=f;
-  ftr.type='lowpass';ftr.frequency.value=700;
-  g.gain.value=0.16-i*0.02;
-  o.connect(ftr);ftr.connect(g);g.connect(musicGain);
-  o.start(now);
-  const lfo=ac.createOscillator();
-  const lfoG=ac.createGain();
-  lfo.frequency.value=0.04+i*0.01;
-  lfoG.gain.value=0.035;
-  lfo.connect(lfoG);lfoG.connect(g.gain);
-  lfo.start(now);
-  nodes.push(o,lfo);
- });
-}
-musicNodes=nodes;
-}
-// Die Musik laeuft auch hinter dem Menue weiter; sie endet erst, wenn kein Spiel laeuft.
-function updateMusicProcedural(){
-if(!started){
- if(musicNodes)stopMusic();
- return;
-}
-const z=worldZone||'base';
-if(musicEnabled){
- if(musicZone!==z||!musicNodes)startMusicForZone(z);
-}else if(musicNodes){
+ poolrooms:{freqs:[130.81,164.81,196,261.63],waves:['sine'],cutoff:700,cutoffStep:0,
+  gain:0.16,gainStep:0.02,lfo:0.04,lfoStep:0.01,lfoDepth:0.035}
+};
+function startMusicForZone(zone){
+ if(!musicEnabled){stopMusic();return;}
+ const ac=ensureAudio();if(!ac)return;
+ if(musicZone===zone&&musicNodes)return; // das passende Klangbett laeuft bereits
  stopMusic();
-}
+ musicZone=zone;
+ const now=ac.currentTime;
+ musicGain=ac.createGain();
+ musicGain.gain.setValueAtTime(0.0001,now);
+ musicGain.connect(ac.destination);
+ musicGain.gain.linearRampToValueAtTime(MUSIC_GAIN*musicVol,now+2.2);
+ const nodes=[],bed=MUSIC_BEDS[zone];
+ if(bed){
+  bed.freqs.forEach((f,i)=>{
+   const o=ac.createOscillator(),g=ac.createGain(),ftr=ac.createBiquadFilter();
+   o.type=bed.waves[i%bed.waves.length];
+   o.frequency.value=f;
+   ftr.type='lowpass';ftr.frequency.value=bed.cutoff+i*bed.cutoffStep;
+   g.gain.value=bed.gain-i*bed.gainStep;
+   o.connect(ftr);ftr.connect(g);g.connect(musicGain);
+   o.start(now);
+   const lfo=ac.createOscillator(),lfoG=ac.createGain();
+   lfo.frequency.value=bed.lfo+i*bed.lfoStep;
+   lfoG.gain.value=bed.lfoDepth;
+   lfo.connect(lfoG);lfoG.connect(g.gain);
+   lfo.start(now);
+   nodes.push(o,lfo);
+  });
+  if(bed.bell){
+   const bell=ac.createOscillator(),bg=ac.createGain();
+   bell.type='sine';bell.frequency.value=bed.bell;
+   bg.gain.value=0.04;
+   bell.connect(bg);bg.connect(musicGain);
+   bell.start(now);
+   nodes.push(bell);
+  }
+ }
+ musicNodes=nodes;
 }
 
 /* COMFORT CHAIN (Level 0) - assets/comfort-chain.mp3, sauberes Ein-/Ausblenden, nie doppelt */
 let comfortEl=null,comfortAudio=null,comfortVol=0,comfortT=performance.now(),comfortFailed=false;
-function comfortUrl(){
-return 'assets/comfort-chain.mp3';
-}
 function updateComfortChain(want){
 const now=performance.now(),dt=Math.min(.1,(now-comfortT)/1000);comfortT=now;
 const on=want&&musicEnabled&&musicVol>0;
@@ -138,21 +81,20 @@ const target=on?Math.min(1,musicVol*0.85):0;
 if(on&&!comfortEl){
  if(comfortFailed)return false;
  if(!comfortAudio){
-  comfortAudio=new Audio(comfortUrl());
+  comfortAudio=new Audio('assets/comfort-chain.mp3');
   comfortAudio.onerror=()=>{comfortFailed=true;comfortEl=null;};
   comfortAudio.loop=true;comfortAudio.preload='auto';
  }
  comfortEl=comfortAudio;comfortEl.currentTime=0;comfortVol=0;comfortEl.volume=0;
- comfortEl.play().then(()=>{try{msg.textContent='\u266a Comfort Chain'}catch(e){}}).catch(()=>{});
+ comfortEl.play().then(()=>{msg.textContent='\u266a Comfort Chain';}).catch(()=>{});
 }
 if(comfortEl){
 // iOS ignoriert volume-Schreibzugriffe und liefert immer 1 zurueck; die Blende laeuft daher ueber comfortVol
 comfortVol+=Math.sign(target-comfortVol)*Math.min(Math.abs(target-comfortVol),dt*0.6);
 comfortVol=Math.max(0,Math.min(1,comfortVol));
 comfortEl.volume=comfortVol;
-const v=comfortVol;
 if(comfortEl.paused&&target>0&&document.visibilityState==='visible')comfortEl.play().catch(()=>{});
-if(target===0&&v<=0.002){comfortEl.pause();comfortEl=null;}
+if(target===0&&comfortVol<=0.002){comfortEl.pause();comfortEl=null;}
 }
 return on&&!!comfortEl;
 }
@@ -160,14 +102,14 @@ return on&&!!comfortEl;
  if(comfortEl&&comfortEl.paused&&musicEnabled&&document.visibilityState==='visible')comfortEl.play().catch(()=>{});
 },{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&comfortEl)comfortEl.pause();});
+// Die Musik laeuft auch hinter dem Menue weiter; sie endet erst, wenn kein Spiel laeuft.
 function updateMusic(){
-const active=started&&worldZone==='level0';
-if(updateComfortChain(active)){if(musicNodes)stopMusic();return;}
-updateMusicProcedural();
+ if(updateComfortChain(started&&worldZone==='level0')||!started||!musicEnabled){stopMusic();return;}
+ if(musicZone!==worldZone||!musicNodes)startMusicForZone(worldZone);
 }
 function setMusicVolume(v){
 musicVol=Math.max(0,Math.min(1,v));
-if(musicGain&&audioCtx)musicGain.gain.setTargetAtTime(0.028*musicVol,audioCtx.currentTime,0.3);
+if(musicGain&&audioCtx)musicGain.gain.setTargetAtTime(MUSIC_GAIN*musicVol,audioCtx.currentTime,0.3);
 }
 
 function playTone(freq,dur,type='sine',vol=0.04,slide=0){
