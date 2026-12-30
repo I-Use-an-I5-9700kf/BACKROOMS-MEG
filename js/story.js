@@ -13,36 +13,23 @@ if(radioBanner.timer<=0)radioBanner=null;
 }
 
 /* RANGSYSTEM */
+// Ein Rang verlangt Anerkennung (minRep), abgeschlossene Auftraege (needs) und eine Freigabe (flag in mState).
 const RANKS=[
 {id:'Recruit',minRep:0},
-{id:'Junior Recruit',minRep:45},
-{id:'Junior Explorer',minRep:110},
-{id:'Explorer',minRep:200},
-{id:'Senior Explorer',minRep:310},
-{id:'Field Specialist',minRep:430}
+{id:'Junior Recruit',minRep:45,needs:['m1_vorraete','m2_training'],flag:'rankApprovedJR'},
+{id:'Junior Explorer',minRep:110,needs:['m3_versorgung','m4_ausruestung'],flag:'rankApprovedJE'},
+{id:'Explorer',minRep:200,needs:['m6_expedition'],flag:'expeditionDebriefed'},
+{id:'Senior Explorer',minRep:310,needs:['m7_tiefenerkundung'],flag:'rankApprovedSE'},
+{id:'Field Specialist',minRep:430,needs:['m8_poolrooms'],flag:'rankApprovedFS'}
 ];
 
-function evaluateRankPromotion(announce=true){
-let promoted=false;
-const curIdx=RANKS.findIndex(r=>r.id===rank);
-if(curIdx===0&&reputation>=45&&completedMissions.has('m1_vorraete')&&
- completedMissions.has('m2_training')&&mState.rankApprovedJR){
-rank='Junior Recruit';promoted=true;
-}else if(curIdx===1&&reputation>=110&&completedMissions.has('m3_versorgung')&&
- completedMissions.has('m4_ausruestung')&&mState.rankApprovedJE){
-rank='Junior Explorer';promoted=true;
-}else if(curIdx===2&&reputation>=200&&completedMissions.has('m6_expedition')&&mState.expeditionDebriefed){
-rank='Explorer';promoted=true;
-}else if(curIdx===3&&reputation>=310&&completedMissions.has('m7_tiefenerkundung')&&mState.rankApprovedSE){
-rank='Senior Explorer';promoted=true;
-}else if(curIdx===4&&reputation>=430&&completedMissions.has('m8_poolrooms')&&mState.rankApprovedFS){
-rank='Field Specialist';promoted=true;
-}
-if(promoted&&announce){
+// Befoerdert um hoechstens einen Rang.
+function evaluateRankPromotion(){
+const next=RANKS[RANKS.findIndex(r=>r.id===rank)+1];
+if(!next||reputation<next.minRep||!next.needs.every(id=>completedMissions.has(id))||!mState[next.flag])return;
+rank=next.id;
 msg.textContent='M.E.G.-BEF\u00d6RDERUNG: Du wurdest in den Rang \u201e'+rank+'\u201c erhoben!';
 playSfx('pickup');
-}
-return promoted;
 }
 
 /* STORY-MISSIONEN: KAPITEL 1 BIS 5 */
@@ -660,7 +647,7 @@ function finishSideQuest(id){
  const q=questState(id),def=SIDE_QUESTS.find(s=>s.id===id);
  if(!def||q.done)return false;
  q.started=true;q.done=true;
- reputation+=def.rep;evaluateRankPromotion(true);
+ reputation+=def.rep;evaluateRankPromotion();
  addMessage(def.giver,'Erledigt: '+def.title,'Danke, Jonas. Belohnung: '+def.reward+'.');
  return true;
 }
@@ -681,7 +668,7 @@ if(!['wasserflasche','muesliriegel','verbandspaeckchen'].includes(itemId)){
 }
 }
 });
-evaluateRankPromotion(true);
+evaluateRankPromotion();
 syncProfileUI();
 }
 
@@ -884,7 +871,7 @@ function elenaOptions(npc){
     return 'Elena: F\u00fcr Mission 1 gehe zur Medizinstation im Ostfl\u00fcgel, sichere eine Verbandrolle und melde dich zur\u00fcck.';
    }
    if(completedMissions.has('m1_vorraete')&&completedMissions.has('m2_training')&&!mState.rankApprovedJR){
-    mState.rankApprovedJR=true;evaluateRankPromotion(true);
+    mState.rankApprovedJR=true;evaluateRankPromotion();
     return 'Elena: Deine ersten beiden Auftr\u00e4ge sind bewertet \u2014 ich gebe deine Bef\u00f6rderung zum Junior Recruit frei.';
    }
    if(onMission('m4_ausruestung')&&mState.visited.armory&&hasLightKit()){
@@ -892,7 +879,7 @@ function elenaOptions(npc){
     return 'Elena: Ausr\u00fcstungspr\u00fcfung in Ordnung. Nach Abschluss von Mission 3 und 4 ist der Weg zum Junior Explorer frei.';
    }
    if(completedMissions.has('m3_versorgung')&&completedMissions.has('m4_ausruestung')&&!mState.rankApprovedJE){
-    mState.rankApprovedJE=true;evaluateRankPromotion(true);
+    mState.rankApprovedJE=true;evaluateRankPromotion();
    }
    if(onMission('m5_expedition_prep')){
     if(hasRations()&&hasLightKit()){
@@ -916,7 +903,7 @@ function elenaOptions(npc){
     return 'Elena: Bei einer Level-0-Expedition wurde ein \u00dcbergang nach Level 37 (Poolrooms) gesichtet. Sichere dort eine Fliesenprobe und berichte mir.';
    }
    if(completedMissions.has('m8_poolrooms')&&!mState.rankApprovedFS){
-    mState.rankApprovedFS=true;evaluateRankPromotion(true);
+    mState.rankApprovedFS=true;evaluateRankPromotion();
    }
    return npc.text;
   })()
@@ -1087,8 +1074,7 @@ function runDialogAction(a){
   const names=injuries.map(j=>INJURY_TYPES[j.type].label);
   injuries=[];health=Math.min(100,health+(names.length?30:10));
   if(names.length){
-   if(canAddItem('schmerzmittel'))addItem('schmerzmittel');
-   else dropItem('schmerzmittel',1,player.x,player.y,worldZone);
+   giveItem('schmerzmittel');
   }
   return names.length?
    'Dr. Weber: '+names.join(' und ')+
@@ -1108,8 +1094,7 @@ function runDialogAction(a){
    if(countItem('verbandspaeckchen')<2)
     return 'Lena Vogt: Ich brauche zwei Verbandrollen. Im Medizinischen Lagerraum liegen manchmal welche.';
    removeItem('verbandspaeckchen',2);
-   if(canAddItem('isotonisches_getraenk'))addItem('isotonisches_getraenk');
-   else dropItem('isotonisches_getraenk',1,player.x,player.y,worldZone);
+   giveItem('isotonisches_getraenk');
   }else if(id==='archive_pages'){
    if(countItem('archivseite')<3)
     return 'Hayes: Ich brauche alle drei Archivseiten. Sie liegen im ausgefallenen Archiv in Level 0.';
@@ -1118,8 +1103,7 @@ function runDialogAction(a){
    if(level0ExploredPct()<30)
     return 'Sara Khan: Du hast erst '+level0ExploredPct()+
      ' % von Level 0 erkundet. Ab 30 % kann ich die Karte abgleichen.';
-   if(canAddItem('karte_level0'))addItem('karte_level0');
-   else dropItem('karte_level0',1,player.x,player.y,worldZone);
+   giveItem('karte_level0');
   }
   finishSideQuest(id);syncProfileUI();
   return def.giver+': Danke, Jonas! Belohnung: '+def.reward+'.';

@@ -3,37 +3,37 @@ const ITEM_DEFS={
 wasserflasche:{
  id:'wasserflasche',name:'Wasserflasche',
  desc:'Klare Feldflasche mit Trinkwasser. Stellt +35 Durst und +10 Ausdauer wieder her.',
- icon:'water',usable:true,cat:'drink',stack:5,
+ icon:'water',usable:true,use:{thirst:35,stamina:10},cat:'drink',stack:5,
  info:'Standard-Feldflasche der M.E.G. F\u00fcllstand: voll. Wer genug trinkt, erm\u00fcdet langsamer.'
 },
 muesliriegel:{
  id:'muesliriegel',name:'M\u00fcsliriegel',
  desc:'Verpackter Energieriegel mit Hafer und N\u00fcssen. Stellt +35 Hunger und +10 Ausdauer wieder her.',
- icon:'bar',usable:true,cat:'food',stack:5,
+ icon:'bar',usable:true,use:{hunger:35,stamina:10},cat:'food',stack:5,
  info:'Haltbar, leicht und nahrhaft. Leon mag die mit Schokolade am liebsten.'
 },
 konservenmahlzeit:{
  id:'konservenmahlzeit',name:'Konservenmahlzeit',
  desc:'Eine vollst\u00e4ndige M.E.G.-Feldration. Stellt +48 Hunger und +6 Ausdauer wieder her.',
- icon:'bar',usable:true,cat:'food',stack:4,
+ icon:'bar',usable:true,use:{hunger:48,stamina:6},cat:'food',stack:4,
  info:'Eintopf aus der Feldk\u00fcche, in der Dose haltbar gemacht.'
 },
 apfel:{
  id:'apfel',name:'Apfel',
  desc:'Frisches Obst aus der heutigen Lieferung. Stellt +22 Hunger und +4 Durst wieder her.',
- icon:'bar',usable:true,cat:'food',stack:5,
+ icon:'bar',usable:true,use:{hunger:22,thirst:4},cat:'food',stack:5,
  info:'Frisch aus der Tageslieferung der Kantine.'
 },
 isotonisches_getraenk:{
  id:'isotonisches_getraenk',name:'Isotonisches Getr\u00e4nk',
  desc:'Eine Flasche Elektrolytgetr\u00e4nk. Stellt +38 Durst und +14 Ausdauer wieder her und senkt die M\u00fcdigkeit leicht.',
- icon:'water',usable:true,cat:'drink',stack:5,
+ icon:'water',usable:true,use:{thirst:38,stamina:14,fatigue:-8},cat:'drink',stack:5,
  info:'Elektrolyte f\u00fcr lange M\u00e4rsche. Vertreibt leichte M\u00fcdigkeit (-8).'
 },
 verbandspaeckchen:{
  id:'verbandspaeckchen',name:'Verbandrolle',
  desc:'Aufgerolltes Verbandsmaterial der Sanit\u00e4t. Stellt +35 Gesundheit wieder her und versorgt eine leichte Verletzung.',
- icon:'medkit',usable:true,cat:'med',stack:5,
+ icon:'medkit',usable:true,use:{health:35},cat:'med',stack:5,
  info:'Steril verpackt. Versorgt Prellungen und Kratzwunden.'
 },
 taschenlampe:{
@@ -123,13 +123,13 @@ ersatzteile:{
 schmerzmittel:{
  id:'schmerzmittel',name:'Schmerzmittel',
  desc:'Tabletten aus der Medizinstation. Stellt +15 Gesundheit wieder her und senkt die M\u00fcdigkeit um 10.',
- icon:'pills',usable:true,cat:'med',stack:5,
+ icon:'pills',usable:true,use:{health:15,fatigue:-10},cat:'med',stack:5,
  info:'Nicht mehr als zwei am Tag, sagt Dr. Weber.'
 },
 erste_hilfe_set:{
  id:'erste_hilfe_set',name:'Erste-Hilfe-Set',
  desc:'Vollst\u00e4ndiges Sanit\u00e4tsset. Stellt +60 Gesundheit wieder her und versorgt alle Verletzungen.',
- icon:'firstaid',usable:true,cat:'med',stack:3,
+ icon:'firstaid',usable:true,use:{health:60},cat:'med',stack:3,
  info:'Enth\u00e4lt Kompressen, Schienen und Desinfektion.'
 },
 uniform:{
@@ -341,6 +341,11 @@ function removeItem(id,n=1){
   if(s&&s.id===id){const t=Math.min(s.n,left);s.n-=t;left-=t;if(s.n<=0)invSlots[i]=null;}
  }
  return n-left;
+}
+// Legt einen Gegenstand ins Inventar oder, wenn es voll ist, vor Jonas auf den Boden.
+function giveItem(id){
+ if(canAddItem(id))addItem(id);
+ else dropItem(id,1,player.x,player.y,worldZone);
 }
 function usedSlots(){return invSlots.filter(Boolean).length}
 function hasItem(id){return invSlots.some(s=>s&&s.id===id)||isEquipped(id)}
@@ -630,24 +635,22 @@ function healInjury(all){
  if(all){injuries=[];return ' Alle Verletzungen versorgt.';}
  const j=injuries.shift();return ' '+INJURY_TYPES[j.type].label+' versorgt.';
 }
+// Wirkung eines Verbrauchsguts (use in ITEM_DEFS) auf die Werte. Muedigkeit sinkt mit negativem Wert.
+function applyEffects(e){
+ health=Math.min(100,health+(e.health||0));hunger=Math.min(100,hunger+(e.hunger||0));
+ thirst=Math.min(100,thirst+(e.thirst||0));stamina=Math.min(100,stamina+(e.stamina||0));
+ fatigue=Math.max(0,fatigue+(e.fatigue||0));
+}
 function applyItemUse(id){
  const def=ITEM_DEFS[id];
  const used='Verwendet: '+def.name+'.';
  switch(id){
-  case 'wasserflasche':thirst=Math.min(100,thirst+35);stamina=Math.min(100,stamina+10);return {consume:true,text:used};
-  case 'muesliriegel':hunger=Math.min(100,hunger+35);stamina=Math.min(100,stamina+10);return {consume:true,text:used};
-  case 'konservenmahlzeit':
-   hunger=Math.min(100,hunger+48);stamina=Math.min(100,stamina+6);return {consume:true,text:used};
-  case 'apfel':hunger=Math.min(100,hunger+22);thirst=Math.min(100,thirst+4);return {consume:true,text:used};
-  case 'isotonisches_getraenk':
-   thirst=Math.min(100,thirst+38);stamina=Math.min(100,stamina+14);fatigue=Math.max(0,fatigue-8);
-   return {consume:true,text:used};
-  case 'verbandspaeckchen':health=Math.min(100,health+35);return {consume:true,text:used+healInjury(false)};
-  case 'erste_hilfe_set':health=Math.min(100,health+60);return {consume:true,text:used+healInjury(true)};
+  case 'verbandspaeckchen':applyEffects(def.use);return {consume:true,text:used+healInjury(false)};
+  case 'erste_hilfe_set':applyEffects(def.use);return {consume:true,text:used+healInjury(true)};
   case 'schmerzmittel':
    if(!takeDaily('pills',2))
     return {consume:false,text:'Dr. Weber war deutlich: nicht mehr als zwei Schmerzmittel am Tag.',sfx:'menu'};
-   health=Math.min(100,health+15);fatigue=Math.max(0,fatigue-10);return {consume:true,text:used};
+   applyEffects(def.use);return {consume:true,text:used};
   case 'taschenlampe':
    return {
     consume:false,
@@ -684,6 +687,7 @@ function applyItemUse(id){
   }
   case 'chlormesser':return {consume:false,text:waterMeasurement(),sfx:'radio'};
   default:
+   if(def.use){applyEffects(def.use);return {consume:true,text:used};}
    if(def.cat==='doc'){
     openReader(def.name.toUpperCase(),[def.info||def.desc]);
     return {consume:false,text:'Du liest: '+def.name+'.',sfx:'menu'};
