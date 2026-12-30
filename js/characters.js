@@ -124,9 +124,9 @@ if(tx>=0&&ty>=0&&tx<W&&ty<H&&map[ty][tx]==='.'&&!PROP_GRID[ty][tx])return;
 const f=nearestFreeTile(o.x,o.y);o.x=f.x;o.y=f.y}
 people.forEach(p=>{snapPoint(p);Object.keys(p.schedule).forEach(k=>snapPoint(p.schedule[k]))});
 
-/* NPC-TAGESAKTIVITAETEN: Pro Phase rotiert jede Person zwischen ihrem Tagesablauf (schedule)
-   und bis zu zwei Zusatzaktivitaeten. Alle wechseln gemeinsam alle 100 Spielminuten,
-   so treffen sich Gespraechspartner. */
+/* NPC-TAGESAKTIVITAETEN */
+// Pro Phase rotiert jede Person zwischen ihrem Tagesablauf (schedule) und bis zu zwei Zusatzaktivitaeten.
+// Alle wechseln gemeinsam alle 100 Spielminuten, so treffen sich Gespraechspartner.
 const RING=[
  {x:3.5,y:7.5},{x:23.5,y:8.5},{x:44.5,y:7.5},{x:45.5,y:12.5},
  {x:44.5,y:15.5},{x:23.5,y:16.5},{x:3.5,y:15.5},{x:1.5,y:11.5}
@@ -335,7 +335,7 @@ ent.repathTimer=0.25;
 }
 return false;
 }
-/* TUEREN FUER NPCS (BASIS & LEVEL 0) UND LEONS BEGRUESSUNG */
+/* TUEREN FUER NPCS (BASIS & LEVEL 0) */
 let npcDoorScanTimer=0,npcDoorScanElapsed=0;
 function updateNpcDoors(dt){
 if(worldZone!=='base')return;
@@ -705,7 +705,6 @@ function updateNpcSocial(dt){
 }
 
 /* LEVEL 0: MARKUS IM FELD */
-/* NPC MARKUS IN LEVEL 0 + NOTFALL-BETAEUBUNGSPFEIL */
 let markusAtBase=false;
 const markus={
  id:'markus',
@@ -825,9 +824,7 @@ function markusAttack(){
    Math.round(bacteria.hp)+' / '+bacteria.maxHp+')';
 }
 
-/* LEVEL 0: BACTERIA-KI */
-/* BACTERIA-KI MIT PATROUILLE, ENTDECKUNG (!), VERFOLGUNG, SUCHE & BETAEUBUNG */
-/* MARKUS GEGEN BACTERIA: SCHOCKSTAB, ABKLINGZEIT, BESIEGT-ZUSTAND & EIN RESPAWN-TIMER */
+/* LEVEL 0: BACTERIA MIT PATROUILLE, ENTDECKUNG (!), VERFOLGUNG, SUCHE & BETAEUBUNG */
 // Hoechsttempo der Verfolgung in m/s (Spieler rennt 4 m/s).
 const BACTERIA_CHASE_MPS=3,BACTERIA_LASH_REACH=1.3;
 const bacteria={
@@ -1050,7 +1047,6 @@ function defeatBacteria(){
 }
 
 /* LEVEL 0: SMILER IN DUNKLEN ZONEN */
-/* SMILER IN DUNKLEN BEREICHEN */
 const smiler={
  active:false,
  spawnCooldown:10,
@@ -1094,7 +1090,6 @@ function updateSmiler(dt){
 }
 
 /* POOLROOMS: STROEMUNGSSCHATTEN (LEVEL 37) */
-/* POOLROOMS-ENTITY (HYDRO-WAECHTER / STROEMUNGS-SCHATTEN) */
 const poolEntity={
  active:false,
  spawnCooldown:11,

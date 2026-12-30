@@ -1,4 +1,5 @@
-/* WELT-DIMENSIONEN: Basis 58x25; Level 0 72x46, Poolrooms 56x36 und Level Fun 44x30 wachsen nach Osten */
+/* WELT-DIMENSIONEN UND WELTZUSTAND */
+// Basis 58x25; Level 0 72x46, Poolrooms 56x36 und Level Fun 44x30 wachsen nach Osten.
 const tile=40,W=58,H=25;let WF=44,HF=30,W0=72,H0=46,WP=56,HP=36;
 // Massstab: ein Feld ist 1 m (Statistik und Lauftempo), passend zu Betten und Tueren.
 const M_PER_TILE=1;
@@ -16,6 +17,7 @@ let discoveredLandmarks=new Set(['spawn_0']);
 let pitfalls=[];
 let poolShiftCount=0;
 
+/* FAHRZEUGE, BEGLEITER UND BLENDEN */
 let leonFollowing=false,kartMode=false;
 let parkedGolfKart=null;
 function defaultPoolBoat(){return {x:18.5,y:7.5,heading:-Math.PI/2};}
@@ -306,6 +308,7 @@ function furnishLevel0Tiles(list,solid,tiles,used,style,rng,w,isWall,open){
  for(const t of tiles)solid[t.y*w+t.x]=1;
 }
 
+/* TUEREN ZU DUNKLEN RAEUMEN IN LEVEL 0 */
 // Tueren zu dunklen Raeumen ('D' in MAP0): zu, bis jemand sie mit E oeffnet oder eine Figur hindurchgeht.
 // Zustand je Tuer {x,y,name,open,t,autoOpen,idle,pIn,pSide,slamIn}, angelegt erst beim ersten Oeffnen;
 // fehlt er, ist die Tuer zu.
@@ -431,7 +434,7 @@ if(rows[y][x]==='.'&&rng()<0.18){
 }
 }
 
-// Schleuse ('R') unten rechts
+// Halle unten rechts; der Ausgang ('R') zur Basis liegt im Eingangssektor.
 fillRect(61,38,67,42,'.');
 carveCorridor(58,34,63,38,1);
 set(9,8,'R');
@@ -617,7 +620,8 @@ return rows;
 }
 MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
 
-/* LEVEL FUN (KAPITEL 2): eigener, kompakter Grundriss */
+/* LEVEL FUN (KAPITEL 2) */
+// Eigener, kompakter Grundriss.
 let MAP_FUN=[];
 // Die vier Party-Tische blockieren Spieler und NPCs wie feste Objekte.
 const FUN_SOLID_TILES=new Set(['18,5','22,7','21,20','7,23']);
@@ -636,7 +640,8 @@ function buildFunMap(){
 }
 MAP_FUN=buildFunMap();
 
-/* ENDLOSE SEKTORGENERATION: neue, begehbare Bereiche werden am Ostrand angefuegt. */
+/* ENDLOSE SEKTORGENERATION */
+// Neue, begehbare Bereiche werden am Ostrand angefuegt.
 function expandLevel0World(announce=true){
  const oldW=W0,newW=oldW+32,gy=Math.max(3,Math.min(H0-4,Math.floor(player.y)));
  const rng=createRng((worldSeed+0x9e3779b9*(level0Expansions+1))>>>0);
@@ -731,8 +736,9 @@ W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
 level0Expansions=0;poolExpansions=0;funExpansions=0;mapMarkers=[];mapOpen=false;MAP_FUN=buildFunMap();
 }
 
-/* M.E.G.-BASIS (58x25): Ringkorridor (Nord, Sued, West, Ost) und drei Raumbaender.
-   Jeder Raum hat genau eine Tuer; nur die Bibliothek hat einen offenen Eingang. */
+/* M.E.G.-BASIS (58x25) */
+// Ringkorridor (Nord, Sued, West, Ost) und drei Raumbaender.
+// Jeder Raum hat genau eine Tuer; nur die Bibliothek hat einen offenen Eingang.
 const MAP_V=5;                 // Kartenversion im Spielstand
 const SPAWN={x:4.5,y:7.5};     // Standard-Startpunkt (Flur vor dem Quartier)
 const FLOORS=Array.from({length:H},()=>Array(W).fill('corr'));
@@ -786,8 +792,9 @@ return g.map(r=>r.join(''));
 const doors=DOOR_DEFS;
 const DOOR_MS=380;
 
-/* MOEBEL: solide Moebel sperren ihre Felder fuer Spieler UND NPCs (PROP_GRID: 1 = Moebel, 2 = Pflanze).
-   buildProps() verwirft Moebel, die Waende/Tueren/Tuervorraeume belegen oder Wege abschneiden. */
+/* MOEBEL DER BASIS */
+// Solide Moebel sperren ihre Felder fuer Spieler UND NPCs (PROP_GRID: 1 = Moebel, 2 = Pflanze).
+// buildProps() verwirft Moebel, die Waende/Tueren/Tuervorraeume belegen oder Wege abschneiden.
 const PROP_GRID=Array.from({length:H},()=>new Uint8Array(W));
 const DROPPED_PROPS=[];
 const P=(kind,x,y,w,h,o={})=>({
@@ -1342,6 +1349,7 @@ if(isTileBlocked(Math.floor(sx),Math.floor(sy),zone))return false;
 return true;
 }
 
+/* POOLROOMS: WASSERTIEFE UND SCHLAUCHBOOT */
 function getPoolDepthAt(x,y){
 if(worldZone!=='poolrooms'||!poolDepth||!poolDepth.length)return 0;
 const tx=Math.floor(x),ty=Math.floor(y);
@@ -1376,6 +1384,7 @@ function nearPoolBoat(){
   fovLineOpen(getActiveGrid('poolrooms'),player.x,player.y,poolBoat.x,poolBoat.y);
 }
 
+/* LUEFTUNGSKLAPPEN ALS VERSTECKE */
 // Feste Stellen, an denen weder Klappe noch Feldteam stehen: Ein- und Ausgaenge, Ankunft, NPCs, Boot.
 function zoneKeepAway(zone){
  return zone==='level0'?[
