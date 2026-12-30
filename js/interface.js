@@ -2,10 +2,6 @@
 const msg=document.getElementById('message'),obj=document.getElementById('objective'),
  area=document.getElementById('area'),clockEl=document.getElementById('clock'),
  positionEl=document.getElementById('position');
-const healthVal=document.getElementById('healthVal'),healthBar=document.getElementById('healthBar');
-const staminaVal=document.getElementById('staminaVal'),staminaBar=document.getElementById('staminaBar');
-const hungerVal=document.getElementById('hungerVal'),hungerBar=document.getElementById('hungerBar');
-const thirstVal=document.getElementById('thirstVal'),thirstBar=document.getElementById('thirstBar');
 const hudRefs={
  health:[document.getElementById('hudHealthVal'),document.getElementById('hudHealthBar')],
  stamina:[document.getElementById('hudStaminaVal'),document.getElementById('hudStaminaBar')],
@@ -95,28 +91,16 @@ const hudFatigueValEl=document.getElementById('hudFatigueVal'),hudFatigueBarEl=d
 function syncProfileUI(){
 setText(hudFatigueValEl,fatigue>85?'Ersch\u00f6pft':(fatigue>60?'M\u00fcde':'Wach'));
 setStyle(hudFatigueBarEl,'width',Math.round(100-fatigue)+'%');
-const h=Math.round(health),st=Math.round(stamina),hu=Math.round(hunger),th=Math.round(thirst);
-setText(healthVal,h+' / 100');
-setStyle(healthBar,'width',h+'%');
-setStyle(healthBar,'background',h<30?'#d96868':'#a8c68d');
-setText(staminaVal,st+' / 100');setStyle(staminaBar,'width',st+'%');
-setText(hungerVal,hu+' / 100');
-setStyle(hungerBar,'width',hu+'%');
-setStyle(hungerBar,'background',hu<25?'#d97854':'#d6a868');
-setText(thirstVal,th+' / 100');
-setStyle(thirstBar,'width',th+'%');
-setStyle(thirstBar,'background',th<25?'#d96868':'#6ba8d6');
- const hudData={
-  health:[h,hudRefs.health,'#d97878'],
-  stamina:[st,hudRefs.stamina,'#8db8c4'],
-  hunger:[hu,hudRefs.hunger,hu<25?'#d97854':'#d6a868'],
-  thirst:[th,hudRefs.thirst,th<25?'#d96868':'#6ba8d6']
+ // Die festen Balkenfarben stehen im Stylesheet; nur Hunger und Durst wechseln die Farbe.
+ const hudStat=([val,bar],v,col)=>{
+  setText(val,String(v));setStyle(bar,'width',v+'%');
+  if(col)setStyle(bar,'background',col);
  };
- Object.values(hudData).forEach(([v,refs,col])=>{
-  setText(refs[0],String(v));
-  setStyle(refs[1],'width',v+'%');
-  setStyle(refs[1],'background',col);
- });
+ const hu=Math.round(hunger),th=Math.round(thirst);
+ hudStat(hudRefs.health,Math.round(health));
+ hudStat(hudRefs.stamina,Math.round(stamina));
+ hudStat(hudRefs.hunger,hu,hu<25?'#d97854':'#d6a868');
+ hudStat(hudRefs.thirst,th,th<25?'#d96868':'#6ba8d6');
  setText(leonBondVal,Math.round(leonBond)+' / 100');
  setText(sideDay,'TAG '+String(dayNumber()).padStart(2,'0'));
  const zoneNames={base:'M.E.G. BASIS',level0:'LEVEL 0',poolrooms:'LEVEL 37 \u00b7 POOLROOMS',fun:'LEVEL FUN'};
