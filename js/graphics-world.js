@@ -1,69 +1,12 @@
-/* LEVEL FUN: DEKO */
-const FUN_TABLES=[{x:18,y:5},{x:22,y:7},{x:21,y:20},{x:7,y:23}];
-function drawFunDecor(now){
- const balloons=[
-  {x:12,y:5,c:'#e85c8a'},{x:23,y:5,c:'#5db8e8'},{x:27,y:9,c:'#f0c85c'},
-  {x:8,y:21,c:'#8bd18a'},{x:28,y:21,c:'#bd83e8'},{x:36,y:7,c:'#e85c8a'}
- ];
- for(const b of balloons){
-  if(!exploredFunTiles.has(b.x+','+b.y))continue;
-  const x=b.x*tile+20,y=b.y*tile+18+Math.sin(now/500+b.x)*2;
-  ctx.strokeStyle='rgba(70,55,70,.7)';ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-3,y+22);ctx.stroke();
-  ctx.fillStyle=b.c;ctx.beginPath();ctx.ellipse(x,y,7,9,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-3,y-5,2,4);
- }
- for(const t of FUN_TABLES){
-  if(!exploredFunTiles.has(t.x+','+t.y))continue;
-  const tx=t.x*tile,ty=t.y*tile;
-  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(tx+1,ty+24,46,6);
-  ctx.fillStyle='#684333';ctx.fillRect(tx+2,ty+9,42,19);
-  ctx.fillStyle='#b98a64';ctx.fillRect(tx+2,ty+8,42,5);
-  ctx.fillStyle='#f0dfc8';ctx.fillRect(tx+4,ty+10,38,3);
-  ctx.fillStyle='#684333';ctx.fillRect(tx+6,ty+27,4,8);ctx.fillRect(tx+36,ty+27,4,8);
-  ctx.fillStyle='#f6d8b7';ctx.fillRect(tx+14,ty+1,18,9);
-  ctx.fillStyle='#e58ca8';ctx.fillRect(tx+13,ty,20,4);
-  ctx.fillStyle='#fff0d9';ctx.fillRect(tx+16,ty+4,14,2);
-  ctx.fillStyle='#f5d36a';ctx.fillRect(tx+18,ty-6,2,7);ctx.fillRect(tx+25,ty-6,2,7);
-  ctx.fillStyle='#ff9a54';ctx.fillRect(tx+18,ty-9,2,3);ctx.fillRect(tx+25,ty-9,2,3);
- }
- ctx.fillStyle='rgba(255,239,188,.9)';ctx.font='bold 11px system-ui';ctx.fillText('PARTY HALL',16*tile,2*tile+15);
- // Klar markierter Rueckweg direkt im Eingangsraum
- if(exploredFunTiles.has('3,3')||exploredFunTiles.has('4,3')){
-  const ex=3*tile,ey=3*tile,p=.72+Math.sin(now/260)*.22;
-  ctx.save();
-  ctx.fillStyle='rgba(25,12,30,.88)';ctx.fillRect(ex+5,ey+2,30,36);
-  ctx.strokeStyle='rgba(255,190,245,'+p+')';ctx.lineWidth=4;ctx.strokeRect(ex+4,ey+2,32,37);
-  ctx.fillStyle='rgba(210,105,205,.25)';ctx.fillRect(ex+9,ey+7,22,28);
-  ctx.fillStyle='#ffe0fa';ctx.font='bold 10px system-ui';ctx.textAlign='center';
-  ctx.fillText('LEVEL 0',ex+20,ey-5);ctx.fillText('E \u00b7 AUSGANG',ex+20,ey+51);
-  ctx.restore();
- }
-}
-
-/* WELT ZEICHNEN: TUEREN, BODEN, MOEBEL & GOLFKART */
+/* GEMEINSAME HELFER */
 const ease=t=>t*t*(3-2*t);
-function drawDoor(d){
-const px=d.x*tile,py=d.y*tile,e=ease(d.t);
-for(let i=0;i<(d.w||1);i++)drawBaseTile(d.x+i,d.y,false,'door');
-if(d.kind==='level0Gate'){drawSlidingGate(px,py,e);return;}
-if(d.kind==='rolltor'){drawRollerShutter(px,py,(d.w||1)*tile,e);return;}
-ctx.fillStyle='#3b2a1a';
-if(d.orient==='h'){
- ctx.fillRect(px,py+13,4,14);ctx.fillRect(px+36,py+13,4,14);
-}else{
- ctx.fillRect(px+13,py,14,4);ctx.fillRect(px+13,py+36,14,4);
+function hashTile(x,y){let h=(x*374761393+y*668265263)>>>0;h=((h^(h>>>13))*1274126177)>>>0;return (h^(h>>>16))>>>0}
+function visibleTileRange(w,h){
+ return {
+  x0:Math.max(0,Math.floor(camX/tile)),x1:Math.min(w,Math.ceil((camX+800)/tile)),
+  y0:Math.max(0,Math.floor(camY/tile)),y1:Math.min(h,Math.ceil((camY+520)/tile))
+ };
 }
-const hx=d.orient==='h'?px+3:px+20,hy=d.orient==='h'?py+20:py+3,len=34;
-ctx.save();ctx.translate(hx,hy);ctx.rotate((d.orient==='h'?0:Math.PI/2)+d.sw*e*Math.PI/2);
-ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(1,-3,len,10);
-ctx.fillStyle='#8b5a2b';ctx.fillRect(0,-5,len,9);
-ctx.strokeStyle='#4a2f17';ctx.lineWidth=1.5;ctx.strokeRect(0,-5,len,9);
-ctx.fillStyle='#a8723a';ctx.fillRect(3,-3,len-14,2);
-ctx.fillStyle='#e3c16f';ctx.beginPath();ctx.arc(len-5,0,2,0,Math.PI*2);ctx.fill();
-ctx.restore();
-ctx.fillStyle='#4a2f17';ctx.beginPath();ctx.arc(hx,hy,2.5,0,Math.PI*2);ctx.fill();
-}
-
 function drawHazardStripe(x,y,w,h){
 ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
 ctx.fillStyle='#d9b23a';ctx.fillRect(x,y,w,h);ctx.fillStyle='#262420';
@@ -72,43 +15,8 @@ for(let i=-h;i<w;i+=6){
 }
 ctx.restore();
 }
-// Garagen-Rolltor: Fuehrungsschienen an den Seiten, Wickelkasten oben. Der gerippte Stahlpanzer mit gestreifter
-// Unterkante rollt beim Oeffnen nach oben in den Kasten; die Lampe am Kasten zeigt Rot oder Gruen.
-function drawRollerShutter(px,py,w,e){
-ctx.fillStyle='#4a5357';ctx.fillRect(px,py+2,5,36);ctx.fillRect(px+w-5,py+2,5,36);
-ctx.fillStyle='#6b767a';ctx.fillRect(px+1,py+2,2,36);ctx.fillRect(px+w-4,py+2,2,36);
-const top=py+10,bot=py+37-e*27;
-if(bot-top>0.5){
- ctx.save();ctx.beginPath();ctx.rect(px+5,top,w-10,bot-top);ctx.clip();
- ctx.fillStyle='#8d989c';ctx.fillRect(px+5,top,w-10,bot-top);
- for(let y=bot-8;y>top-4;y-=4){
-  ctx.fillStyle='#a7b1b4';ctx.fillRect(px+5,y,w-10,1);ctx.fillStyle='#6f7a7e';ctx.fillRect(px+5,y+3,w-10,1);
- }
- ctx.restore();
- const sh=Math.min(4,bot-top);drawHazardStripe(px+5,bot-sh,w-10,sh);
-}
-ctx.fillStyle='#3a4246';ctx.fillRect(px+2,py+1,w-4,9);ctx.fillStyle='#5b666a';ctx.fillRect(px+2,py+1,w-4,2);
-ctx.fillStyle='#262c2f';ctx.fillRect(px+2,py+9,w-4,1);
-ctx.fillStyle=e>0.98?'#5fd068':'#d0493c';ctx.fillRect(px+w-12,py+4,4,3);
-}
-// Nordtor: zwei Stahlhaelften gleiten seitlich in die Wand; die Lampe darueber zeigt Rot (zu) oder Gruen (offen).
-function drawSlidingGate(px,py,e){
-ctx.fillStyle='#5d676a';ctx.fillRect(px+2,py+18,36,3);ctx.fillStyle='#8a9497';ctx.fillRect(px+2,py+18,36,1);
-const s=e*18;
-ctx.save();ctx.beginPath();ctx.rect(px+2,py+1,36,38);ctx.clip();
-for(const left of [true,false]){
- const x0=left?px+2-s:px+20+s;
- ctx.fillStyle='#7d898c';ctx.fillRect(x0,py+2,18,36);ctx.fillStyle='#95a1a3';ctx.fillRect(x0,py+2,18,3);
- ctx.fillStyle='#5f6a6d';ctx.fillRect(left?x0+16:x0,py+2,2,36);
- ctx.fillStyle='#4e585b';ctx.fillRect(x0+4,py+12,10,2);ctx.fillRect(x0+4,py+18,10,2);
- drawHazardStripe(x0,py+31,18,6);
-}
-ctx.restore();
-ctx.fillStyle='#3d4548';ctx.fillRect(px,py,2,40);ctx.fillRect(px+38,py,2,40);
-ctx.fillStyle=e>0.05?'#6fd36f':'#d64a3a';ctx.fillRect(px+17,py-3,6,3);
-}
 
-function hashTile(x,y){let h=(x*374761393+y*668265263)>>>0;h=((h^(h>>>13))*1274126177)>>>0;return (h^(h>>>16))>>>0}
+/* BASIS: BODEN & STATISCHE EBENE */
 function drawBaseTile(x,y,isWall,ov,g=ctx){
 const px=x*tile,py=y*tile,h=hashTile(x,y);
 const F=(c,a,b,w,hh)=>{g.fillStyle=c;g.fillRect(px+a,py+b,w,hh)};
@@ -151,6 +59,75 @@ if(st==='wood'){
  if(h%7===0)F('rgba(0,0,0,.05)',0,0,40,40);
  F('#c1c1a3',3,3,12,2);
 }}
+let baseLayer=null;
+function baseFloorLayer(){
+ if(!baseLayer){
+  baseLayer=document.createElement('canvas');baseLayer.width=W*tile;baseLayer.height=H*tile;
+  const g=baseLayer.getContext('2d');
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawBaseTile(x,y,map[y][x]==='#',undefined,g);
+ }
+ return baseLayer;
+}
+
+/* BASIS: TUEREN & TORE */
+function drawDoor(d){
+const px=d.x*tile,py=d.y*tile,e=ease(d.t);
+for(let i=0;i<(d.w||1);i++)drawBaseTile(d.x+i,d.y,false,'door');
+if(d.kind==='level0Gate'){drawSlidingGate(px,py,e);return;}
+if(d.kind==='rolltor'){drawRollerShutter(px,py,(d.w||1)*tile,e);return;}
+ctx.fillStyle='#3b2a1a';
+if(d.orient==='h'){
+ ctx.fillRect(px,py+13,4,14);ctx.fillRect(px+36,py+13,4,14);
+}else{
+ ctx.fillRect(px+13,py,14,4);ctx.fillRect(px+13,py+36,14,4);
+}
+const hx=d.orient==='h'?px+3:px+20,hy=d.orient==='h'?py+20:py+3,len=34;
+ctx.save();ctx.translate(hx,hy);ctx.rotate((d.orient==='h'?0:Math.PI/2)+d.sw*e*Math.PI/2);
+ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(1,-3,len,10);
+ctx.fillStyle='#8b5a2b';ctx.fillRect(0,-5,len,9);
+ctx.strokeStyle='#4a2f17';ctx.lineWidth=1.5;ctx.strokeRect(0,-5,len,9);
+ctx.fillStyle='#a8723a';ctx.fillRect(3,-3,len-14,2);
+ctx.fillStyle='#e3c16f';ctx.beginPath();ctx.arc(len-5,0,2,0,Math.PI*2);ctx.fill();
+ctx.restore();
+ctx.fillStyle='#4a2f17';ctx.beginPath();ctx.arc(hx,hy,2.5,0,Math.PI*2);ctx.fill();
+}
+// Garagen-Rolltor: Fuehrungsschienen an den Seiten, Wickelkasten oben. Der gerippte Stahlpanzer mit gestreifter
+// Unterkante rollt beim Oeffnen nach oben in den Kasten; die Lampe am Kasten zeigt Rot oder Gruen.
+function drawRollerShutter(px,py,w,e){
+ctx.fillStyle='#4a5357';ctx.fillRect(px,py+2,5,36);ctx.fillRect(px+w-5,py+2,5,36);
+ctx.fillStyle='#6b767a';ctx.fillRect(px+1,py+2,2,36);ctx.fillRect(px+w-4,py+2,2,36);
+const top=py+10,bot=py+37-e*27;
+if(bot-top>0.5){
+ ctx.save();ctx.beginPath();ctx.rect(px+5,top,w-10,bot-top);ctx.clip();
+ ctx.fillStyle='#8d989c';ctx.fillRect(px+5,top,w-10,bot-top);
+ for(let y=bot-8;y>top-4;y-=4){
+  ctx.fillStyle='#a7b1b4';ctx.fillRect(px+5,y,w-10,1);ctx.fillStyle='#6f7a7e';ctx.fillRect(px+5,y+3,w-10,1);
+ }
+ ctx.restore();
+ const sh=Math.min(4,bot-top);drawHazardStripe(px+5,bot-sh,w-10,sh);
+}
+ctx.fillStyle='#3a4246';ctx.fillRect(px+2,py+1,w-4,9);ctx.fillStyle='#5b666a';ctx.fillRect(px+2,py+1,w-4,2);
+ctx.fillStyle='#262c2f';ctx.fillRect(px+2,py+9,w-4,1);
+ctx.fillStyle=e>0.98?'#5fd068':'#d0493c';ctx.fillRect(px+w-12,py+4,4,3);
+}
+// Nordtor: zwei Stahlhaelften gleiten seitlich in die Wand; die Lampe darueber zeigt Rot (zu) oder Gruen (offen).
+function drawSlidingGate(px,py,e){
+ctx.fillStyle='#5d676a';ctx.fillRect(px+2,py+18,36,3);ctx.fillStyle='#8a9497';ctx.fillRect(px+2,py+18,36,1);
+const s=e*18;
+ctx.save();ctx.beginPath();ctx.rect(px+2,py+1,36,38);ctx.clip();
+for(const left of [true,false]){
+ const x0=left?px+2-s:px+20+s;
+ ctx.fillStyle='#7d898c';ctx.fillRect(x0,py+2,18,36);ctx.fillStyle='#95a1a3';ctx.fillRect(x0,py+2,18,3);
+ ctx.fillStyle='#5f6a6d';ctx.fillRect(left?x0+16:x0,py+2,2,36);
+ ctx.fillStyle='#4e585b';ctx.fillRect(x0+4,py+12,10,2);ctx.fillRect(x0+4,py+18,10,2);
+ drawHazardStripe(x0,py+31,18,6);
+}
+ctx.restore();
+ctx.fillStyle='#3d4548';ctx.fillRect(px,py,2,40);ctx.fillRect(px+38,py,2,40);
+ctx.fillStyle=e>0.05?'#6fd36f':'#d64a3a';ctx.fillRect(px+17,py-3,6,3);
+}
+
+/* GOLFKART */
 // Offenes M.E.G.-Golfkart von oben, Front nach -y: 32 x 60 Punkte (0,8 x 1,5 m). empty: geparkt, ohne Fahrer.
 function drawGolfKartWorld(x,y,a,passenger,empty){
  ctx.save();ctx.translate(x,y);ctx.rotate(a);
@@ -176,93 +153,7 @@ function drawGolfKartWorld(x,y,a,passenger,empty){
  ctx.restore();
 }
 
-/* BIBLIOTHEK & KANTINE: MOEBEL UND ANZEIGEN */
-const BOOK_COLS=['#a14f4a','#4f7a9a','#c8b062','#5c8a63','#8a6fa5'];
-// Feste Zufallsfolge je Regal, damit die Buecher in jedem Bild gleich stehen.
-function bookRng(p){
- let s=hashTile(p.tx*7+3,p.ty*13+1)|1;
- return n=>{s=(Math.imul(s,1103515245)+12345)>>>0;return (s>>>16)%n}
-}
-// Breites Regal von vorn mit zwei Faechern, schmales Regal an der Seitenwand von oben
-// (face: offene Seite 'w' oder 'e').
-// Buecher als schlichte Farbbloecke in Gruppen, passend zu den uebrigen Moebeln.
-function drawBookcase(p,pw,ph,F){
- const R=bookRng(p);
- F('#3f372f',0,0,pw,ph);
- if(pw>=ph){
-  const rh=Math.floor((ph-6)/2);
-  for(let r=0;r<2;r++){const y0=3+r*(rh+1);F('#2a241e',3,y0,pw-6,rh);
-   for(let x=4;x<pw-5;){
-    const n=2+R(3),w=Math.min(n*5,pw-5-x),c=BOOK_COLS[R(BOOK_COLS.length)];
-    const by=y0+2+R(2);
-    F(c,x,by,w,y0+rh-by);
-    for(let i=5;i<w;i+=5)F('rgba(0,0,0,.22)',x+i-1,by,1,y0+rh-by);
-    x+=w+1+(R(5)===0?4:0);
-   }
-  }
- }else{
-  const back=p.face==='e'?0:pw-6;F('#58503f',back,2,6,ph-4);
-  for(let y=3;y<ph-4;){
-   const n=2+R(3),t=Math.min(n*5,ph-4-y),c=BOOK_COLS[R(BOOK_COLS.length)];
-   const bx=p.face==='e'?6:3,bl=pw-11-R(3);
-   F(c,bx,y,bl,t);
-   for(let i=5;i<t;i+=5)F('rgba(0,0,0,.22)',bx,y+i-1,bl,1);
-   y+=t+1+(R(5)===0?4:0);
-  }
- }
- for(let i=40;i<Math.max(pw,ph);i+=40)if(pw>=ph)F('#3f372f',i-1,2,2,ph-4);else F('#3f372f',2,i-1,pw-4,2);
-}
-// Lesetisch mit gruener Lederauflage, Bankerlampen und offenen Buechern.
-function drawReadTable(pw,ph,F){
- F('#3a2516',0,3,pw,ph-4);F('#6e4a2e',1,2,pw-2,ph-6);F('#8a6640',2,3,pw-4,1);
- F('#34503a',5,7,pw-10,ph-16);F('#41604a',5,7,pw-10,1);
- const n=Math.max(1,Math.round(pw/80));
- for(let i=0;i<n;i++){const cx=Math.round(pw*(i+.5)/n),cy=Math.round(ph/2)-2;
-  F('rgba(255,226,150,.18)',cx-14,cy-6,28,16);
-  F('#f0e8d0',cx-22,cy+2,9,7);F('#e2d8bc',cx-14,cy+2,9,7);F('#9a8a6a',cx-14,cy+2,1,7);
-  F('#a07a30',cx+8,cy+5,8,3);F('#c9a44a',cx+11,cy-1,2,6);
-  F('#245a32',cx+5,cy-5,14,5);F('#3f8a4c',cx+6,cy-5,12,1);F('#ffe9a8',cx+7,cy,10,1);
- }
-}
-// Empfangspult aus Holz mit dem Bibliotheksbuch, Klingel und Buecherstapel.
-function drawLibDesk(pw,ph,F){
- const top=Math.round(ph*.55);
- F('#3a2516',0,1,pw,ph-1);F('#8a6640',0,1,pw,top);F('#a07a4c',0,1,pw,2);F('#6e4a2e',0,top-1,pw,2);
- F('#4e3622',0,top+1,pw,ph-top-2);for(let x=4;x<pw-8;x+=18)F('#5e4329',x,top+4,14,ph-top-8);
- F('#f4edda',pw/2-10,5,20,12);F('#e7dec5',pw/2,5,10,12);F('#5c3828',pw/2-11,4,22,1);F('#7c6747',pw/2,5,1,12);
- F('#c9b48a',pw/2-7,8,6,1);F('#c9b48a',pw/2-7,11,5,1);F('#c9b48a',pw/2+3,8,5,1);
- F('#c9a44a',pw-14,8,7,4);F('#e8cc6a',pw-12,6,3,2);
- F('#2f5a7a',5,10,12,3);F('#8e2f35',6,7,11,3);F('#b0893a',5,4,12,3);
-}
-function drawCatalog(pw,ph,F){
- F('#3a2516',3,1,pw-6,ph-2);F('#6e4a2e',4,2,pw-8,ph-4);
- for(let r=0;r<5;r++)for(let c=0;c<3;c++){
-  const x=6+c*10,y=4+r*7;
-  F('#8a6640',x,y,8,5);F('#efe4c4',x+2,y+1,4,2);F('#c9a44a',x+3,y+3,2,1);
- }
-}
-// Kantine: zur Essenszeit dampfen offene Toepfe und das Schild "WARMES ESSEN" leuchtet,
-// sonst Deckel drauf und Schild aus.
-function drawCanteenSign(now){
- const m=currentMeal(),x=35*tile,y=1*tile;
- for(const px of [x+50,x+73,x+96]){
-  ctx.fillStyle='#4a5052';ctx.fillRect(px,y+2,21,11);ctx.fillStyle='#9aa4a6';ctx.fillRect(px+1,y+3,19,9);
-  if(m){
-   ctx.fillStyle=px===x+50?'#c8763a':(px===x+73?'#e2c25a':'#7a9a4a');ctx.fillRect(px+3,y+5,15,6);
-   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(px+4,y+5,6,1);
-   for(let i=0;i<5;i++){const ph=((now/1700)+i/5+px*.013)%1,sx=px+10+Math.sin(now/500+i*2+px)*4*ph,sy=y+4-ph*34;
-    ctx.fillStyle='rgba(240,240,235,'+(0.42*(1-ph)).toFixed(3)+')';
-    ctx.beginPath();ctx.arc(sx,sy,3+ph*6,0,Math.PI*2);ctx.fill();}
-  }
-  else{ctx.fillStyle='#b8c0c2';ctx.fillRect(px+2,y+4,17,7);ctx.fillStyle='#6a7274';ctx.fillRect(px+8,y+3,4,2);}
- }
- const bx=x+8,by=9;
- if(m){ctx.fillStyle='rgba(255,190,90,.22)';ctx.fillRect(bx-8,by-4,120,44);}
- ctx.fillStyle='#2a2a2a';ctx.fillRect(bx,by,104,22);ctx.fillStyle=m?'#ffd27a':'#5a5446';ctx.fillRect(bx+2,by+2,100,18);
- ctx.textAlign='center';ctx.font='bold 10px system-ui';ctx.fillStyle=m?'#7a2a10':'#3a362c';
- ctx.fillText(m?'WARMES ESSEN':'K\u00dcCHE ZU',bx+52,by+15);ctx.textAlign='left';
-}
-
+/* BASIS: MOEBEL */
 // Statische Zeichenreihenfolge einmal berechnen statt sie pro Frame neu zu sortieren.
 // Teppiche und Matten zuerst, dann die uebrigen begehbaren Moebel, zuletzt die festen; je Gruppe von oben nach unten.
 const propLayer=p=>p.kind==='rug'||p.kind==='mat'?0:(p.solid?2:1);
@@ -438,6 +329,113 @@ function drawClutter(p,F){
  }
 }
 
+/* BIBLIOTHEK: MOEBEL */
+const BOOK_COLS=['#a14f4a','#4f7a9a','#c8b062','#5c8a63','#8a6fa5'];
+// Feste Zufallsfolge je Regal, damit die Buecher in jedem Bild gleich stehen.
+function bookRng(p){
+ let s=hashTile(p.tx*7+3,p.ty*13+1)|1;
+ return n=>{s=(Math.imul(s,1103515245)+12345)>>>0;return (s>>>16)%n}
+}
+// Breites Regal von vorn mit zwei Faechern, schmales Regal an der Seitenwand von oben
+// (face: offene Seite 'w' oder 'e').
+// Buecher als schlichte Farbbloecke in Gruppen, passend zu den uebrigen Moebeln.
+function drawBookcase(p,pw,ph,F){
+ const R=bookRng(p);
+ F('#3f372f',0,0,pw,ph);
+ if(pw>=ph){
+  const rh=Math.floor((ph-6)/2);
+  for(let r=0;r<2;r++){const y0=3+r*(rh+1);F('#2a241e',3,y0,pw-6,rh);
+   for(let x=4;x<pw-5;){
+    const n=2+R(3),w=Math.min(n*5,pw-5-x),c=BOOK_COLS[R(BOOK_COLS.length)];
+    const by=y0+2+R(2);
+    F(c,x,by,w,y0+rh-by);
+    for(let i=5;i<w;i+=5)F('rgba(0,0,0,.22)',x+i-1,by,1,y0+rh-by);
+    x+=w+1+(R(5)===0?4:0);
+   }
+  }
+ }else{
+  const back=p.face==='e'?0:pw-6;F('#58503f',back,2,6,ph-4);
+  for(let y=3;y<ph-4;){
+   const n=2+R(3),t=Math.min(n*5,ph-4-y),c=BOOK_COLS[R(BOOK_COLS.length)];
+   const bx=p.face==='e'?6:3,bl=pw-11-R(3);
+   F(c,bx,y,bl,t);
+   for(let i=5;i<t;i+=5)F('rgba(0,0,0,.22)',bx,y+i-1,bl,1);
+   y+=t+1+(R(5)===0?4:0);
+  }
+ }
+ for(let i=40;i<Math.max(pw,ph);i+=40)if(pw>=ph)F('#3f372f',i-1,2,2,ph-4);else F('#3f372f',2,i-1,pw-4,2);
+}
+// Lesetisch mit gruener Lederauflage, Bankerlampen und offenen Buechern.
+function drawReadTable(pw,ph,F){
+ F('#3a2516',0,3,pw,ph-4);F('#6e4a2e',1,2,pw-2,ph-6);F('#8a6640',2,3,pw-4,1);
+ F('#34503a',5,7,pw-10,ph-16);F('#41604a',5,7,pw-10,1);
+ const n=Math.max(1,Math.round(pw/80));
+ for(let i=0;i<n;i++){const cx=Math.round(pw*(i+.5)/n),cy=Math.round(ph/2)-2;
+  F('rgba(255,226,150,.18)',cx-14,cy-6,28,16);
+  F('#f0e8d0',cx-22,cy+2,9,7);F('#e2d8bc',cx-14,cy+2,9,7);F('#9a8a6a',cx-14,cy+2,1,7);
+  F('#a07a30',cx+8,cy+5,8,3);F('#c9a44a',cx+11,cy-1,2,6);
+  F('#245a32',cx+5,cy-5,14,5);F('#3f8a4c',cx+6,cy-5,12,1);F('#ffe9a8',cx+7,cy,10,1);
+ }
+}
+// Empfangspult aus Holz mit dem Bibliotheksbuch, Klingel und Buecherstapel.
+function drawLibDesk(pw,ph,F){
+ const top=Math.round(ph*.55);
+ F('#3a2516',0,1,pw,ph-1);F('#8a6640',0,1,pw,top);F('#a07a4c',0,1,pw,2);F('#6e4a2e',0,top-1,pw,2);
+ F('#4e3622',0,top+1,pw,ph-top-2);for(let x=4;x<pw-8;x+=18)F('#5e4329',x,top+4,14,ph-top-8);
+ F('#f4edda',pw/2-10,5,20,12);F('#e7dec5',pw/2,5,10,12);F('#5c3828',pw/2-11,4,22,1);F('#7c6747',pw/2,5,1,12);
+ F('#c9b48a',pw/2-7,8,6,1);F('#c9b48a',pw/2-7,11,5,1);F('#c9b48a',pw/2+3,8,5,1);
+ F('#c9a44a',pw-14,8,7,4);F('#e8cc6a',pw-12,6,3,2);
+ F('#2f5a7a',5,10,12,3);F('#8e2f35',6,7,11,3);F('#b0893a',5,4,12,3);
+}
+function drawCatalog(pw,ph,F){
+ F('#3a2516',3,1,pw-6,ph-2);F('#6e4a2e',4,2,pw-8,ph-4);
+ for(let r=0;r<5;r++)for(let c=0;c<3;c++){
+  const x=6+c*10,y=4+r*7;
+  F('#8a6640',x,y,8,5);F('#efe4c4',x+2,y+1,4,2);F('#c9a44a',x+3,y+3,2,1);
+ }
+}
+
+/* BASIS: KANTINENSCHILD, BIBLIOTHEKSEINGANG & OELWECHSEL */
+// Kantine: zur Essenszeit dampfen offene Toepfe und das Schild "WARMES ESSEN" leuchtet,
+// sonst Deckel drauf und Schild aus.
+function drawCanteenSign(now){
+ const m=currentMeal(),x=35*tile,y=1*tile;
+ for(const px of [x+50,x+73,x+96]){
+  ctx.fillStyle='#4a5052';ctx.fillRect(px,y+2,21,11);ctx.fillStyle='#9aa4a6';ctx.fillRect(px+1,y+3,19,9);
+  if(m){
+   ctx.fillStyle=px===x+50?'#c8763a':(px===x+73?'#e2c25a':'#7a9a4a');ctx.fillRect(px+3,y+5,15,6);
+   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(px+4,y+5,6,1);
+   for(let i=0;i<5;i++){const ph=((now/1700)+i/5+px*.013)%1,sx=px+10+Math.sin(now/500+i*2+px)*4*ph,sy=y+4-ph*34;
+    ctx.fillStyle='rgba(240,240,235,'+(0.42*(1-ph)).toFixed(3)+')';
+    ctx.beginPath();ctx.arc(sx,sy,3+ph*6,0,Math.PI*2);ctx.fill();}
+  }
+  else{ctx.fillStyle='#b8c0c2';ctx.fillRect(px+2,y+4,17,7);ctx.fillStyle='#6a7274';ctx.fillRect(px+8,y+3,4,2);}
+ }
+ const bx=x+8,by=9;
+ if(m){ctx.fillStyle='rgba(255,190,90,.22)';ctx.fillRect(bx-8,by-4,120,44);}
+ ctx.fillStyle='#2a2a2a';ctx.fillRect(bx,by,104,22);ctx.fillStyle=m?'#ffd27a':'#5a5446';ctx.fillRect(bx+2,by+2,100,18);
+ ctx.textAlign='center';ctx.font='bold 10px system-ui';ctx.fillStyle=m?'#7a2a10':'#3a362c';
+ ctx.fillText(m?'WARMES ESSEN':'K\u00dcCHE ZU',bx+52,by+15);ctx.textAlign='left';
+}
+// Schriftzug auf der Eingangsmatte.
+function drawLibraryEntrance(){
+ ctx.fillStyle='#e8cf8a';ctx.font='bold 9px system-ui';ctx.textAlign='center';
+ ctx.fillText('BIBLIOTHEK',50.5*tile,14.5*tile+3);ctx.textAlign='left';
+}
+function drawRobertOilChange(now){
+ if(robertOilChangeEventTimer<=0||worldZone!=='base')return;
+ const x=50.4*tile,y=22.1*tile;
+ ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(x+1,y+18,44,5);
+ ctx.fillStyle='#30383a';ctx.fillRect(x,y+10,46,9);ctx.fillStyle='#59666a';ctx.fillRect(x+3,y+11,40,5);
+ ctx.fillStyle='#171b1c';ctx.fillRect(x+8,y+12,29,3);
+ ctx.fillStyle='#d29a37';ctx.fillRect(x+51,y+1,13,19);ctx.fillStyle='#edc45b';ctx.fillRect(x+54,y-3,7,5);
+ ctx.fillStyle='#4a3420';ctx.fillRect(x+54,y+7,7,8);
+ ctx.fillStyle='#aab4b1';ctx.fillRect(x+27,y+1,22,3);ctx.fillRect(x+36,y-4,4,12);
+ const drip=(Math.sin(now/170)+1)*2;ctx.fillStyle='#1b1b16';ctx.fillRect(x+19,y+5+drip,3,4);
+ ctx.fillStyle='#f2d18a';ctx.font='bold 10px system-ui';
+ ctx.fillText('\u00d6LWECHSEL \u00b7 '+Math.ceil(robertOilChangeEventTimer)+'s',x-8,y+38);
+}
+
 /* KACHELN DER HINTERRAEUME */
 // Eine Kachel der Hinterraeume (Boden, Wand, Wasser oder Unerkundetes) auf den Kontext k, in Spielkoordinaten.
 function drawZoneTile(k,g,x,y){
@@ -517,6 +515,32 @@ if(worldZone==='poolrooms'){
   }
  }
 }
+}
+function drawLevel0Detail(x,y,isWall,k=ctx){
+ const h=hashTile(x+7,y+3),px=x*tile,py=y*tile;
+ if(isWall){
+  if(h%19===0){
+   // Steckdosen nur an der Wandkante zum Gang: unten ueber der Fussleiste oder seitlich am Gang.
+   const open=(xx,yy)=>!!MAP0[yy]&&MAP0[yy][xx]!==undefined&&MAP0[yy][xx]!=='#';
+   k.fillStyle='#e8e2c4';
+   if(open(x,y+1)){
+    k.fillRect(px+16,py+27,8,6);k.fillStyle='#7a7250';k.fillRect(px+18,py+29,1,2);k.fillRect(px+21,py+29,1,2);
+   }
+   else if(open(x+1,y)||open(x-1,y)){
+    const sx=open(x+1,y)?px+33:px+1;
+    k.fillRect(sx,py+16,6,8);k.fillStyle='#7a7250';k.fillRect(sx+2,py+18,2,1);k.fillRect(sx+2,py+21,2,1);
+   }
+  }
+  else if(h%23===0){
+   k.fillStyle='#5f5838';k.fillRect(px+10,py+6,20,8);
+   k.fillStyle='#3f3a24';for(let i=0;i<4;i++)k.fillRect(px+11,py+7+i*2,18,1);
+  }
+ }else if(h%29===0){
+  k.fillStyle='rgba(60,70,50,.17)';k.beginPath();k.ellipse(px+20,py+22,13,7,0,0,Math.PI*2);k.fill();
+ }else if(h%37===3){
+  k.fillStyle='rgba(150,170,175,.22)';k.fillRect(px+6,py+29,14,3);
+  k.fillStyle='rgba(255,255,240,.18)';k.fillRect(px+8,py+29,4,1);
+ }
 }
 
 /* GESPEICHERTE KACHELEBENE DER HINTERRAEUME */
@@ -608,284 +632,7 @@ ctx.drawImage(ztCanvas,(cxr-ztX*tile)*RENDER_SCALE,(cyr-ztY*tile)*RENDER_SCALE,8
 ctx.imageSmoothingEnabled=true;
 }
 
-/* SCHREI-EFFEKT & LAMPENLICHT IN LEVEL 0 */
-function drawShoutEffect(){
-if(shoutEffectTimer<=0)return;
-const p=1-shoutEffectTimer/1.1;
-const px=player.x*tile,py=player.y*tile;
-ctx.save();
-ctx.strokeStyle='rgba(125,225,135,'+(1-p)*0.75+')';
-ctx.lineWidth=2.5;
-ctx.beginPath();ctx.arc(px,py,18+p*135,0,Math.PI*2);ctx.stroke();
-ctx.fillStyle='#248a3d';
-ctx.fillRect(Math.round(px)-12,Math.round(py)-42,24,15);
-ctx.fillStyle='#eaffec';
-ctx.font='bold 11px system-ui';
-ctx.textAlign='center';
-ctx.fillText('!!!',Math.round(px),Math.round(py)-31);
-ctx.restore();
-}
-// Ein vorgezeichnetes Lampen-Sprite; das Flackern steuert nur globalAlpha (f/1.2 bleibt unter 1).
-let level0LightSprite=null;
-function makeLevel0LightSprite(){
- const cv=document.createElement('canvas');cv.width=cv.height=164*RENDER_SCALE;
- const g=cv.getContext('2d');g.scale(RENDER_SCALE,RENDER_SCALE);
- const rad=g.createRadialGradient(82,82,4,82,82,82);
- rad.addColorStop(0,'rgba(255,244,185,.264)');rad.addColorStop(1,'rgba(255,244,185,0)');
- g.fillStyle=rad;g.beginPath();g.arc(82,82,82,0,Math.PI*2);g.fill();
- g.fillStyle='rgba(250,245,210,.696)';g.fillRect(73,65,18,4);
- return cv;
-}
-function drawLevel0Lighting(now){
- if(!level0LightSprite)level0LightSprite=makeLevel0LightSprite();
- const lights=[[6,3],[14,3],[10,9],[23,4],[32,8],[43,15],[53,16],[49,29],[58,34]];
- lights.forEach(([lx,ly],idx)=>{
-  if(isDarkTile(lx,ly))return;
-  const px=lx*tile+20,py=ly*tile+20;
-  if(px<camX-90||py<camY-90||px>camX+890||py>camY+610)return;
-  if(!hdGraphicsEnabled){ctx.fillStyle='rgba(250,245,210,.58)';ctx.fillRect(px-9,py-17,18,4);return;}
-  const baseF=.92+Math.sin(now/620+idx*2.1)*.06,extraF=flickerBoost>0?Math.sin(now/55+idx)*.18:0,
-   f=Math.max(.4,baseF+extraF);
-  ctx.globalAlpha=f/1.2;ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(level0LightSprite,px-82,py-82,164,164);ctx.imageSmoothingEnabled=true;
- });
- ctx.globalAlpha=1;
-}
-
-/* NEONROEHREN-FLACKERN (NUR DARSTELLUNG) */
-// Selten setzt eine Roehre kurz aus: in der Nordtor-Schleuse am Tor und in Ecken von Level 0.
-// Reiner Bildeffekt mit Math.random und Bildzeit, er beruehrt den Spielzustand nicht.
-const neonFlicker={zone:'',next:0,until:0,toggle:0,on:true,x:0,y:0};
-let neonDarkSprite=null;
-function makeNeonDarkSprite(){
- const cv=document.createElement('canvas');cv.width=cv.height=150*RENDER_SCALE;
- const g=cv.getContext('2d');g.scale(RENDER_SCALE,RENDER_SCALE);
- const rad=g.createRadialGradient(75,75,6,75,75,75);
- rad.addColorStop(0,'rgba(12,10,4,.5)');rad.addColorStop(.55,'rgba(12,10,4,.26)');rad.addColorStop(1,'rgba(12,10,4,0)');
- g.fillStyle=rad;g.fillRect(0,0,150,150);
- return cv;
-}
-function pickLevel0NeonCorner(){
- const x0=Math.floor(camX/tile),y0=Math.floor(camY/tile),found=[];
- for(let y=y0+1;y<y0+12;y++)for(let x=x0+1;x<x0+19;x++){
-  if(isTileBlocked(x,y,'level0')||isDarkTile(x,y))continue;
-  const l=isTileBlocked(x-1,y,'level0'),r=isTileBlocked(x+1,y,'level0'),
-   u=isTileBlocked(x,y-1,'level0'),d=isTileBlocked(x,y+1,'level0');
-  if((l||r)&&(u||d))found.push({x,y,l,u});
- }
- if(!found.length)return null;
- const c=found[Math.floor(Math.random()*found.length)];
- return {x:(c.x+(c.l?0.15:0.85))*tile,y:(c.y+(c.u?0.15:0.85))*tile};
-}
-function drawNeonFlicker(now){
- const f=neonFlicker,zone=worldZone;
- if(zone!=='base'&&zone!=='level0'){f.zone='';return;}
- const sx=9*tile,sy=1*tile,sw=4*tile,sh=5*tile;
- const inSchleuse=zone==='base'&&!(sx+sw<camX||sy+sh<camY||sx>camX+800||sy>camY+520);
- if(f.zone!==zone){f.zone=zone;f.until=0;f.on=true;f.next=now+20000+Math.random()*40000;}
- if(inSchleuse){
-  ctx.fillStyle='rgba(205,235,240,.85)';ctx.fillRect(sx+tile+4,sy+3,tile*2-8,4);
-  if(f.on){ctx.fillStyle='rgba(205,235,240,.10)';ctx.fillRect(sx,sy,sw,tile*2);}
- }
- if(now>=f.until&&now>=f.next){
-  f.next=now+45000+Math.random()*75000;
-  if(zone==='base'){if(!inSchleuse)return;f.x=sx+sw/2;f.y=sy+tile;}
-  else{const c=pickLevel0NeonCorner();if(!c)return;f.x=c.x;f.y=c.y;}
-  f.until=now+400+Math.random()*1200;f.toggle=now;f.on=true;
-  playSfx('neon');
- }
- if(now>=f.until){f.on=true;return;}
- if(now>=f.toggle){f.on=!f.on;f.toggle=now+(f.on?30+Math.random()*120:40+Math.random()*180);}
- if(zone==='base'){
-  if(!inSchleuse)return;
-  if(!f.on){
-   ctx.fillStyle='rgba(14,16,20,.42)';ctx.fillRect(sx,sy,sw,sh);
-   ctx.fillStyle='rgba(60,70,72,.9)';ctx.fillRect(sx+tile+4,sy+3,tile*2-8,4);
-  }
-  return;
- }
- if(f.x<camX-120||f.y<camY-120||f.x>camX+920||f.y>camY+640)return;
- if(!neonDarkSprite)neonDarkSprite=makeNeonDarkSprite();
- if(!level0LightSprite)level0LightSprite=makeLevel0LightSprite();
- ctx.imageSmoothingEnabled=false;
- if(f.on){ctx.globalAlpha=.5;ctx.drawImage(level0LightSprite,f.x-82,f.y-82,164,164);}
- else ctx.drawImage(neonDarkSprite,f.x-75,f.y-75,150,150);
- ctx.globalAlpha=1;ctx.imageSmoothingEnabled=true;
-}
-
-function drawLevel0Extras(now){
-// Zonentoenung und Fallgruben liegen in der gespeicherten Kachelebene (drawZoneTileLayer).
-
-drawLevel0Doors();
-drawLevel0Furniture();
-drawLevel0Lighting(now);
-
-const markers=[
- [19,6,'SEKTOR 0-B \u2192'],[9,19,'\u2193 TIEFE 0-C'],[31,7,'ARCHIV'],[9,8,'GARAGE / BASE'],
- [53,33,'LEVEL 37 \u2192']
-];
-ctx.fillStyle='rgba(66,58,28,.75)';ctx.font='bold 10px system-ui';
-markers.forEach(([mx,my,label])=>ctx.fillText(label,mx*tile+4,my*tile+24));
-
-// Rueckweg-Schleuse ('R')
-const ex=level0Exit();
-if(ex){
-const px=ex.x*tile,py=ex.y*tile,pulse=.65+Math.sin(now/320)*.25;
-ctx.fillStyle='#2b4636';ctx.fillRect(px+3,py+3,34,34);
-ctx.strokeStyle='rgba(184,212,155,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
-ctx.fillStyle='#b8d49b';ctx.font='bold 10px system-ui';ctx.textAlign='center';
-ctx.fillText(kartMode?'GARAGE':'BASIS',px+20,py+17);ctx.fillText(kartMode?'PARKEN + E':'\u2190 E \u2192',px+20,py+29);
-ctx.textAlign='left';ctx.lineWidth=1;
-}
-
-// Uebergang zu Level Fun ('F')
-if(funPortal){
- const px=funPortal.x*tile,py=funPortal.y*tile,pulse=.65+Math.sin(now/250)*.25;
- ctx.fillStyle='#6b315e';ctx.fillRect(px+3,py+3,34,34);
- ctx.strokeStyle='rgba(255,155,225,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
- ctx.fillStyle='#ffe0f5';ctx.font='bold 9px system-ui';ctx.textAlign='center';
- ctx.fillText('LEVEL',px+20,py+16);ctx.fillText('FUN',px+20,py+28);
- ctx.textAlign='left';ctx.lineWidth=1;
-}
-
-// Uebergang zu Level 37 -- Poolrooms ('P')
-if(poolPortal){
-const px=poolPortal.x*tile,py=poolPortal.y*tile,pulse=.65+Math.sin(now/280)*.25;
-ctx.fillStyle='#195461';ctx.fillRect(px+3,py+3,34,34);
-ctx.strokeStyle='rgba(130,235,245,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
-ctx.fillStyle='#9cf6ff';ctx.font='bold 9px system-ui';ctx.textAlign='center';
-ctx.fillText('LVL 37',px+20,py+17);ctx.fillText('POOLS',px+20,py+29);
-ctx.textAlign='left';ctx.lineWidth=1;
-}
-
-drawSmilerSprite(now);
-
-drawSoftDarkZones();
-
-drawLevel0Light(now);
-drawShoutEffect();
-}
-/* POOLROOMS-SZENE ZEICHNEN (TUERKISFARBENES WASSER, TIEFE & TREPPEN) */
-function drawPoolBoatWorld(){
- if(worldZone!=='poolrooms'||!poolBoat)return;
- const al=poolBoatMode?1:seenAlpha(poolBoat.x,poolBoat.y);
- if(al<=0.01)return;
- const x=(poolBoatMode?player.x:poolBoat.x)*tile,y=(poolBoatMode?player.y:poolBoat.y)*tile;
- const heading=Number.isFinite(poolBoat.heading)?poolBoat.heading:-Math.PI/2;
- ctx.save();ctx.globalAlpha*=al;ctx.translate(x,y);ctx.rotate(heading+Math.PI/2);
- ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(2,8,19,29,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#b9a36e';ctx.beginPath();ctx.moveTo(0,-31);ctx.quadraticCurveTo(17,-19,17,17);
- ctx.quadraticCurveTo(0,31,-17,17);ctx.quadraticCurveTo(-17,-19,0,-31);ctx.fill();
- ctx.strokeStyle='#594d36';ctx.lineWidth=2;ctx.stroke();
- ctx.fillStyle='#456b78';ctx.fillRect(-11,-12,22,22);
- ctx.fillStyle='#d9e7d5';ctx.fillRect(-8,-8,16,13);
- ctx.fillStyle='#7b6040';ctx.fillRect(-12,10,24,4);
- ctx.fillStyle='#e7d9a8';ctx.fillRect(-2,-24,4,8);
- ctx.restore();
-}
-function drawPoolroomsExtras(now){
-const vr=visibleTileRange(WP,HP);
-for(let y=vr.y0;y<vr.y1;y++){
-for(let x=vr.x0;x<vr.x1;x++){
-if(!exploredPoolTiles.has(x+','+y))continue;
-const ch=MAP_POOL[y][x];
-if(ch==='.'){
- // Wasserfarbe und Grundtextur wurden bereits im Haupt-Tile-Render gezeichnet.
-}else if(ch==='S'){
- ctx.fillStyle='#c9dfe3';ctx.fillRect(x*tile+3,y*tile+3,34,34);
- ctx.fillStyle='#78969e';
- for(let s=0;s<4;s++)ctx.fillRect(x*tile+6,y*tile+7+s*7,28,3);
-}else if(ch==='L'){
- ctx.fillStyle='#3b4228';ctx.fillRect(x*tile+3,y*tile+3,34,34);
- ctx.strokeStyle='#e8df9e';ctx.lineWidth=2;ctx.strokeRect(x*tile+3,y*tile+3,34,34);
- ctx.fillStyle='#f5eeb8';ctx.font='bold 9px system-ui';ctx.textAlign='center';
- ctx.fillText('LVL 0',x*tile+20,y*tile+17);ctx.fillText('\u2190 E \u2192',x*tile+20,y*tile+29);
- ctx.textAlign='left';ctx.lineWidth=1;
-}
-}
-}
-drawPoolCaustics(now);
-drawPoolBoatWorld();
-drawPoolEntitySprite(now);
-ctx.fillStyle='#d8f8ff';ctx.font='18px system-ui';
-ctx.fillText('LEVEL 37 \u00b7 POOLROOMS (SEED '+worldSeed+')',20,30);
-ctx.font='12px system-ui';
-ctx.fillText('Geflieste Becken \u00b7 Wasserreflexionen \u00b7 Tiefes Wasser kostet Ausdauer \u00b7 L: R\u00fcckweg',20,48);
-}
-
-/* BASIS: BIBLIOTHEKSEINGANG, OELWECHSEL & HD-FARBTON */
-// Schriftzug auf der Eingangsmatte.
-function drawLibraryEntrance(){
- ctx.fillStyle='#e8cf8a';ctx.font='bold 9px system-ui';ctx.textAlign='center';
- ctx.fillText('BIBLIOTHEK',50.5*tile,14.5*tile+3);ctx.textAlign='left';
-}
-function drawRobertOilChange(now){
- if(robertOilChangeEventTimer<=0||worldZone!=='base')return;
- const x=50.4*tile,y=22.1*tile;
- ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(x+1,y+18,44,5);
- ctx.fillStyle='#30383a';ctx.fillRect(x,y+10,46,9);ctx.fillStyle='#59666a';ctx.fillRect(x+3,y+11,40,5);
- ctx.fillStyle='#171b1c';ctx.fillRect(x+8,y+12,29,3);
- ctx.fillStyle='#d29a37';ctx.fillRect(x+51,y+1,13,19);ctx.fillStyle='#edc45b';ctx.fillRect(x+54,y-3,7,5);
- ctx.fillStyle='#4a3420';ctx.fillRect(x+54,y+7,7,8);
- ctx.fillStyle='#aab4b1';ctx.fillRect(x+27,y+1,22,3);ctx.fillRect(x+36,y-4,4,12);
- const drip=(Math.sin(now/170)+1)*2;ctx.fillStyle='#1b1b16';ctx.fillRect(x+19,y+5+drip,3,4);
- ctx.fillStyle='#f2d18a';ctx.font='bold 10px system-ui';
- ctx.fillText('\u00d6LWECHSEL \u00b7 '+Math.ceil(robertOilChangeEventTimer)+'s',x-8,y+38);
-}
-
-// HD-Farbtoenung je Zone: ein Hauch Farbe ueber dem ganzen Bild, als letzte Flaeche gezeichnet.
-const HD_TINT={
- level0:'rgba(245,207,120,0.018)',
- poolrooms:'rgba(105,220,235,0.018)',
- fun:'rgba(235,145,220,0.018)',
- base:'rgba(185,215,160,0.018)'
-};
-function drawHDAtmosphere(){
- const t=hdGraphicsEnabled&&HD_TINT[worldZone];
- if(!t)return;
- ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
- ctx.fillStyle=t;ctx.fillRect(0,0,800,520);ctx.restore();
-}
-
-/* LEVEL 0: WEICHE DUNKELHEIT, TUEREN & MOEBEL */
-// Dunkelheit ueber der Welt (darkAreas aus world.js). Jede Dunkelzone wird einmal als weichgezeichnetes Sprite in
-// Bildaufloesung vorbereitet und 1:1 kopiert. Der Weichzeichner kommt vom Schatten der Feldflaechen
-// ausserhalb des Sprites (shadowBlur laeuft in jedem Browser). Dunkle Raeume bekommen eine harte Kante, Feld fuer Feld.
-const SOFT_DARK_FEATHER=32,DARK_FILL='rgba(0,0,0,.62)';
-let softDarkSprites=[],softDarkKey=null;
-function makeSoftDarkSprite(a,w){
- const F=SOFT_DARK_FEATHER,S=RENDER_SCALE,bw=(a.x1-a.x0+1)*tile+F*2,bh=(a.y1-a.y0+1)*tile+F*2,
-  cv=document.createElement('canvas');
- cv.width=bw*S;cv.height=bh*S;
- const g=cv.getContext('2d');
- // Schattenunschaerfe und -versatz gelten in Bildpunkten, nicht in Spielkoordinaten.
- g.shadowColor=DARK_FILL;g.shadowBlur=F*S;g.shadowOffsetX=cv.width;
- g.fillStyle='#000';g.beginPath();
- for(const i of a.tiles){const x=i%w,y=(i-x)/w;g.rect((F+(x-a.x0)*tile)*S-cv.width,(F+(y-a.y0)*tile)*S,tile*S,tile*S);}
- g.fill();
- return {cv,x:a.x0*tile-F,y:a.y0*tile-F,w:bw,h:bh};
-}
-function drawSoftDarkZones(){
- if(worldZone!=='level0')return;
- const m=level0DarkMap(),w=MAP0[0].length,h=MAP0.length;
- if(softDarkKey!==m){softDarkKey=m;softDarkSprites=darkAreas.filter(a=>a.kind===1).map(a=>makeSoftDarkSprite(a,w));}
- ctx.imageSmoothingEnabled=false;
- for(const s of softDarkSprites){
-  if(s.x+s.w<camX||s.y+s.h<camY||s.x>camX+800||s.y>camY+520)continue;
-  ctx.drawImage(s.cv,s.x,s.y,s.w,s.h);
- }
- ctx.imageSmoothingEnabled=true;
- const vr=visibleTileRange(w,h);
- ctx.fillStyle=DARK_FILL;
- for(let y=vr.y0;y<vr.y1;y++){
-  let x=vr.x0;
-  while(x<vr.x1){
-   if(m[y*w+x]!==2){x++;continue;}
-   const x0=x;while(x<vr.x1&&m[y*w+x]===2)x++;
-   ctx.fillRect(x0*tile,y*tile,(x-x0)*tile,tile);
-  }
- }
-}
+/* LEVEL 0: TUEREN & MOEBEL DER DUNKLEN RAEUME */
 // Tueren zu dunklen Raeumen: Zarge und Tuerblatt. Das Blatt haengt an einer Zarge und schwingt in den dunklen Raum.
 function drawLevel0Doors(){
  const vr=visibleTileRange(W0,H0);
@@ -910,7 +657,6 @@ function drawLevel0Doors(){
   }
  }
 }
-
 // Verzerrte Moebel in dunklen Raeumen (level0Furniture aus world.js), von oben, Mitte jedes Stuecks im Ursprung.
 const FURN_DRAW=(()=>{
  let k=ctx;
@@ -1000,51 +746,136 @@ function drawLevel0Furniture(){
  }
 }
 
-/* LUEFTUNGSKLAPPEN */
-function drawVentHatches(now){
- for(const h of ventHatches[worldZone]||[]){
-  const al=seenAlpha(h.x,h.y);if(al<=0.01)continue;
-  const x=h.x*tile,y=h.y*tile,open=playerHidden&&hiddenVent&&hiddenVent.id===h.id;
-  let danger=false;
-  if(worldZone==='level0')danger=(bacteria.active&&hyp(h.x-bacteria.x,h.y-bacteria.y)<4.5)||
-   (smiler.active&&hyp(h.x-smiler.x,h.y-smiler.y)<4.5);
-  else if(worldZone==='poolrooms')danger=poolEntity.active&&hyp(h.x-poolEntity.x,h.y-poolEntity.y)<4.5;
-  else if(worldZone==='fun')danger=hyp(h.x-funPartygoer.x,h.y-funPartygoer.y)<4.5;
-  ctx.save();ctx.globalAlpha*=al;
-  ctx.fillStyle='rgba(0,0,0,.24)';ctx.fillRect(x-14,y-10,28,21);
-  ctx.fillStyle=open?'#20272a':'#68777a';ctx.fillRect(x-13,y-12,26,22);
-  ctx.strokeStyle='#c2d0cb';ctx.lineWidth=1.5;ctx.strokeRect(x-13,y-12,26,22);
-  ctx.strokeStyle=open?'#0c1113':'#344347';ctx.lineWidth=2;
-  for(let k=-2;k<=2;k++)if(!open){ctx.beginPath();ctx.moveTo(x-9,y+k*3);ctx.lineTo(x+9,y+k*3);ctx.stroke();}
-  if(open){ctx.fillStyle='#080d10';ctx.fillRect(x-9,y-8,18,14);ctx.fillStyle='#a5b2ae';ctx.fillRect(x+10,y-13,5,4);}
-  // Kleine Status-LED: rot blinkend bei einer nahen Entity, sonst ruhiges M.E.G.-Blau.
-  const blink=danger?(0.45+0.55*Math.sin(now/125)**2):1;
-  ctx.globalAlpha*=blink;
-  ctx.fillStyle=danger?'#ff554b':'#70c9e8';
-  ctx.fillRect(x+8,y-9,3,3);
-  if(danger){ctx.globalAlpha*=0.22;ctx.fillStyle='#ff554b';ctx.fillRect(x+5,y-12,9,9);}
-  ctx.restore();
+/* LEVEL 0: DECKENLAMPEN */
+// Ein vorgezeichnetes Lampen-Sprite; das Flackern steuert nur globalAlpha (f/1.2 bleibt unter 1).
+let level0LightSprite=null;
+function makeLevel0LightSprite(){
+ const cv=document.createElement('canvas');cv.width=cv.height=164*RENDER_SCALE;
+ const g=cv.getContext('2d');g.scale(RENDER_SCALE,RENDER_SCALE);
+ const rad=g.createRadialGradient(82,82,4,82,82,82);
+ rad.addColorStop(0,'rgba(255,244,185,.264)');rad.addColorStop(1,'rgba(255,244,185,0)');
+ g.fillStyle=rad;g.beginPath();g.arc(82,82,82,0,Math.PI*2);g.fill();
+ g.fillStyle='rgba(250,245,210,.696)';g.fillRect(73,65,18,4);
+ return cv;
+}
+function drawLevel0Lighting(now){
+ if(!level0LightSprite)level0LightSprite=makeLevel0LightSprite();
+ const lights=[[6,3],[14,3],[10,9],[23,4],[32,8],[43,15],[53,16],[49,29],[58,34]];
+ lights.forEach(([lx,ly],idx)=>{
+  if(isDarkTile(lx,ly))return;
+  const px=lx*tile+20,py=ly*tile+20;
+  if(px<camX-90||py<camY-90||px>camX+890||py>camY+610)return;
+  if(!hdGraphicsEnabled){ctx.fillStyle='rgba(250,245,210,.58)';ctx.fillRect(px-9,py-17,18,4);return;}
+  const baseF=.92+Math.sin(now/620+idx*2.1)*.06,extraF=flickerBoost>0?Math.sin(now/55+idx)*.18:0,
+   f=Math.max(.4,baseF+extraF);
+  ctx.globalAlpha=f/1.2;ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(level0LightSprite,px-82,py-82,164,164);ctx.imageSmoothingEnabled=true;
+ });
+ ctx.globalAlpha=1;
+}
+
+/* NEONROEHREN-FLACKERN (NUR DARSTELLUNG) */
+// Selten setzt eine Roehre kurz aus: in der Nordtor-Schleuse am Tor und in Ecken von Level 0.
+// Reiner Bildeffekt mit Math.random und Bildzeit, er beruehrt den Spielzustand nicht.
+const neonFlicker={zone:'',next:0,until:0,toggle:0,on:true,x:0,y:0};
+let neonDarkSprite=null;
+function makeNeonDarkSprite(){
+ const cv=document.createElement('canvas');cv.width=cv.height=150*RENDER_SCALE;
+ const g=cv.getContext('2d');g.scale(RENDER_SCALE,RENDER_SCALE);
+ const rad=g.createRadialGradient(75,75,6,75,75,75);
+ rad.addColorStop(0,'rgba(12,10,4,.5)');rad.addColorStop(.55,'rgba(12,10,4,.26)');rad.addColorStop(1,'rgba(12,10,4,0)');
+ g.fillStyle=rad;g.fillRect(0,0,150,150);
+ return cv;
+}
+function pickLevel0NeonCorner(){
+ const x0=Math.floor(camX/tile),y0=Math.floor(camY/tile),found=[];
+ for(let y=y0+1;y<y0+12;y++)for(let x=x0+1;x<x0+19;x++){
+  if(isTileBlocked(x,y,'level0')||isDarkTile(x,y))continue;
+  const l=isTileBlocked(x-1,y,'level0'),r=isTileBlocked(x+1,y,'level0'),
+   u=isTileBlocked(x,y-1,'level0'),d=isTileBlocked(x,y+1,'level0');
+  if((l||r)&&(u||d))found.push({x,y,l,u});
+ }
+ if(!found.length)return null;
+ const c=found[Math.floor(Math.random()*found.length)];
+ return {x:(c.x+(c.l?0.15:0.85))*tile,y:(c.y+(c.u?0.15:0.85))*tile};
+}
+function drawNeonFlicker(now){
+ const f=neonFlicker,zone=worldZone;
+ if(zone!=='base'&&zone!=='level0'){f.zone='';return;}
+ const sx=9*tile,sy=1*tile,sw=4*tile,sh=5*tile;
+ const inSchleuse=zone==='base'&&!(sx+sw<camX||sy+sh<camY||sx>camX+800||sy>camY+520);
+ if(f.zone!==zone){f.zone=zone;f.until=0;f.on=true;f.next=now+20000+Math.random()*40000;}
+ if(inSchleuse){
+  ctx.fillStyle='rgba(205,235,240,.85)';ctx.fillRect(sx+tile+4,sy+3,tile*2-8,4);
+  if(f.on){ctx.fillStyle='rgba(205,235,240,.10)';ctx.fillRect(sx,sy,sw,tile*2);}
+ }
+ if(now>=f.until&&now>=f.next){
+  f.next=now+45000+Math.random()*75000;
+  if(zone==='base'){if(!inSchleuse)return;f.x=sx+sw/2;f.y=sy+tile;}
+  else{const c=pickLevel0NeonCorner();if(!c)return;f.x=c.x;f.y=c.y;}
+  f.until=now+400+Math.random()*1200;f.toggle=now;f.on=true;
+  playSfx('neon');
+ }
+ if(now>=f.until){f.on=true;return;}
+ if(now>=f.toggle){f.on=!f.on;f.toggle=now+(f.on?30+Math.random()*120:40+Math.random()*180);}
+ if(zone==='base'){
+  if(!inSchleuse)return;
+  if(!f.on){
+   ctx.fillStyle='rgba(14,16,20,.42)';ctx.fillRect(sx,sy,sw,sh);
+   ctx.fillStyle='rgba(60,70,72,.9)';ctx.fillRect(sx+tile+4,sy+3,tile*2-8,4);
+  }
+  return;
+ }
+ if(f.x<camX-120||f.y<camY-120||f.x>camX+920||f.y>camY+640)return;
+ if(!neonDarkSprite)neonDarkSprite=makeNeonDarkSprite();
+ if(!level0LightSprite)level0LightSprite=makeLevel0LightSprite();
+ ctx.imageSmoothingEnabled=false;
+ if(f.on){ctx.globalAlpha=.5;ctx.drawImage(level0LightSprite,f.x-82,f.y-82,164,164);}
+ else ctx.drawImage(neonDarkSprite,f.x-75,f.y-75,150,150);
+ ctx.globalAlpha=1;ctx.imageSmoothingEnabled=true;
+}
+
+/* LEVEL 0: WEICHE DUNKELHEIT */
+// Dunkelheit ueber der Welt (darkAreas aus world.js). Jede Dunkelzone wird einmal als weichgezeichnetes Sprite in
+// Bildaufloesung vorbereitet und 1:1 kopiert. Der Weichzeichner kommt vom Schatten der Feldflaechen
+// ausserhalb des Sprites (shadowBlur laeuft in jedem Browser). Dunkle Raeume bekommen eine harte Kante, Feld fuer Feld.
+const SOFT_DARK_FEATHER=32,DARK_FILL='rgba(0,0,0,.62)';
+let softDarkSprites=[],softDarkKey=null;
+function makeSoftDarkSprite(a,w){
+ const F=SOFT_DARK_FEATHER,S=RENDER_SCALE,bw=(a.x1-a.x0+1)*tile+F*2,bh=(a.y1-a.y0+1)*tile+F*2,
+  cv=document.createElement('canvas');
+ cv.width=bw*S;cv.height=bh*S;
+ const g=cv.getContext('2d');
+ // Schattenunschaerfe und -versatz gelten in Bildpunkten, nicht in Spielkoordinaten.
+ g.shadowColor=DARK_FILL;g.shadowBlur=F*S;g.shadowOffsetX=cv.width;
+ g.fillStyle='#000';g.beginPath();
+ for(const i of a.tiles){const x=i%w,y=(i-x)/w;g.rect((F+(x-a.x0)*tile)*S-cv.width,(F+(y-a.y0)*tile)*S,tile*S,tile*S);}
+ g.fill();
+ return {cv,x:a.x0*tile-F,y:a.y0*tile-F,w:bw,h:bh};
+}
+function drawSoftDarkZones(){
+ if(worldZone!=='level0')return;
+ const m=level0DarkMap(),w=MAP0[0].length,h=MAP0.length;
+ if(softDarkKey!==m){softDarkKey=m;softDarkSprites=darkAreas.filter(a=>a.kind===1).map(a=>makeSoftDarkSprite(a,w));}
+ ctx.imageSmoothingEnabled=false;
+ for(const s of softDarkSprites){
+  if(s.x+s.w<camX||s.y+s.h<camY||s.x>camX+800||s.y>camY+520)continue;
+  ctx.drawImage(s.cv,s.x,s.y,s.w,s.h);
+ }
+ ctx.imageSmoothingEnabled=true;
+ const vr=visibleTileRange(w,h);
+ ctx.fillStyle=DARK_FILL;
+ for(let y=vr.y0;y<vr.y1;y++){
+  let x=vr.x0;
+  while(x<vr.x1){
+   if(m[y*w+x]!==2){x++;continue;}
+   const x0=x;while(x<vr.x1&&m[y*w+x]===2)x++;
+   ctx.fillRect(x0*tile,y*tile,(x-x0)*tile,tile);
+  }
  }
 }
 
-/* STATISCHE EBENE: DER BASIS-BODEN WIRD EINMAL GEZEICHNET */
-let baseLayer=null;
-function baseFloorLayer(){
- if(!baseLayer){
-  baseLayer=document.createElement('canvas');baseLayer.width=W*tile;baseLayer.height=H*tile;
-  const g=baseLayer.getContext('2d');
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawBaseTile(x,y,map[y][x]==='#',undefined,g);
- }
- return baseLayer;
-}
-
-/* ATMOSPHAERE LEVEL 0 & POOLROOMS (NUR SICHTBARER AUSSCHNITT) */
-function visibleTileRange(w,h){
- return {
-  x0:Math.max(0,Math.floor(camX/tile)),x1:Math.min(w,Math.ceil((camX+800)/tile)),
-  y0:Math.max(0,Math.floor(camY/tile)),y1:Math.min(h,Math.ceil((camY+520)/tile))
- };
-}
+/* LEVEL 0: TASCHENLAMPE & DUNST */
 // Taschenlampe und Dunst entstehen in einem Lichtpuffer mit Viertelaufloesung aus vorbereiteten Lichtflecken.
 // Der Puffer wird einmal weich hochskaliert; das ersetzt vier Verlaeufe pro Bild ueber mehr als die ganze Bildflaeche.
 // Weiche Lichtflecken (Taschenlampe, Dunst) in Bildschirmaufloesung, einmal erzeugt und 1:1 kopiert.
@@ -1112,31 +943,142 @@ function drawLevel0Light(now){
  }
  ctx.restore();
 }
-function drawLevel0Detail(x,y,isWall,k=ctx){
- const h=hashTile(x+7,y+3),px=x*tile,py=y*tile;
- if(isWall){
-  if(h%19===0){
-   // Steckdosen nur an der Wandkante zum Gang: unten ueber der Fussleiste oder seitlich am Gang.
-   const open=(xx,yy)=>!!MAP0[yy]&&MAP0[yy][xx]!==undefined&&MAP0[yy][xx]!=='#';
-   k.fillStyle='#e8e2c4';
-   if(open(x,y+1)){
-    k.fillRect(px+16,py+27,8,6);k.fillStyle='#7a7250';k.fillRect(px+18,py+29,1,2);k.fillRect(px+21,py+29,1,2);
-   }
-   else if(open(x+1,y)||open(x-1,y)){
-    const sx=open(x+1,y)?px+33:px+1;
-    k.fillRect(sx,py+16,6,8);k.fillStyle='#7a7250';k.fillRect(sx+2,py+18,2,1);k.fillRect(sx+2,py+21,2,1);
-   }
+
+/* LEVEL 0: SCHREI-EFFEKT & SZENE */
+function drawShoutEffect(){
+if(shoutEffectTimer<=0)return;
+const p=1-shoutEffectTimer/1.1;
+const px=player.x*tile,py=player.y*tile;
+ctx.save();
+ctx.strokeStyle='rgba(125,225,135,'+(1-p)*0.75+')';
+ctx.lineWidth=2.5;
+ctx.beginPath();ctx.arc(px,py,18+p*135,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle='#248a3d';
+ctx.fillRect(Math.round(px)-12,Math.round(py)-42,24,15);
+ctx.fillStyle='#eaffec';
+ctx.font='bold 11px system-ui';
+ctx.textAlign='center';
+ctx.fillText('!!!',Math.round(px),Math.round(py)-31);
+ctx.restore();
+}
+function drawLevel0Extras(now){
+// Zonentoenung und Fallgruben liegen in der gespeicherten Kachelebene (drawZoneTileLayer).
+
+drawLevel0Doors();
+drawLevel0Furniture();
+drawLevel0Lighting(now);
+
+const markers=[
+ [19,6,'SEKTOR 0-B \u2192'],[9,19,'\u2193 TIEFE 0-C'],[31,7,'ARCHIV'],[9,8,'GARAGE / BASE'],
+ [53,33,'LEVEL 37 \u2192']
+];
+ctx.fillStyle='rgba(66,58,28,.75)';ctx.font='bold 10px system-ui';
+markers.forEach(([mx,my,label])=>ctx.fillText(label,mx*tile+4,my*tile+24));
+
+// Rueckweg-Schleuse ('R')
+const ex=level0Exit();
+if(ex){
+const px=ex.x*tile,py=ex.y*tile,pulse=.65+Math.sin(now/320)*.25;
+ctx.fillStyle='#2b4636';ctx.fillRect(px+3,py+3,34,34);
+ctx.strokeStyle='rgba(184,212,155,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
+ctx.fillStyle='#b8d49b';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+ctx.fillText(kartMode?'GARAGE':'BASIS',px+20,py+17);ctx.fillText(kartMode?'PARKEN + E':'\u2190 E \u2192',px+20,py+29);
+ctx.textAlign='left';ctx.lineWidth=1;
+}
+
+// Uebergang zu Level Fun ('F')
+if(funPortal){
+ const px=funPortal.x*tile,py=funPortal.y*tile,pulse=.65+Math.sin(now/250)*.25;
+ ctx.fillStyle='#6b315e';ctx.fillRect(px+3,py+3,34,34);
+ ctx.strokeStyle='rgba(255,155,225,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
+ ctx.fillStyle='#ffe0f5';ctx.font='bold 9px system-ui';ctx.textAlign='center';
+ ctx.fillText('LEVEL',px+20,py+16);ctx.fillText('FUN',px+20,py+28);
+ ctx.textAlign='left';ctx.lineWidth=1;
+}
+
+// Uebergang zu Level 37 -- Poolrooms ('P')
+if(poolPortal){
+const px=poolPortal.x*tile,py=poolPortal.y*tile,pulse=.65+Math.sin(now/280)*.25;
+ctx.fillStyle='#195461';ctx.fillRect(px+3,py+3,34,34);
+ctx.strokeStyle='rgba(130,235,245,'+pulse+')';ctx.lineWidth=2.5;ctx.strokeRect(px+3,py+3,34,34);
+ctx.fillStyle='#9cf6ff';ctx.font='bold 9px system-ui';ctx.textAlign='center';
+ctx.fillText('LVL 37',px+20,py+17);ctx.fillText('POOLS',px+20,py+29);
+ctx.textAlign='left';ctx.lineWidth=1;
+}
+
+drawSmilerSprite(now);
+
+drawSoftDarkZones();
+
+drawLevel0Light(now);
+drawShoutEffect();
+}
+
+/* POOLROOMS-SZENE ZEICHNEN (TUERKISFARBENES WASSER, TIEFE & TREPPEN) */
+function drawPoolBoatWorld(){
+ if(worldZone!=='poolrooms'||!poolBoat)return;
+ const al=poolBoatMode?1:seenAlpha(poolBoat.x,poolBoat.y);
+ if(al<=0.01)return;
+ const x=(poolBoatMode?player.x:poolBoat.x)*tile,y=(poolBoatMode?player.y:poolBoat.y)*tile;
+ const heading=Number.isFinite(poolBoat.heading)?poolBoat.heading:-Math.PI/2;
+ ctx.save();ctx.globalAlpha*=al;ctx.translate(x,y);ctx.rotate(heading+Math.PI/2);
+ ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(2,8,19,29,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#b9a36e';ctx.beginPath();ctx.moveTo(0,-31);ctx.quadraticCurveTo(17,-19,17,17);
+ ctx.quadraticCurveTo(0,31,-17,17);ctx.quadraticCurveTo(-17,-19,0,-31);ctx.fill();
+ ctx.strokeStyle='#594d36';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle='#456b78';ctx.fillRect(-11,-12,22,22);
+ ctx.fillStyle='#d9e7d5';ctx.fillRect(-8,-8,16,13);
+ ctx.fillStyle='#7b6040';ctx.fillRect(-12,10,24,4);
+ ctx.fillStyle='#e7d9a8';ctx.fillRect(-2,-24,4,8);
+ ctx.restore();
+}
+function drawPoolCaustics(now){
+ const r=visibleTileRange(WP,HP);
+ ctx.lineWidth=1;
+ for(let y=r.y0;y<r.y1;y++)for(let x=r.x0;x<r.x1;x++){
+  if(!exploredPoolTiles.has(x+','+y)||MAP_POOL[y][x]!=='.')continue;
+  const d=poolDepth[y][x]||0;
+  if(!d)continue;
+  // Caustics nur auf jedem dritten Wassertile: spart viele Pfade/Trigonometrie pro Frame.
+  if(hashTile(x,y)%3!==0)continue;
+  const ph=now/1400+x*0.7+y*1.3,px=x*tile,py=y*tile;
+  ctx.strokeStyle='rgba(225,255,255,'+(0.10+0.06*Math.sin(ph))+')';
+  ctx.beginPath();ctx.moveTo(px+4,py+12+Math.sin(ph)*3);
+  ctx.quadraticCurveTo(px+20,py+6+Math.cos(ph)*4,px+36,py+14+Math.sin(ph+1)*3);ctx.stroke();
+  if(hashTile(x,y)%7===0){
+   ctx.fillStyle='rgba(255,255,235,'+(0.16+0.08*Math.sin(now/400+x))+')';
+   ctx.fillRect(px+12+Math.sin(now/700+y)*3,py+24,16,2);
   }
-  else if(h%23===0){
-   k.fillStyle='#5f5838';k.fillRect(px+10,py+6,20,8);
-   k.fillStyle='#3f3a24';for(let i=0;i<4;i++)k.fillRect(px+11,py+7+i*2,18,1);
-  }
- }else if(h%29===0){
-  k.fillStyle='rgba(60,70,50,.17)';k.beginPath();k.ellipse(px+20,py+22,13,7,0,0,Math.PI*2);k.fill();
- }else if(h%37===3){
-  k.fillStyle='rgba(150,170,175,.22)';k.fillRect(px+6,py+29,14,3);
-  k.fillStyle='rgba(255,255,240,.18)';k.fillRect(px+8,py+29,4,1);
  }
+}
+function drawPoolroomsExtras(now){
+const vr=visibleTileRange(WP,HP);
+for(let y=vr.y0;y<vr.y1;y++){
+for(let x=vr.x0;x<vr.x1;x++){
+if(!exploredPoolTiles.has(x+','+y))continue;
+const ch=MAP_POOL[y][x];
+if(ch==='.'){
+ // Wasserfarbe und Grundtextur wurden bereits im Haupt-Tile-Render gezeichnet.
+}else if(ch==='S'){
+ ctx.fillStyle='#c9dfe3';ctx.fillRect(x*tile+3,y*tile+3,34,34);
+ ctx.fillStyle='#78969e';
+ for(let s=0;s<4;s++)ctx.fillRect(x*tile+6,y*tile+7+s*7,28,3);
+}else if(ch==='L'){
+ ctx.fillStyle='#3b4228';ctx.fillRect(x*tile+3,y*tile+3,34,34);
+ ctx.strokeStyle='#e8df9e';ctx.lineWidth=2;ctx.strokeRect(x*tile+3,y*tile+3,34,34);
+ ctx.fillStyle='#f5eeb8';ctx.font='bold 9px system-ui';ctx.textAlign='center';
+ ctx.fillText('LVL 0',x*tile+20,y*tile+17);ctx.fillText('\u2190 E \u2192',x*tile+20,y*tile+29);
+ ctx.textAlign='left';ctx.lineWidth=1;
+}
+}
+}
+drawPoolCaustics(now);
+drawPoolBoatWorld();
+drawPoolEntitySprite(now);
+ctx.fillStyle='#d8f8ff';ctx.font='18px system-ui';
+ctx.fillText('LEVEL 37 \u00b7 POOLROOMS (SEED '+worldSeed+')',20,30);
+ctx.font='12px system-ui';
+ctx.fillText('Geflieste Becken \u00b7 Wasserreflexionen \u00b7 Tiefes Wasser kostet Ausdauer \u00b7 L: R\u00fcckweg',20,48);
 }
 function drawOutpostBeta(){
 if(worldZone!=='poolrooms'||!exploredPoolTiles.has('48,6'))return;
@@ -1157,22 +1099,72 @@ ctx.fillStyle='#29464a';ctx.fillRect(x+2*tile+11,y+2*tile+8,13,5);
 ctx.fillStyle='#c9d5c9';ctx.font='9px system-ui';ctx.fillText('FUNK',x+2*tile+17,y+2*tile+21);
 ctx.restore();
 }
-function drawPoolCaustics(now){
- const r=visibleTileRange(WP,HP);
- ctx.lineWidth=1;
- for(let y=r.y0;y<r.y1;y++)for(let x=r.x0;x<r.x1;x++){
-  if(!exploredPoolTiles.has(x+','+y)||MAP_POOL[y][x]!=='.')continue;
-  const d=poolDepth[y][x]||0;
-  if(!d)continue;
-  // Caustics nur auf jedem dritten Wassertile: spart viele Pfade/Trigonometrie pro Frame.
-  if(hashTile(x,y)%3!==0)continue;
-  const ph=now/1400+x*0.7+y*1.3,px=x*tile,py=y*tile;
-  ctx.strokeStyle='rgba(225,255,255,'+(0.10+0.06*Math.sin(ph))+')';
-  ctx.beginPath();ctx.moveTo(px+4,py+12+Math.sin(ph)*3);
-  ctx.quadraticCurveTo(px+20,py+6+Math.cos(ph)*4,px+36,py+14+Math.sin(ph+1)*3);ctx.stroke();
-  if(hashTile(x,y)%7===0){
-   ctx.fillStyle='rgba(255,255,235,'+(0.16+0.08*Math.sin(now/400+x))+')';
-   ctx.fillRect(px+12+Math.sin(now/700+y)*3,py+24,16,2);
-  }
+
+/* LEVEL FUN: DEKO */
+const FUN_TABLES=[{x:18,y:5},{x:22,y:7},{x:21,y:20},{x:7,y:23}];
+function drawFunDecor(now){
+ const balloons=[
+  {x:12,y:5,c:'#e85c8a'},{x:23,y:5,c:'#5db8e8'},{x:27,y:9,c:'#f0c85c'},
+  {x:8,y:21,c:'#8bd18a'},{x:28,y:21,c:'#bd83e8'},{x:36,y:7,c:'#e85c8a'}
+ ];
+ for(const b of balloons){
+  if(!exploredFunTiles.has(b.x+','+b.y))continue;
+  const x=b.x*tile+20,y=b.y*tile+18+Math.sin(now/500+b.x)*2;
+  ctx.strokeStyle='rgba(70,55,70,.7)';ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-3,y+22);ctx.stroke();
+  ctx.fillStyle=b.c;ctx.beginPath();ctx.ellipse(x,y,7,9,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-3,y-5,2,4);
+ }
+ for(const t of FUN_TABLES){
+  if(!exploredFunTiles.has(t.x+','+t.y))continue;
+  const tx=t.x*tile,ty=t.y*tile;
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(tx+1,ty+24,46,6);
+  ctx.fillStyle='#684333';ctx.fillRect(tx+2,ty+9,42,19);
+  ctx.fillStyle='#b98a64';ctx.fillRect(tx+2,ty+8,42,5);
+  ctx.fillStyle='#f0dfc8';ctx.fillRect(tx+4,ty+10,38,3);
+  ctx.fillStyle='#684333';ctx.fillRect(tx+6,ty+27,4,8);ctx.fillRect(tx+36,ty+27,4,8);
+  ctx.fillStyle='#f6d8b7';ctx.fillRect(tx+14,ty+1,18,9);
+  ctx.fillStyle='#e58ca8';ctx.fillRect(tx+13,ty,20,4);
+  ctx.fillStyle='#fff0d9';ctx.fillRect(tx+16,ty+4,14,2);
+  ctx.fillStyle='#f5d36a';ctx.fillRect(tx+18,ty-6,2,7);ctx.fillRect(tx+25,ty-6,2,7);
+  ctx.fillStyle='#ff9a54';ctx.fillRect(tx+18,ty-9,2,3);ctx.fillRect(tx+25,ty-9,2,3);
+ }
+ ctx.fillStyle='rgba(255,239,188,.9)';ctx.font='bold 11px system-ui';ctx.fillText('PARTY HALL',16*tile,2*tile+15);
+ // Klar markierter Rueckweg direkt im Eingangsraum
+ if(exploredFunTiles.has('3,3')||exploredFunTiles.has('4,3')){
+  const ex=3*tile,ey=3*tile,p=.72+Math.sin(now/260)*.22;
+  ctx.save();
+  ctx.fillStyle='rgba(25,12,30,.88)';ctx.fillRect(ex+5,ey+2,30,36);
+  ctx.strokeStyle='rgba(255,190,245,'+p+')';ctx.lineWidth=4;ctx.strokeRect(ex+4,ey+2,32,37);
+  ctx.fillStyle='rgba(210,105,205,.25)';ctx.fillRect(ex+9,ey+7,22,28);
+  ctx.fillStyle='#ffe0fa';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+  ctx.fillText('LEVEL 0',ex+20,ey-5);ctx.fillText('E \u00b7 AUSGANG',ex+20,ey+51);
+  ctx.restore();
+ }
+}
+
+/* LUEFTUNGSKLAPPEN */
+function drawVentHatches(now){
+ for(const h of ventHatches[worldZone]||[]){
+  const al=seenAlpha(h.x,h.y);if(al<=0.01)continue;
+  const x=h.x*tile,y=h.y*tile,open=playerHidden&&hiddenVent&&hiddenVent.id===h.id;
+  let danger=false;
+  if(worldZone==='level0')danger=(bacteria.active&&hyp(h.x-bacteria.x,h.y-bacteria.y)<4.5)||
+   (smiler.active&&hyp(h.x-smiler.x,h.y-smiler.y)<4.5);
+  else if(worldZone==='poolrooms')danger=poolEntity.active&&hyp(h.x-poolEntity.x,h.y-poolEntity.y)<4.5;
+  else if(worldZone==='fun')danger=hyp(h.x-funPartygoer.x,h.y-funPartygoer.y)<4.5;
+  ctx.save();ctx.globalAlpha*=al;
+  ctx.fillStyle='rgba(0,0,0,.24)';ctx.fillRect(x-14,y-10,28,21);
+  ctx.fillStyle=open?'#20272a':'#68777a';ctx.fillRect(x-13,y-12,26,22);
+  ctx.strokeStyle='#c2d0cb';ctx.lineWidth=1.5;ctx.strokeRect(x-13,y-12,26,22);
+  ctx.strokeStyle=open?'#0c1113':'#344347';ctx.lineWidth=2;
+  for(let k=-2;k<=2;k++)if(!open){ctx.beginPath();ctx.moveTo(x-9,y+k*3);ctx.lineTo(x+9,y+k*3);ctx.stroke();}
+  if(open){ctx.fillStyle='#080d10';ctx.fillRect(x-9,y-8,18,14);ctx.fillStyle='#a5b2ae';ctx.fillRect(x+10,y-13,5,4);}
+  // Kleine Status-LED: rot blinkend bei einer nahen Entity, sonst ruhiges M.E.G.-Blau.
+  const blink=danger?(0.45+0.55*Math.sin(now/125)**2):1;
+  ctx.globalAlpha*=blink;
+  ctx.fillStyle=danger?'#ff554b':'#70c9e8';
+  ctx.fillRect(x+8,y-9,3,3);
+  if(danger){ctx.globalAlpha*=0.22;ctx.fillStyle='#ff554b';ctx.fillRect(x+5,y-12,9,9);}
+  ctx.restore();
  }
 }

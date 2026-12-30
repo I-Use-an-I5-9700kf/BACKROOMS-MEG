@@ -1,191 +1,3 @@
-/* LEVEL FUN: PARTYGAST */
-function drawPartygoerSprite(now){
- if(!hdGraphicsEnabled){
-  const x=funPartygoer.x*tile,y=funPartygoer.y*tile,step=Math.sin(now/105)*2.5;
-  ctx.save();ctx.translate(x,y);
-  ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,11,21,9,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#7d253b';ctx.fillRect(-15,-37,30,44);
-  ctx.fillStyle='#b83b52';ctx.fillRect(-18,-34,36,9);
-  ctx.fillStyle='#f1c84f';ctx.fillRect(-13,-29,26,5);
-  ctx.fillStyle='#7d253b';ctx.fillRect(-23,-32+step,8,37);ctx.fillRect(15,-32-step,8,37);
-  ctx.fillStyle='#f2d34f';ctx.fillRect(-14,-61,28,26);
-  ctx.fillStyle='#ffe88a';ctx.fillRect(-10,-64,20,5);
-  ctx.fillStyle='#fff4d0';ctx.fillRect(-9,-54,6,6);ctx.fillRect(3,-54,6,6);
-  ctx.fillStyle='#4b1728';ctx.fillRect(-9,-43,18,3);ctx.fillRect(-7,-40,3,2);ctx.fillRect(4,-40,3,2);
-  ctx.fillStyle='#f0e9b2';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('PARTYGOER',0,-73);
-  if(funPartygoer.alertT>0){
-   ctx.fillStyle='#e65d65';ctx.fillRect(-5,-83,10,10);
-   ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.fillText('!',0,-75);
-  }
-  ctx.restore();
-  return;
- }
- const x=funPartygoer.x*tile,y=funPartygoer.y*tile,breath=Math.sin(now/420)*1.3;
- ctx.save();ctx.translate(x,y);
- ctx.fillStyle='rgba(0,0,0,.34)';ctx.beginPath();ctx.ellipse(0,12,24,8,0,0,Math.PI*2);ctx.fill();
- const suit=ctx.createLinearGradient(-18,-35,18,8);
- suit.addColorStop(0,'#a72f4d');suit.addColorStop(.48,'#702036');suit.addColorStop(1,'#351522');
- ctx.fillStyle=suit;ctx.beginPath();ctx.moveTo(-13,-39);ctx.quadraticCurveTo(-20,-33,-18,-12);ctx.lineTo(-14,8);
- ctx.quadraticCurveTo(0,13,14,8);ctx.lineTo(18,-12);ctx.quadraticCurveTo(20,-33,13,-39);ctx.closePath();ctx.fill();
- ctx.strokeStyle='rgba(255,190,190,.22)';ctx.lineWidth=1.2;
- ctx.beginPath();ctx.moveTo(-12,-34);ctx.quadraticCurveTo(-8,-20,-10,5);
- ctx.moveTo(12,-34);ctx.quadraticCurveTo(8,-20,10,5);ctx.stroke();
- ctx.fillStyle='#e7d8c6';ctx.beginPath();ctx.moveTo(-10,-38);ctx.lineTo(0,-29);ctx.lineTo(10,-38);
- ctx.lineTo(6,-23);ctx.lineTo(-6,-23);ctx.closePath();ctx.fill();
- ctx.fillStyle='#d5a53e';ctx.beginPath();
- ctx.moveTo(0,-29);ctx.lineTo(5,-19);ctx.lineTo(0,-10);ctx.lineTo(-5,-19);ctx.closePath();ctx.fill();
- ctx.fillStyle='#f0d47a';for(let by=-14;by<3;by+=7){ctx.beginPath();ctx.arc(0,by,1.3,0,Math.PI*2);ctx.fill();}
- ctx.lineCap='round';ctx.lineWidth=7;ctx.strokeStyle='#622035';ctx.beginPath();
- ctx.moveTo(-13,-31);ctx.quadraticCurveTo(-24,-21+Math.sin(now/115)*3,-21,-3);
- ctx.moveTo(13,-31);ctx.quadraticCurveTo(24,-21-Math.sin(now/115)*3,21,-3);ctx.stroke();
- ctx.fillStyle='#d9cdb5';ctx.beginPath();
- ctx.ellipse(-21,-1,5,4,-.2,0,Math.PI*2);ctx.ellipse(21,-1,5,4,.2,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#421526';ctx.lineWidth=8;
- ctx.beginPath();ctx.moveTo(-7,4);ctx.lineTo(-8,13);ctx.moveTo(7,4);ctx.lineTo(8,13);ctx.stroke();
- ctx.fillStyle='#17171b';ctx.beginPath();
- ctx.ellipse(-9,14,7,3,0,0,Math.PI*2);ctx.ellipse(9,14,7,3,0,0,Math.PI*2);ctx.fill();
- const mask=ctx.createRadialGradient(-5,-51,2,0,-49,19);
- mask.addColorStop(0,'#fff0a0');mask.addColorStop(.65,'#e6c34c');mask.addColorStop(1,'#9b7428');
- ctx.fillStyle=mask;ctx.beginPath();ctx.ellipse(0,-49+breath,16,19,.02,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='rgba(74,49,22,.55)';ctx.lineWidth=1.4;ctx.stroke();
- ctx.fillStyle='#6b4a25';ctx.beginPath();
- ctx.ellipse(-6,-52+breath,4.2,5.3,-.12,0,Math.PI*2);ctx.ellipse(6,-52+breath,4.2,5.3,.12,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#f7f1dc';ctx.beginPath();
- ctx.arc(-5,-52+breath,1.7,0,Math.PI*2);ctx.arc(5,-52+breath,1.7,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#29171b';ctx.beginPath();ctx.moveTo(-9,-42+breath);
- ctx.quadraticCurveTo(0,-34+breath,9,-42+breath);ctx.quadraticCurveTo(0,-38+breath,-9,-42+breath);ctx.fill();
- ctx.fillStyle='#fff4dc';ctx.beginPath();ctx.moveTo(-7,-41+breath);ctx.lineTo(7,-41+breath);
- ctx.lineTo(5,-38+breath);ctx.lineTo(-5,-38+breath);ctx.closePath();ctx.fill();
- ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=1;
- ctx.beginPath();ctx.arc(-5,-58+breath,4.5,3.5,5.5);ctx.stroke();
- ctx.fillStyle='#e9cf73';ctx.beginPath();ctx.arc(10,-25,2.2,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#eee4d0';ctx.fillRect(-8,-19,16,5);
- ctx.fillStyle='#633044';ctx.font='bold 3.5px system-ui';ctx.textAlign='center';ctx.fillText('GUEST',0,-15);
- ctx.fillStyle='#f0e9b2';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('PARTYGOER',0,-74);
- if(funPartygoer.alertT>0){
-  ctx.fillStyle='#e65d65';ctx.beginPath();ctx.arc(0,-83,7,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.fillText('!',0,-79);
- }
- ctx.restore();
-}
-
-/* 16-BIT PIXEL-ITEM-ICONS */
-function drawItemIcon(kind,cx,cy,sz=1){
-ctx.save();ctx.translate(cx,cy);ctx.scale(sz,sz);
-if(kind==='water'){
- // Blaue Feldflasche mit Verschluss
- ctx.fillStyle='#1f2933';ctx.fillRect(-5,-8,10,16);
- ctx.fillStyle='#3b94d9';ctx.fillRect(-4,-4,8,11);
- ctx.fillStyle='#9cd8ff';ctx.fillRect(-2,-3,2,9);
- ctx.fillStyle='#d9e2ec';ctx.fillRect(-3,-7,6,3);
-}else if(kind==='bar'){
- // Verpackter Muesliriegel mit Gold- und Hafer-Akzent
- ctx.fillStyle='#2b2117';ctx.fillRect(-8,-5,16,10);
- ctx.fillStyle='#c98a3e';ctx.fillRect(-7,-4,14,8);
- ctx.fillStyle='#f0cf88';ctx.fillRect(-4,-2,8,4);
- ctx.fillStyle='#8c5823';ctx.fillRect(-2,-1,2,2);ctx.fillRect(2,-1,2,2);
-}else if(kind==='torch'){
- // Dunkles Taschenlampengehaeuse mit Lichtflaeche
- ctx.fillStyle='#1b2024';ctx.fillRect(-8,-4,13,8);
- ctx.fillStyle='#4a5560';ctx.fillRect(-6,-2,9,4);
- ctx.fillStyle='#fff099';ctx.fillRect(5,-5,4,10);
-}else if(kind==='battery'){
- // Zwei einzelne Rundzellen-Batterien
- ctx.fillStyle='#1d2226';ctx.fillRect(-8,-6,16,5);ctx.fillRect(-8,1,16,5);
- ctx.fillStyle='#68b868';ctx.fillRect(-6,-5,9,3);ctx.fillStyle='#d97b43';ctx.fillRect(-6,2,9,3);
- ctx.fillStyle='#e2e8f0';ctx.fillRect(8,-5,2,3);ctx.fillRect(8,2,2,3);
-}else if(kind==='medkit'){
- // Aufgerollte Verbandsrolle
- ctx.fillStyle='#2a2622';ctx.fillRect(-7,-5,14,10);
- ctx.fillStyle='#efe9dc';ctx.fillRect(-6,-4,12,8);
- ctx.fillStyle='#c9b99f';ctx.fillRect(-2,-4,3,8);
- ctx.fillStyle='#c94a4a';ctx.fillRect(3,-2,2,4);
-}else if(kind==='keycard'){
- // Schluesselkarte mit Magnetstreifen & Chip
- ctx.fillStyle='#1c2633';ctx.fillRect(-8,-5,16,10);
- ctx.fillStyle='#3d7eb5';ctx.fillRect(-7,-4,14,8);
- ctx.fillStyle='#f2cf5b';ctx.fillRect(-5,-2,4,3);
- ctx.fillStyle='#181d22';ctx.fillRect(-7,2,14,2);
-}else if(kind==='notebook'){
- // Kleines geschlossenes Notizbuch
- ctx.fillStyle='#241911';ctx.fillRect(-6,-7,13,14);
- ctx.fillStyle='#8c5d32';ctx.fillRect(-5,-6,10,12);
- ctx.fillStyle='#f0ead6';ctx.fillRect(4,-5,2,10);
-}else if(kind==='radio'){
- // Tragbares Funkgeraet mit Antenne
- ctx.fillStyle='#1b211e';ctx.fillRect(-6,-5,12,12);
- ctx.fillRect(2,-11,2,6);
- ctx.fillStyle='#9cc489';ctx.fillRect(-4,-3,8,4);
- ctx.fillStyle='#4f5d54';ctx.fillRect(-4,2,8,4);
-}else if(kind==='dart'){
- // Betaeubungspfeil mit Spitze & Stabilisator
- ctx.fillStyle='#1f2624';ctx.fillRect(-8,-2,16,4);
- ctx.fillStyle='#cbd5e1';ctx.fillRect(5,-3,4,6);
- ctx.fillStyle='#4fd1c5';ctx.fillRect(-3,-1,7,2);
- ctx.fillStyle='#e53e3e';ctx.fillRect(-8,-4,3,8);
-}else if(kind==='doc'){
- // Aktenmappe / Dokument
- ctx.fillStyle='#2a2c26';ctx.fillRect(-6,-7,12,14);
- ctx.fillStyle='#e5e1ce';ctx.fillRect(-5,-6,10,12);
- ctx.fillStyle='#4a5d4e';ctx.fillRect(-3,-3,6,2);ctx.fillRect(-3,1,6,2);
-}else if(kind==='note'){
- // Vergilbte Notiz
- ctx.fillStyle='#38301c';ctx.fillRect(-6,-6,12,12);
- ctx.fillStyle='#ebd99a';ctx.fillRect(-5,-5,10,10);
- ctx.fillStyle='#6e5b2e';ctx.fillRect(-3,-2,6,1);ctx.fillRect(-3,1,5,1);
-}else if(kind==='relic'){
- // Unbekanntes Fundstueck
- ctx.fillStyle='#1d2428';ctx.fillRect(-6,-6,12,12);
- ctx.fillStyle='#64748b';ctx.fillRect(-5,-5,10,10);
- ctx.fillStyle='#7ef0cf';ctx.fillRect(-2,-2,4,4);
-}else if(kind==='tile_sample'){
- // Tuerkis-weisse Fliesenprobe aus Level 37
- ctx.fillStyle='#1c383d';ctx.fillRect(-6,-6,12,12);
- ctx.fillStyle='#e8f8f8';ctx.fillRect(-5,-5,5,5);ctx.fillStyle='#48b8c4';ctx.fillRect(0,-5,5,5);
- ctx.fillStyle='#48b8c4';ctx.fillRect(-5,0,5,5);ctx.fillStyle='#8ce0e8';ctx.fillRect(0,0,5,5);
-}else if(kind==='meter'){
- // Wasser-Messgeraet
- ctx.fillStyle='#1c262b';ctx.fillRect(-6,-6,12,12);
- ctx.fillStyle='#38bdf8';ctx.fillRect(-4,-4,8,5);
- ctx.fillStyle='#94a3b8';ctx.fillRect(-3,2,6,3);
-}else if(kind==='map'){
- ctx.fillStyle='#e8dcb0';ctx.fillRect(-7,-6,14,12);
- ctx.fillStyle='#b7a774';ctx.fillRect(-2,-6,1,12);ctx.fillRect(3,-6,1,12);
- ctx.fillStyle='#c0392b';ctx.fillRect(-5,-2,3,2);ctx.fillStyle='#5a7a4a';ctx.fillRect(0,1,5,2);
-}else if(kind==='tools'){
- ctx.fillStyle='#8a5a2b';ctx.fillRect(-7,-2,14,8);ctx.fillStyle='#6b4420';ctx.fillRect(-7,-2,14,2);
- ctx.fillStyle='#b0b8bf';ctx.fillRect(-4,-7,2,6);ctx.fillRect(2,-6,2,5);
-}else if(kind==='parts'){
- ctx.fillStyle='#7d8a8f';ctx.fillRect(-6,-1,5,5);ctx.fillStyle='#c9a227';ctx.fillRect(1,-5,5,3);
- ctx.fillStyle='#d24d3a';ctx.fillRect(1,1,5,2);ctx.fillStyle='#2f3a3d';ctx.fillRect(-5,0,3,3);
-}else if(kind==='pills'){
- ctx.fillStyle='#eef1f2';ctx.fillRect(-4,-7,8,14);ctx.fillStyle='#3a7bd5';ctx.fillRect(-4,-7,8,4);
- ctx.fillStyle='#c94a4a';ctx.fillRect(-2,0,4,4);
-}else if(kind==='firstaid'){
- ctx.fillStyle='#f2f2ee';ctx.fillRect(-7,-5,14,11);
- ctx.fillStyle='#c62828';ctx.fillRect(-1,-3,3,7);ctx.fillRect(-3,-1,7,3);
- ctx.fillStyle='#9a9a94';ctx.fillRect(-3,-7,6,2);
-}else if(kind==='uniform'){
- ctx.fillStyle='#4a5a3a';ctx.fillRect(-6,-5,12,12);ctx.fillRect(-9,-5,3,7);ctx.fillRect(6,-5,3,7);
- ctx.fillStyle='#b8d49b';ctx.fillRect(1,-2,3,3);ctx.fillStyle='#2f3a26';ctx.fillRect(-1,-5,2,12);
-}else if(kind==='mask'){
- ctx.fillStyle='#2f3437';ctx.fillRect(-6,-4,12,9);
- ctx.fillStyle='#8fb3c2';ctx.fillRect(-5,-3,4,3);ctx.fillRect(1,-3,4,3);
- ctx.fillStyle='#55606a';ctx.fillRect(-2,2,4,5);
-}else if(kind==='goggles'){
- ctx.fillStyle='#2b2b2b';ctx.fillRect(-8,-2,16,2);
- ctx.fillStyle='#d4a017';ctx.fillRect(-7,-4,6,6);ctx.fillRect(1,-4,6,6);
- ctx.fillStyle='#ffe58a';ctx.fillRect(-6,-3,2,2);ctx.fillRect(2,-3,2,2);
-}else if(kind==='backpack'){
- ctx.fillStyle='#5b4a2f';ctx.fillRect(-6,-6,12,14);ctx.fillStyle='#7a6440';ctx.fillRect(-5,0,10,6);
- ctx.fillStyle='#3d311f';ctx.fillRect(-3,-8,6,2);ctx.fillStyle='#c9a24a';ctx.fillRect(-1,2,2,2);
-}else if(kind==='gloves'){
- ctx.fillStyle='#6b4a2f';ctx.fillRect(-7,-3,6,9);ctx.fillRect(1,-3,6,9);
- ctx.fillStyle='#8a6440';for(let i=0;i<3;i++){ctx.fillRect(-7+i*2,-6,1,3);ctx.fillRect(1+i*2,-6,1,3);}
-}
-ctx.restore();
-}
-
 /* FIGUREN-SPRITES & FARBPALETTE */
 const PAL={
 'Jonas':{skin:'#d8ba9a',hair:'#38271b',pants:'#293242'},
@@ -390,7 +202,7 @@ function drawIvStand(armX,armY){
  ctx.restore();
 }
 
-/* ENTITIES: BACTERIA (BETAEUBUNG & ROTES !), SMILER & STROEMUNGSSCHATTEN */
+/* ENTITIES: BACTERIA (BETAEUBUNG & ROTES !), SMILER, STROEMUNGSSCHATTEN & PARTYGAST */
 function drawBacteriaSprite(now){
 if(worldZone!=='level0'||!bacteria.active)return;
 const cx=bacteria.x*tile,cy=bacteria.y*tile;
@@ -525,6 +337,75 @@ ctx.font='bold 10px system-ui';ctx.textAlign='center';
 ctx.fillText('Str\u00f6mungsschatten',cx,cy-18+wave);
 ctx.restore();
 }
+function drawPartygoerSprite(now){
+ if(!hdGraphicsEnabled){
+  const x=funPartygoer.x*tile,y=funPartygoer.y*tile,step=Math.sin(now/105)*2.5;
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,11,21,9,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#7d253b';ctx.fillRect(-15,-37,30,44);
+  ctx.fillStyle='#b83b52';ctx.fillRect(-18,-34,36,9);
+  ctx.fillStyle='#f1c84f';ctx.fillRect(-13,-29,26,5);
+  ctx.fillStyle='#7d253b';ctx.fillRect(-23,-32+step,8,37);ctx.fillRect(15,-32-step,8,37);
+  ctx.fillStyle='#f2d34f';ctx.fillRect(-14,-61,28,26);
+  ctx.fillStyle='#ffe88a';ctx.fillRect(-10,-64,20,5);
+  ctx.fillStyle='#fff4d0';ctx.fillRect(-9,-54,6,6);ctx.fillRect(3,-54,6,6);
+  ctx.fillStyle='#4b1728';ctx.fillRect(-9,-43,18,3);ctx.fillRect(-7,-40,3,2);ctx.fillRect(4,-40,3,2);
+  ctx.fillStyle='#f0e9b2';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('PARTYGOER',0,-73);
+  if(funPartygoer.alertT>0){
+   ctx.fillStyle='#e65d65';ctx.fillRect(-5,-83,10,10);
+   ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.fillText('!',0,-75);
+  }
+  ctx.restore();
+  return;
+ }
+ const x=funPartygoer.x*tile,y=funPartygoer.y*tile,breath=Math.sin(now/420)*1.3;
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='rgba(0,0,0,.34)';ctx.beginPath();ctx.ellipse(0,12,24,8,0,0,Math.PI*2);ctx.fill();
+ const suit=ctx.createLinearGradient(-18,-35,18,8);
+ suit.addColorStop(0,'#a72f4d');suit.addColorStop(.48,'#702036');suit.addColorStop(1,'#351522');
+ ctx.fillStyle=suit;ctx.beginPath();ctx.moveTo(-13,-39);ctx.quadraticCurveTo(-20,-33,-18,-12);ctx.lineTo(-14,8);
+ ctx.quadraticCurveTo(0,13,14,8);ctx.lineTo(18,-12);ctx.quadraticCurveTo(20,-33,13,-39);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(255,190,190,.22)';ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.moveTo(-12,-34);ctx.quadraticCurveTo(-8,-20,-10,5);
+ ctx.moveTo(12,-34);ctx.quadraticCurveTo(8,-20,10,5);ctx.stroke();
+ ctx.fillStyle='#e7d8c6';ctx.beginPath();ctx.moveTo(-10,-38);ctx.lineTo(0,-29);ctx.lineTo(10,-38);
+ ctx.lineTo(6,-23);ctx.lineTo(-6,-23);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#d5a53e';ctx.beginPath();
+ ctx.moveTo(0,-29);ctx.lineTo(5,-19);ctx.lineTo(0,-10);ctx.lineTo(-5,-19);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#f0d47a';for(let by=-14;by<3;by+=7){ctx.beginPath();ctx.arc(0,by,1.3,0,Math.PI*2);ctx.fill();}
+ ctx.lineCap='round';ctx.lineWidth=7;ctx.strokeStyle='#622035';ctx.beginPath();
+ ctx.moveTo(-13,-31);ctx.quadraticCurveTo(-24,-21+Math.sin(now/115)*3,-21,-3);
+ ctx.moveTo(13,-31);ctx.quadraticCurveTo(24,-21-Math.sin(now/115)*3,21,-3);ctx.stroke();
+ ctx.fillStyle='#d9cdb5';ctx.beginPath();
+ ctx.ellipse(-21,-1,5,4,-.2,0,Math.PI*2);ctx.ellipse(21,-1,5,4,.2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#421526';ctx.lineWidth=8;
+ ctx.beginPath();ctx.moveTo(-7,4);ctx.lineTo(-8,13);ctx.moveTo(7,4);ctx.lineTo(8,13);ctx.stroke();
+ ctx.fillStyle='#17171b';ctx.beginPath();
+ ctx.ellipse(-9,14,7,3,0,0,Math.PI*2);ctx.ellipse(9,14,7,3,0,0,Math.PI*2);ctx.fill();
+ const mask=ctx.createRadialGradient(-5,-51,2,0,-49,19);
+ mask.addColorStop(0,'#fff0a0');mask.addColorStop(.65,'#e6c34c');mask.addColorStop(1,'#9b7428');
+ ctx.fillStyle=mask;ctx.beginPath();ctx.ellipse(0,-49+breath,16,19,.02,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='rgba(74,49,22,.55)';ctx.lineWidth=1.4;ctx.stroke();
+ ctx.fillStyle='#6b4a25';ctx.beginPath();
+ ctx.ellipse(-6,-52+breath,4.2,5.3,-.12,0,Math.PI*2);ctx.ellipse(6,-52+breath,4.2,5.3,.12,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f7f1dc';ctx.beginPath();
+ ctx.arc(-5,-52+breath,1.7,0,Math.PI*2);ctx.arc(5,-52+breath,1.7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#29171b';ctx.beginPath();ctx.moveTo(-9,-42+breath);
+ ctx.quadraticCurveTo(0,-34+breath,9,-42+breath);ctx.quadraticCurveTo(0,-38+breath,-9,-42+breath);ctx.fill();
+ ctx.fillStyle='#fff4dc';ctx.beginPath();ctx.moveTo(-7,-41+breath);ctx.lineTo(7,-41+breath);
+ ctx.lineTo(5,-38+breath);ctx.lineTo(-5,-38+breath);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.arc(-5,-58+breath,4.5,3.5,5.5);ctx.stroke();
+ ctx.fillStyle='#e9cf73';ctx.beginPath();ctx.arc(10,-25,2.2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#eee4d0';ctx.fillRect(-8,-19,16,5);
+ ctx.fillStyle='#633044';ctx.font='bold 3.5px system-ui';ctx.textAlign='center';ctx.fillText('GUEST',0,-15);
+ ctx.fillStyle='#f0e9b2';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('PARTYGOER',0,-74);
+ if(funPartygoer.alertT>0){
+  ctx.fillStyle='#e65d65';ctx.beginPath();ctx.arc(0,-83,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.fillText('!',0,-79);
+ }
+ ctx.restore();
+}
 
 /* M.E.G.-FELDTEAMS */
 function drawMegSurveyTeam(now){
@@ -559,4 +440,121 @@ function drawMegSurveyTeam(now){
  ctx.fillStyle='#f0d77a';ctx.font='bold 9px system-ui';ctx.textAlign='center';
  ctx.fillText('M.E.G. \u00b7 FELDDOKUMENTATION',x*tile,y*tile-49);
  ctx.restore();ctx.textAlign='left';
+}
+
+/* 16-BIT PIXEL-ITEM-ICONS */
+function drawItemIcon(kind,cx,cy,sz=1){
+ctx.save();ctx.translate(cx,cy);ctx.scale(sz,sz);
+if(kind==='water'){
+ // Blaue Feldflasche mit Verschluss
+ ctx.fillStyle='#1f2933';ctx.fillRect(-5,-8,10,16);
+ ctx.fillStyle='#3b94d9';ctx.fillRect(-4,-4,8,11);
+ ctx.fillStyle='#9cd8ff';ctx.fillRect(-2,-3,2,9);
+ ctx.fillStyle='#d9e2ec';ctx.fillRect(-3,-7,6,3);
+}else if(kind==='bar'){
+ // Verpackter Muesliriegel mit Gold- und Hafer-Akzent
+ ctx.fillStyle='#2b2117';ctx.fillRect(-8,-5,16,10);
+ ctx.fillStyle='#c98a3e';ctx.fillRect(-7,-4,14,8);
+ ctx.fillStyle='#f0cf88';ctx.fillRect(-4,-2,8,4);
+ ctx.fillStyle='#8c5823';ctx.fillRect(-2,-1,2,2);ctx.fillRect(2,-1,2,2);
+}else if(kind==='torch'){
+ // Dunkles Taschenlampengehaeuse mit Lichtflaeche
+ ctx.fillStyle='#1b2024';ctx.fillRect(-8,-4,13,8);
+ ctx.fillStyle='#4a5560';ctx.fillRect(-6,-2,9,4);
+ ctx.fillStyle='#fff099';ctx.fillRect(5,-5,4,10);
+}else if(kind==='battery'){
+ // Zwei einzelne Rundzellen-Batterien
+ ctx.fillStyle='#1d2226';ctx.fillRect(-8,-6,16,5);ctx.fillRect(-8,1,16,5);
+ ctx.fillStyle='#68b868';ctx.fillRect(-6,-5,9,3);ctx.fillStyle='#d97b43';ctx.fillRect(-6,2,9,3);
+ ctx.fillStyle='#e2e8f0';ctx.fillRect(8,-5,2,3);ctx.fillRect(8,2,2,3);
+}else if(kind==='medkit'){
+ // Aufgerollte Verbandsrolle
+ ctx.fillStyle='#2a2622';ctx.fillRect(-7,-5,14,10);
+ ctx.fillStyle='#efe9dc';ctx.fillRect(-6,-4,12,8);
+ ctx.fillStyle='#c9b99f';ctx.fillRect(-2,-4,3,8);
+ ctx.fillStyle='#c94a4a';ctx.fillRect(3,-2,2,4);
+}else if(kind==='keycard'){
+ // Schluesselkarte mit Magnetstreifen & Chip
+ ctx.fillStyle='#1c2633';ctx.fillRect(-8,-5,16,10);
+ ctx.fillStyle='#3d7eb5';ctx.fillRect(-7,-4,14,8);
+ ctx.fillStyle='#f2cf5b';ctx.fillRect(-5,-2,4,3);
+ ctx.fillStyle='#181d22';ctx.fillRect(-7,2,14,2);
+}else if(kind==='notebook'){
+ // Kleines geschlossenes Notizbuch
+ ctx.fillStyle='#241911';ctx.fillRect(-6,-7,13,14);
+ ctx.fillStyle='#8c5d32';ctx.fillRect(-5,-6,10,12);
+ ctx.fillStyle='#f0ead6';ctx.fillRect(4,-5,2,10);
+}else if(kind==='radio'){
+ // Tragbares Funkgeraet mit Antenne
+ ctx.fillStyle='#1b211e';ctx.fillRect(-6,-5,12,12);
+ ctx.fillRect(2,-11,2,6);
+ ctx.fillStyle='#9cc489';ctx.fillRect(-4,-3,8,4);
+ ctx.fillStyle='#4f5d54';ctx.fillRect(-4,2,8,4);
+}else if(kind==='dart'){
+ // Betaeubungspfeil mit Spitze & Stabilisator
+ ctx.fillStyle='#1f2624';ctx.fillRect(-8,-2,16,4);
+ ctx.fillStyle='#cbd5e1';ctx.fillRect(5,-3,4,6);
+ ctx.fillStyle='#4fd1c5';ctx.fillRect(-3,-1,7,2);
+ ctx.fillStyle='#e53e3e';ctx.fillRect(-8,-4,3,8);
+}else if(kind==='doc'){
+ // Aktenmappe / Dokument
+ ctx.fillStyle='#2a2c26';ctx.fillRect(-6,-7,12,14);
+ ctx.fillStyle='#e5e1ce';ctx.fillRect(-5,-6,10,12);
+ ctx.fillStyle='#4a5d4e';ctx.fillRect(-3,-3,6,2);ctx.fillRect(-3,1,6,2);
+}else if(kind==='note'){
+ // Vergilbte Notiz
+ ctx.fillStyle='#38301c';ctx.fillRect(-6,-6,12,12);
+ ctx.fillStyle='#ebd99a';ctx.fillRect(-5,-5,10,10);
+ ctx.fillStyle='#6e5b2e';ctx.fillRect(-3,-2,6,1);ctx.fillRect(-3,1,5,1);
+}else if(kind==='relic'){
+ // Unbekanntes Fundstueck
+ ctx.fillStyle='#1d2428';ctx.fillRect(-6,-6,12,12);
+ ctx.fillStyle='#64748b';ctx.fillRect(-5,-5,10,10);
+ ctx.fillStyle='#7ef0cf';ctx.fillRect(-2,-2,4,4);
+}else if(kind==='tile_sample'){
+ // Tuerkis-weisse Fliesenprobe aus Level 37
+ ctx.fillStyle='#1c383d';ctx.fillRect(-6,-6,12,12);
+ ctx.fillStyle='#e8f8f8';ctx.fillRect(-5,-5,5,5);ctx.fillStyle='#48b8c4';ctx.fillRect(0,-5,5,5);
+ ctx.fillStyle='#48b8c4';ctx.fillRect(-5,0,5,5);ctx.fillStyle='#8ce0e8';ctx.fillRect(0,0,5,5);
+}else if(kind==='meter'){
+ // Wasser-Messgeraet
+ ctx.fillStyle='#1c262b';ctx.fillRect(-6,-6,12,12);
+ ctx.fillStyle='#38bdf8';ctx.fillRect(-4,-4,8,5);
+ ctx.fillStyle='#94a3b8';ctx.fillRect(-3,2,6,3);
+}else if(kind==='map'){
+ ctx.fillStyle='#e8dcb0';ctx.fillRect(-7,-6,14,12);
+ ctx.fillStyle='#b7a774';ctx.fillRect(-2,-6,1,12);ctx.fillRect(3,-6,1,12);
+ ctx.fillStyle='#c0392b';ctx.fillRect(-5,-2,3,2);ctx.fillStyle='#5a7a4a';ctx.fillRect(0,1,5,2);
+}else if(kind==='tools'){
+ ctx.fillStyle='#8a5a2b';ctx.fillRect(-7,-2,14,8);ctx.fillStyle='#6b4420';ctx.fillRect(-7,-2,14,2);
+ ctx.fillStyle='#b0b8bf';ctx.fillRect(-4,-7,2,6);ctx.fillRect(2,-6,2,5);
+}else if(kind==='parts'){
+ ctx.fillStyle='#7d8a8f';ctx.fillRect(-6,-1,5,5);ctx.fillStyle='#c9a227';ctx.fillRect(1,-5,5,3);
+ ctx.fillStyle='#d24d3a';ctx.fillRect(1,1,5,2);ctx.fillStyle='#2f3a3d';ctx.fillRect(-5,0,3,3);
+}else if(kind==='pills'){
+ ctx.fillStyle='#eef1f2';ctx.fillRect(-4,-7,8,14);ctx.fillStyle='#3a7bd5';ctx.fillRect(-4,-7,8,4);
+ ctx.fillStyle='#c94a4a';ctx.fillRect(-2,0,4,4);
+}else if(kind==='firstaid'){
+ ctx.fillStyle='#f2f2ee';ctx.fillRect(-7,-5,14,11);
+ ctx.fillStyle='#c62828';ctx.fillRect(-1,-3,3,7);ctx.fillRect(-3,-1,7,3);
+ ctx.fillStyle='#9a9a94';ctx.fillRect(-3,-7,6,2);
+}else if(kind==='uniform'){
+ ctx.fillStyle='#4a5a3a';ctx.fillRect(-6,-5,12,12);ctx.fillRect(-9,-5,3,7);ctx.fillRect(6,-5,3,7);
+ ctx.fillStyle='#b8d49b';ctx.fillRect(1,-2,3,3);ctx.fillStyle='#2f3a26';ctx.fillRect(-1,-5,2,12);
+}else if(kind==='mask'){
+ ctx.fillStyle='#2f3437';ctx.fillRect(-6,-4,12,9);
+ ctx.fillStyle='#8fb3c2';ctx.fillRect(-5,-3,4,3);ctx.fillRect(1,-3,4,3);
+ ctx.fillStyle='#55606a';ctx.fillRect(-2,2,4,5);
+}else if(kind==='goggles'){
+ ctx.fillStyle='#2b2b2b';ctx.fillRect(-8,-2,16,2);
+ ctx.fillStyle='#d4a017';ctx.fillRect(-7,-4,6,6);ctx.fillRect(1,-4,6,6);
+ ctx.fillStyle='#ffe58a';ctx.fillRect(-6,-3,2,2);ctx.fillRect(2,-3,2,2);
+}else if(kind==='backpack'){
+ ctx.fillStyle='#5b4a2f';ctx.fillRect(-6,-6,12,14);ctx.fillStyle='#7a6440';ctx.fillRect(-5,0,10,6);
+ ctx.fillStyle='#3d311f';ctx.fillRect(-3,-8,6,2);ctx.fillStyle='#c9a24a';ctx.fillRect(-1,2,2,2);
+}else if(kind==='gloves'){
+ ctx.fillStyle='#6b4a2f';ctx.fillRect(-7,-3,6,9);ctx.fillRect(1,-3,6,9);
+ ctx.fillStyle='#8a6440';for(let i=0;i<3;i++){ctx.fillRect(-7+i*2,-6,1,3);ctx.fillRect(1+i*2,-6,1,3);}
+}
+ctx.restore();
 }

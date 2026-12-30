@@ -72,6 +72,19 @@ drawHDAtmosphere();
 
 // Bildgrund in der Farbe des Seitenhintergrunds.
 function clearFrame(){ctx.fillStyle='#080d0a';ctx.fillRect(0,0,800,520);}
+// HD-Farbtoenung je Zone: ein Hauch Farbe ueber dem ganzen Bild, als letzte Flaeche gezeichnet.
+const HD_TINT={
+ level0:'rgba(245,207,120,0.018)',
+ poolrooms:'rgba(105,220,235,0.018)',
+ fun:'rgba(235,145,220,0.018)',
+ base:'rgba(185,215,160,0.018)'
+};
+function drawHDAtmosphere(){
+ const t=hdGraphicsEnabled&&HD_TINT[worldZone];
+ if(!t)return;
+ ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ ctx.fillStyle=t;ctx.fillRect(0,0,800,520);ctx.restore();
+}
 
 /* WELTBILD: DRAWWORLD UND SEINE TEILE */
 function drawWorld(now){

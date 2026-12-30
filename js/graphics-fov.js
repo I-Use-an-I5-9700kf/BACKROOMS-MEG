@@ -199,6 +199,15 @@ if(!fogZone())return 1;
 return simpleSeen&&tx>=0&&ty>=0&&tx<simpleW&&ty*simpleW<simpleSeen.length?simpleSeen[ty*simpleW+tx]:0;
 }
 function seenNow(x,y){return seenAlpha(x,y)>0.01;}
+function drawAlpha(al,fn){
+ if(al<=0.01)return;
+ if(al>=1){fn();return;}
+ ctx.save();ctx.globalAlpha*=al;fn();ctx.restore();
+}
+// Zeichnet fn mit der Deckkraft des Felds bei (x,y); unsichtbar bleibt es ungezeichnet.
+function drawSeen(x,y,fn){drawAlpha(seenAlpha(x,y),fn);}
+
+/* SICHTBARKEIT DER BACTERIA (NUR ANZEIGE) */
 // Die Bacteria ist gross: sichtbar, sobald irgendein Teil ihres Koerpers im Blick ist, nicht nur das Feld unter ihr.
 // Jagt sie Jonas, bleibt sie nach dem letzten Blick CHASER_HOLD_MS voll sichtbar und blendet dann aus;
 // bis CHASER_FEEL Felder hinter ihm spuert er sie bei freier Linie. Sonst flackert sie, wenn er vor ihr wegrennt.
@@ -219,83 +228,8 @@ function bacteriaAlpha(now){
  else if(now-v.seen>CHASER_HOLD_MS)v.a=Math.max(a,v.a-dt/CHASER_FADE_MS);
  return v.a;
 }
-function drawAlpha(al,fn){
- if(al<=0.01)return;
- if(al>=1){fn();return;}
- ctx.save();ctx.globalAlpha*=al;fn();ctx.restore();
-}
 
-/* GERAEUSCHSPUREN: HOERBARES AUSSERHALB DES BLICKS (NUR ANZEIGE) */
-// Wer sich im Bild, aber ausserhalb des Blickfelds bewegt,
-// hinterlaesst verblassende Schritte und kurze Geraeuschwoerter.
-// Hinter Waenden oder geschlossenen Tueren bleibt nur das Wort, ungenau verortet.
-// Reiner Anzeigezustand aus den Positionen je Bild, nicht im Spielstand.
-const SOUND_PRINT_MS=2600,SOUND_WORD_MS=1300,SOUND_STEP=0.5,SOUND_VAGUE=1.5;
-const SOUND_COL={danger:'224,82,60',person:'232,220,160'};
-let soundZone='',soundTracks={},soundPrints=[],soundWords=[];
-function soundSources(){
- const s=[];
- if(worldZone==='level0'){
-  if(bacteria.active&&bacteria.state!=='defeated')s.push({
-   id:'bacteria',x:bacteria.x,y:bacteria.y,kind:'danger',big:true,words:['schlurf','kratz']
-  });
-  if(!markusAtBase)s.push({id:'markus',x:markus.x,y:markus.y,kind:'person',words:['tapp','tapp tapp']});
-  if(leonFollowing&&!kartMode){
-   const l=leonNpc();
-   if(l)s.push({id:'leon',x:l.x,y:l.y,kind:'person',words:['tapp','tapp tapp']});
-  }
- }else if(worldZone==='poolrooms'){
-  if(poolEntity.active)s.push({
-   id:'pool',x:poolEntity.x,y:poolEntity.y,kind:'danger',big:true,words:['platsch','blubb']
-  });
- }else if(worldZone==='fun')s.push({
-  id:'party',x:funPartygoer.x,y:funPartygoer.y,kind:'person',words:['kicher','hihi']
- });
- return s;
-}
-function drawSoundMarks(now){
- if(!fogZone()){soundTracks={};soundPrints=[];soundWords=[];return;}
- if(soundZone!==worldZone){soundZone=worldZone;soundTracks={};soundPrints=[];soundWords=[];}
- const onScreen=(x,y)=>x*tile>camX&&x*tile<camX+800&&y*tile>camY&&y*tile<camY+520;
- for(const s of soundSources()){
-  const t=soundTracks[s.id];
-  if(!t){soundTracks[s.id]={x:s.x,y:s.y,side:1,word:0};continue;}
-  const dx=s.x-t.x,dy=s.y-t.y,d=hyp(dx,dy);
-  if(d>3){t.x=s.x;t.y=s.y;continue;}
-  if(d<SOUND_STEP)continue;
-  t.x=s.x;t.y=s.y;t.side=-t.side;
-  if(!onScreen(s.x,s.y)||(s.id==='bacteria'?bacteriaVis.a:seenAlpha(s.x,s.y))>0.05)continue;
-  const muffled=!fovLineOpen(getActiveGrid(worldZone),player.x,player.y,s.x,s.y),j=muffled?SOUND_VAGUE:0;
-  if(!muffled)soundPrints.push({x:s.x,y:s.y,ux:dx/d,uy:dy/d,side:t.side,t:now,kind:s.kind,big:s.big});
-  if(now>=t.word){
-   t.word=now+1100;
-   soundWords.push({
-    x:s.x+(Math.random()*2-1)*j,y:s.y+(Math.random()*2-1)*j,t:now,kind:s.kind,big:s.big,
-    text:s.words[Math.floor(Math.random()*s.words.length)]
-   });
-  }
- }
- soundPrints=soundPrints.filter(p=>now-p.t<SOUND_PRINT_MS);
- soundWords=soundWords.filter(w=>now-w.t<SOUND_WORD_MS);
- ctx.save();
- for(const p of soundPrints){
-  const a=(1-(now-p.t)/SOUND_PRINT_MS)*0.85*(1-Math.min(1,seenAlpha(p.x,p.y)*3));
-  if(a<=0.01)continue;
-  const px=p.x*tile-p.uy*p.side*4,py=p.y*tile+p.ux*p.side*4;
-  ctx.fillStyle='rgba('+SOUND_COL[p.kind]+','+a+')';
-  ctx.beginPath();ctx.ellipse(px,py,p.big?5:4,p.big?3.5:2.5,Math.atan2(p.uy,p.ux),0,Math.PI*2);ctx.fill();
- }
- ctx.textAlign='center';ctx.lineWidth=3;ctx.lineJoin='round';
- for(const w of soundWords){
-  const k=(now-w.t)/SOUND_WORD_MS,a=k<0.15?k/0.15:1-(k-0.15)/0.85;
-  ctx.font=(w.big?'bold italic 15px':'bold italic 13px')+' system-ui';
-  const x=w.x*tile,y=w.y*tile-14-k*10;
-  ctx.strokeStyle='rgba(20,22,20,'+(a*0.75)+')';ctx.strokeText(w.text,x,y);
-  ctx.fillStyle='rgba('+SOUND_COL[w.kind]+','+a+')';ctx.fillText(w.text,x,y);
- }
- ctx.textAlign='left';ctx.lineWidth=1;ctx.lineJoin='miter';
- ctx.restore();
-}
+/* SICHTFELD-NEBEL: SCHLEIER UND UMRISSE DES ERINNERTEN (NUR ANZEIGE) */
 // Sichtfeld-Nebel: nie Gesehenes fast deckend, Erinnertes weniger, Gesehenes frei.
 // Steht Jonas im Hellen, liegt ueber allem ausserhalb des Blicks grauer Nebel: ungleich dicht, langsam treibend,
 // nahe bei Jonas duenner als in der Ferne. Erinnertes behaelt zarte Umrisse.
@@ -574,5 +508,75 @@ k.imageSmoothingEnabled=true;
 k.drawImage(simpleFogC,0,0,nw,nh,(x0+.5)*tile,(y0+.5)*tile,nw*tile,nh*tile);
 ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(simpleFogBC,cxr,cyr,800,520);ctx.restore();
 }
-// Zeichnet fn mit der Deckkraft des Felds bei (x,y); unsichtbar bleibt es ungezeichnet.
-function drawSeen(x,y,fn){drawAlpha(seenAlpha(x,y),fn);}
+
+/* GERAEUSCHSPUREN: HOERBARES AUSSERHALB DES BLICKS (NUR ANZEIGE) */
+// Wer sich im Bild, aber ausserhalb des Blickfelds bewegt,
+// hinterlaesst verblassende Schritte und kurze Geraeuschwoerter.
+// Hinter Waenden oder geschlossenen Tueren bleibt nur das Wort, ungenau verortet.
+// Reiner Anzeigezustand aus den Positionen je Bild, nicht im Spielstand.
+const SOUND_PRINT_MS=2600,SOUND_WORD_MS=1300,SOUND_STEP=0.5,SOUND_VAGUE=1.5;
+const SOUND_COL={danger:'224,82,60',person:'232,220,160'};
+let soundZone='',soundTracks={},soundPrints=[],soundWords=[];
+function soundSources(){
+ const s=[];
+ if(worldZone==='level0'){
+  if(bacteria.active&&bacteria.state!=='defeated')s.push({
+   id:'bacteria',x:bacteria.x,y:bacteria.y,kind:'danger',big:true,words:['schlurf','kratz']
+  });
+  if(!markusAtBase)s.push({id:'markus',x:markus.x,y:markus.y,kind:'person',words:['tapp','tapp tapp']});
+  if(leonFollowing&&!kartMode){
+   const l=leonNpc();
+   if(l)s.push({id:'leon',x:l.x,y:l.y,kind:'person',words:['tapp','tapp tapp']});
+  }
+ }else if(worldZone==='poolrooms'){
+  if(poolEntity.active)s.push({
+   id:'pool',x:poolEntity.x,y:poolEntity.y,kind:'danger',big:true,words:['platsch','blubb']
+  });
+ }else if(worldZone==='fun')s.push({
+  id:'party',x:funPartygoer.x,y:funPartygoer.y,kind:'person',words:['kicher','hihi']
+ });
+ return s;
+}
+function drawSoundMarks(now){
+ if(!fogZone()){soundTracks={};soundPrints=[];soundWords=[];return;}
+ if(soundZone!==worldZone){soundZone=worldZone;soundTracks={};soundPrints=[];soundWords=[];}
+ const onScreen=(x,y)=>x*tile>camX&&x*tile<camX+800&&y*tile>camY&&y*tile<camY+520;
+ for(const s of soundSources()){
+  const t=soundTracks[s.id];
+  if(!t){soundTracks[s.id]={x:s.x,y:s.y,side:1,word:0};continue;}
+  const dx=s.x-t.x,dy=s.y-t.y,d=hyp(dx,dy);
+  if(d>3){t.x=s.x;t.y=s.y;continue;}
+  if(d<SOUND_STEP)continue;
+  t.x=s.x;t.y=s.y;t.side=-t.side;
+  if(!onScreen(s.x,s.y)||(s.id==='bacteria'?bacteriaVis.a:seenAlpha(s.x,s.y))>0.05)continue;
+  const muffled=!fovLineOpen(getActiveGrid(worldZone),player.x,player.y,s.x,s.y),j=muffled?SOUND_VAGUE:0;
+  if(!muffled)soundPrints.push({x:s.x,y:s.y,ux:dx/d,uy:dy/d,side:t.side,t:now,kind:s.kind,big:s.big});
+  if(now>=t.word){
+   t.word=now+1100;
+   soundWords.push({
+    x:s.x+(Math.random()*2-1)*j,y:s.y+(Math.random()*2-1)*j,t:now,kind:s.kind,big:s.big,
+    text:s.words[Math.floor(Math.random()*s.words.length)]
+   });
+  }
+ }
+ soundPrints=soundPrints.filter(p=>now-p.t<SOUND_PRINT_MS);
+ soundWords=soundWords.filter(w=>now-w.t<SOUND_WORD_MS);
+ ctx.save();
+ for(const p of soundPrints){
+  const a=(1-(now-p.t)/SOUND_PRINT_MS)*0.85*(1-Math.min(1,seenAlpha(p.x,p.y)*3));
+  if(a<=0.01)continue;
+  const px=p.x*tile-p.uy*p.side*4,py=p.y*tile+p.ux*p.side*4;
+  ctx.fillStyle='rgba('+SOUND_COL[p.kind]+','+a+')';
+  ctx.beginPath();ctx.ellipse(px,py,p.big?5:4,p.big?3.5:2.5,Math.atan2(p.uy,p.ux),0,Math.PI*2);ctx.fill();
+ }
+ ctx.textAlign='center';ctx.lineWidth=3;ctx.lineJoin='round';
+ for(const w of soundWords){
+  const k=(now-w.t)/SOUND_WORD_MS,a=k<0.15?k/0.15:1-(k-0.15)/0.85;
+  ctx.font=(w.big?'bold italic 15px':'bold italic 13px')+' system-ui';
+  const x=w.x*tile,y=w.y*tile-14-k*10;
+  ctx.strokeStyle='rgba(20,22,20,'+(a*0.75)+')';ctx.strokeText(w.text,x,y);
+  ctx.fillStyle='rgba('+SOUND_COL[w.kind]+','+a+')';ctx.fillText(w.text,x,y);
+ }
+ ctx.textAlign='left';ctx.lineWidth=1;ctx.lineJoin='miter';
+ ctx.restore();
+}
