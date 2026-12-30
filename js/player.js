@@ -727,12 +727,22 @@ save();
 
 /* INTERAKTIVE MOEBEL: BUCH, RADIO, GOLFKART, TV, KONSOLE, WERKBANK & TRAINING */
 let libraryBookEntries=[];
+// Aktionen der Moebel nach ihrem act. Funktionen aus spaeteren Dateien stehen in Pfeilfunktionen:
+// beim Laden dieser Datei gibt es sie noch nicht.
+const PROP_ACTIONS={
+ seat:p=>sitDown(p),terminal:openTerminal,library_desk:useLibraryDesk,radio:toggleRoomRadio,
+ inspect_golfcart:useGarageKart,nap:p=>startNap(p,60),nightstand:readNightstand,desk_jonas:openDeskProtocol,
+ desk_leon:readLeonDesk,shelf_quarters:readQuartersShelf,tv_quarters:watchTv,tv_common:watchTv,xbox:playConsole,
+ workbench:useWorkbench,tap:()=>drinkWater('tap'),cooler:()=>drinkWater('cooler'),meal:()=>serveMeal(),
+ bottle_machine:()=>pullDailyBottle(),kitchen:makeTea,training:trainAtBench
+};
 function usePropAction(p){
  if(p.store){openStorage(p);return;}
- const a=p.act;
- if(a==='seat'){sitDown(p);return;}
- if(a==='terminal'){openTerminal(p);return;}
-if(a==='library_desk'){
+ const action=PROP_ACTIONS[p.act];
+ if(action)action(p);
+ else msg.textContent=(p.name||'M\u00f6bel')+'.';
+}
+function useLibraryDesk(){
  const text=cmdText;
  if(text!==null&&text.trim()){
   libraryBookEntries.push({day:dayNumber(),text:text.trim().slice(0,400)});
@@ -751,16 +761,16 @@ if(a==='library_desk'){
  else libraryBookEntries.slice(-12).forEach((e,i)=>
   lines.push('TAG '+e.day+' \u00b7 EINTRAG '+(libraryBookEntries.length-Math.min(12,libraryBookEntries.length)+i+1)+
    ': '+e.text));
- openReader('M.E.G. \u00b7 DAS GROSSE BIBLIOTHEKSBUCH',lines);return;
+ openReader('M.E.G. \u00b7 DAS GROSSE BIBLIOTHEKSBUCH',lines);
 }
- if(a==='radio'){
-  radioPlaying=!radioPlaying;radioNoteIndex=0;radioTimer=0;
-  msg.textContent=radioPlaying?
-   'Das Quartier-Radio spielt jetzt fr\u00f6hliche Country-Musik.':
-   'Das Quartier-Radio ist ausgeschaltet.';
-  playSfx('interact');save();return;
- }
-if(a==='inspect_golfcart'){
+function toggleRoomRadio(){
+ radioPlaying=!radioPlaying;radioNoteIndex=0;radioTimer=0;
+ msg.textContent=radioPlaying?
+  'Das Quartier-Radio spielt jetzt fr\u00f6hliche Country-Musik.':
+  'Das Quartier-Radio ist ausgeschaltet.';
+ playSfx('interact');save();
+}
+function useGarageKart(p){
  kartMode=!kartMode;
  if(kartMode)kartHeading=headingOfFace(face);
  const recovered=kartMode&&!!parkedGolfKart;
@@ -771,72 +781,61 @@ if(a==='inspect_golfcart'){
    ' Am Level-0-Rolltor kannst du jederzeit hinausfahren.':
   'Du steigst aus dem Golfkart aus.';
  if(!mState.garageKartInspected){mState.garageKartInspected=true;checkMissionProgress();}
- playSfx('interact');save();return;
+ playSfx('interact');save();
 }
- if(a==='nap'){startNap(p,60);return;}
- if(a==='nightstand'){
-  openReader('NACHTTISCH \u00b7 ERINNERUNGSST\u00dcCKE',[
-   'Ein gerahmtes Foto: Jonas und Leon vor dem Tor von Outpost Alpha. Leon sieht darauf j\u00fcnger aus \u2013 und erschrocken.',
-   'Daneben eine zerknitterte Karte, auf der Leon in Jonas\u2019 Handschrift \u201eBasis \u2192 Leitstelle \u2192 Quartier\u201c nachgezeichnet hat. Seine erste Karte.',
-   'Ein abgegriffenes Kartenspiel. Wer verliert, macht Fr\u00fchst\u00fcck.'
-  ]);
-  leonMemoryFlags.photoSeen=true;
-  return;
- }
- if(a==='desk_jonas'){
-  statsOpen=true;keys={};moving=false;
-  msg.textContent='Auf deinem Schreibtisch liegt dein Einsatzprotokoll.';
+function readNightstand(){
+ openReader('NACHTTISCH \u00b7 ERINNERUNGSST\u00dcCKE',[
+  'Ein gerahmtes Foto: Jonas und Leon vor dem Tor von Outpost Alpha. Leon sieht darauf j\u00fcnger aus \u2013 und erschrocken.',
+  'Daneben eine zerknitterte Karte, auf der Leon in Jonas\u2019 Handschrift \u201eBasis \u2192 Leitstelle \u2192 Quartier\u201c nachgezeichnet hat. Seine erste Karte.',
+  'Ein abgegriffenes Kartenspiel. Wer verliert, macht Fr\u00fchst\u00fcck.'
+ ]);
+ leonMemoryFlags.photoSeen=true;
+}
+function openDeskProtocol(){
+ statsOpen=true;keys={};moving=false;
+ msg.textContent='Auf deinem Schreibtisch liegt dein Einsatzprotokoll.';
+ playSfx('menu');
+}
+function readLeonDesk(){
+ const lines=[
+  'Leons Schreibtisch: Kartenskizzen von Level 0, sauber beschriftet. In der Ecke steht klein: \u201eDanke, J.\u201c'
+ ];
+ if(leonMemoryFlags.mapTraining)
+  lines.push('Eine neue Skizze: die Route, die ihr beim gemeinsamen Kartenlesen besprochen habt.');
+ if(mState.visitedPoolrooms)
+  lines.push('Ein Zettel mit t\u00fcrkisen Fliesen-Zeichnungen: \u201eLevel 37 \u2013 nicht allein hin!\u201c');
+ lines.push('Auf dem Monitor l\u00e4uft ein Rennspiel im Pausenmen\u00fc. Bestzeit: L. vor J.');
+ openReader('LEONS SCHREIBTISCH',lines);
+}
+function readQuartersShelf(){
+ openReader('B\u00dcCHERREGAL',[
+  '\u201eHandbuch f\u00fcr Feldbeobachter, 3. Auflage\u201c \u2013 mit Markus\u2019 Randnotizen.',
+  '\u201eKartografie f\u00fcr Einsteiger\u201c \u2013 Leons Exemplar, voller Lesezeichen.',
+  'Ein Comic-Stapel. Die Ecken sind abgegriffen.'
+ ]);
+}
+function makeTea(){
+ if(!takeDaily('tea',2)){
+  msg.textContent='Der Wasserkocher ist noch hei\u00df. Sp\u00e4ter wieder.';
   playSfx('menu');return;
  }
- if(a==='desk_leon'){
-  const lines=[
-   'Leons Schreibtisch: Kartenskizzen von Level 0, sauber beschriftet. In der Ecke steht klein: \u201eDanke, J.\u201c'
-  ];
-  if(leonMemoryFlags.mapTraining)
-   lines.push('Eine neue Skizze: die Route, die ihr beim gemeinsamen Kartenlesen besprochen habt.');
-  if(mState.visitedPoolrooms)
-   lines.push('Ein Zettel mit t\u00fcrkisen Fliesen-Zeichnungen: \u201eLevel 37 \u2013 nicht allein hin!\u201c');
-  lines.push('Auf dem Monitor l\u00e4uft ein Rennspiel im Pausenmen\u00fc. Bestzeit: L. vor J.');
-  openReader('LEONS SCHREIBTISCH',lines);return;
+ thirst=Math.min(100,thirst+15);fatigue=Math.max(0,fatigue-5);worldMinutes+=10;
+ syncProfileUI();
+ msg.textContent='Du kochst dir einen Tee an der K\u00fcchenzeile. Durst +15, M\u00fcdigkeit -5.';
+ playSfx('interact');save();
+}
+function trainAtBench(){
+ if(dailyCount('training')){
+  msg.textContent='F\u00fcr heute hast du genug trainiert. Morgen wieder.';
+  playSfx('menu');return;
  }
- if(a==='shelf_quarters'){
-  openReader('B\u00dcCHERREGAL',[
-   '\u201eHandbuch f\u00fcr Feldbeobachter, 3. Auflage\u201c \u2013 mit Markus\u2019 Randnotizen.',
-   '\u201eKartografie f\u00fcr Einsteiger\u201c \u2013 Leons Exemplar, voller Lesezeichen.',
-   'Ein Comic-Stapel. Die Ecken sind abgegriffen.'
-  ]);
-  return;
- }
- if(a==='tv_quarters'||a==='tv_common'){watchTv(p);return;}
- if(a==='xbox'){playConsole();return;}
- if(a==='workbench'){useWorkbench();return;}
- if(a==='tap'||a==='cooler'){drinkWater(a);return;}
- if(a==='meal'){serveMeal();return;}
- if(a==='bottle_machine'){pullDailyBottle();return;}
- if(a==='kitchen'){
-  if(!takeDaily('tea',2)){
-   msg.textContent='Der Wasserkocher ist noch hei\u00df. Sp\u00e4ter wieder.';
-   playSfx('menu');return;
-  }
-  thirst=Math.min(100,thirst+15);fatigue=Math.max(0,fatigue-5);worldMinutes+=10;
-  syncProfileUI();
-  msg.textContent='Du kochst dir einen Tee an der K\u00fcchenzeile. Durst +15, M\u00fcdigkeit -5.';
-  playSfx('interact');save();return;
- }
- if(a==='training'){
-  if(dailyCount('training')){
-   msg.textContent='F\u00fcr heute hast du genug trainiert. Morgen wieder.';
-   playSfx('menu');return;
-  }
-  if(stamina<30){msg.textContent='Zu ersch\u00f6pft zum Trainieren. Ruh dich erst aus.';playSfx('menu');return;}
-  takeDaily('training');stamina=Math.max(0,stamina-25);fatigue=Math.min(100,fatigue+6);
-  hunger=Math.max(0,hunger-4);thirst=Math.max(0,thirst-5);worldMinutes+=30;
-  fitness=Math.min(15,fitness+3);syncProfileUI();
-  msg.textContent='Training an der Hantelbank (+30 Min.). Kondition '+fitness+
-   '/15: Sprinten kostet dauerhaft weniger Ausdauer.';
-  playSfx('interact');save();return;
- }
- msg.textContent=(p.name||'M\u00f6bel')+'.';
+ if(stamina<30){msg.textContent='Zu ersch\u00f6pft zum Trainieren. Ruh dich erst aus.';playSfx('menu');return;}
+ takeDaily('training');stamina=Math.max(0,stamina-25);fatigue=Math.min(100,fatigue+6);
+ hunger=Math.max(0,hunger-4);thirst=Math.max(0,thirst-5);worldMinutes+=30;
+ fitness=Math.min(15,fitness+3);syncProfileUI();
+ msg.textContent='Training an der Hantelbank (+30 Min.). Kondition '+fitness+
+  '/15: Sprinten kostet dauerhaft weniger Ausdauer.';
+ playSfx('interact');save();
 }
 function watchTv(p){
  const news=[
