@@ -1,6 +1,8 @@
 /* WELT-DIMENSIONEN UND WELTZUSTAND */
 // Basis 58x25; Level 0 72x46, Poolrooms 56x36 und Level Fun 44x30 wachsen nach Osten.
-const tile=40,W=58,H=25;let WF=44,HF=30,W0=72,H0=46,WP=56,HP=36;
+// Ein Anbau ist SECTOR_W Felder breit und entsteht, sobald Jonas dem Ostrand auf SECTOR_TRIGGER Felder nahe kommt.
+const W0_START=72,SECTOR_W=32,SECTOR_TRIGGER=12;
+const tile=40,W=58,H=25;let WF=44,HF=30,W0=W0_START,H0=46,WP=56,HP=36;
 // Massstab: ein Feld ist 1 m (Statistik und Lauftempo), passend zu Betten und Tueren.
 const M_PER_TILE=1;
 let worldSeed=20261124;
@@ -8,6 +10,15 @@ let worldZone='base'; // 'base' | 'level0' | 'poolrooms' | 'fun'
 const FIELD_ZONES=['level0','poolrooms','fun'];
 // Die vier Nachbarrichtungen eines Felds
 const DIRS4=[[1,0],[-1,0],[0,1],[0,-1]];
+// L-foermiger Gang von (x0,y0) nach (x1,y1): erst waagerecht, dann senkrecht, w Felder breiter als eines.
+// put(x,y) setzt ein Feld.
+function carveL(x0,y0,x1,y1,w,put){
+ let x=x0,y=y0;
+ const block=(bw,bh)=>{for(let j=0;j<=bh;j++)for(let i=0;i<=bw;i++)put(x+i,y+j);};
+ while(x!==x1){block(0,w);x+=x<x1?1:-1;}
+ while(y!==y1){block(w,0);y+=y<y1?1:-1;}
+ block(w,w);
+}
 let generatedChunks=new Set();
 let level0Expansions=0,poolExpansions=0,funExpansions=0,mapOpen=false,mapMarkers=[];
 let exploredTiles=new Set();
@@ -86,7 +97,7 @@ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
 const cores=DARK_ZONE_CORES.slice(),coreRng=createRng((worldSeed^0x3c6ef372)>>>0);
 if(coreRng()<0.5)cores.splice(Math.floor(coreRng()*cores.length),1);
 for(let k=1;k<=level0Expansions;k++){
- const rng=createRng((worldSeed^Math.imul(0x6d2b79f5,k))>>>0),xa=72+32*(k-1);
+ const rng=createRng((worldSeed^Math.imul(0x6d2b79f5,k))>>>0),xa=W0_START+SECTOR_W*(k-1);
  const c={x:xa+4+Math.floor(rng()*14),y:4+Math.floor(rng()*(h-8))};
  if(rng()<0.75)cores.push(c);
 }
@@ -199,8 +210,8 @@ level0Furniture=list;level0FurnSolid=solid;
 const isWall=(x,y)=>x<0||y<0||x>=w||y>=h||rows[y][x]==='#';
 for(const a of areas){
  if(a.kind!==2||!a.door)continue;
- // Schluessel mit der Breite der ersten Karte (72): er bleibt beim Erweitern gleich, die Moebel auch.
- const rng=createRng((worldSeed^Math.imul(0x5bd1e995,a.door.y*72+a.door.x+1))>>>0);
+ // Schluessel mit der Breite der ersten Karte: er bleibt beim Erweitern gleich, die Moebel auch.
+ const rng=createRng((worldSeed^Math.imul(0x5bd1e995,a.door.y*W0_START+a.door.x+1))>>>0);
  if(rng()>=0.2)continue;
  const style=rng()<0.5?'A':'B';
  const floor=a.tiles.filter(i=>{const x=i%w,y=(i-x)/w;return rows[y][x]==='.';});
@@ -240,7 +251,7 @@ const free=(x,y)=>x>=1&&y>=1&&x<w-1&&y<h-1&&rows[y][x]==='.'&&darkMap[y*w+x]!==2
 const interior=(x,y)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(!free(x+dx,y+dy))return false;return true;};
 const centers=[];
 for(let k=0;k<=level0Expansions;k++){
- const xa=k?72+32*(k-1):1,xb=k?Math.min(w-1,72+32*k-1):Math.min(w-1,71);
+ const xa=k?W0_START+SECTOR_W*(k-1):1,xb=Math.min(w-1,W0_START+SECTOR_W*k-1);
  const rng=createRng((worldSeed^Math.imul(0x27d4eb2d,k+1))>>>0);
  let count=k===0?1+(rng()<0.5?1:0):(rng()<0.5?1:0);
  const cand=[];
@@ -345,8 +356,7 @@ function blocksSight(g,x,y){const ch=g.rows[y][x];return ch==='#'||(ch==='D'&&!l
 
 /* LEVEL-0-GENERIERUNG (72x46) MIT UEBERGANG ZU LEVEL 37 ('P') */
 let MAP0=[];
-let poolPortal={x:54,y:34};
-let funPortal={x:66,y:6};
+const poolPortal={x:54,y:34},funPortal={x:66,y:6};
 const MAP0_BASE=[
 "#########..#########",
 "#..................#",
@@ -367,12 +377,7 @@ const rng=createRng(seed);
 const rows=Array.from({length:H0},(_,y)=>y<13?MAP0_BASE[y]+'#'.repeat(W0-20):'#'.repeat(W0));
 const set=(x,y,ch)=>{if(y>0&&y<H0-1&&x>0&&x<W0-1)rows[y]=rows[y].slice(0,x)+ch+rows[y].slice(x+1)};
 const fillRect=(x0,y0,x1,y1,ch)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(x,y,ch)};
-const carveCorridor=(x0,y0,x1,y1,w=1)=>{
-let cx=x0,cy=y0;
-while(cx!==x1){fillRect(cx,cy,cx,cy+w,'.');cx+=cx<x1?1:-1;}
-while(cy!==y1){fillRect(cx,cy,cx+w,cy,'.');cy+=cy<y1?1:-1;}
-fillRect(cx,cy,cx+w,cy+w,'.');
-};
+const carveCorridor=(x0,y0,x1,y1,w=1)=>carveL(x0,y0,x1,y1,w,(x,y)=>set(x,y,'.'));
 
 set(19,1,'.');set(19,6,'.');set(19,11,'.');
 set(9,12,'.');set(10,12,'.');
@@ -416,7 +421,6 @@ const rx=20+Math.floor(rng()*46);
 const ry=2+Math.floor(rng()*38);
 const rw=2+Math.floor(rng()*4);
 const rh=2+Math.floor(rng()*3);
-if(rx<20&&ry<13)continue;
 fillRect(rx,ry,rx+rw,ry+rh,'.');
 carveCorridor(rx,ry,hubs[i%hubs.length].x,hubs[i%hubs.length].y,1);
 if(rng()<0.4){
@@ -442,11 +446,10 @@ set(9,8,'R');
 // Ungewoehnlicher Uebergang ('P') zu Level 37 (Poolrooms) im suedlichen Labyrinth
 fillRect(51,32,57,36,'.');
 carveCorridor(48,29,51,34,1);
-set(54,34,'P');
-poolPortal={x:54,y:34};
+set(poolPortal.x,poolPortal.y,'P');
 // Seitenkorridor zum Uebergang nach Level Fun
 carveCorridor(64,14,66,6,1);
-set(66,6,'F');funPortal={x:66,y:6};
+set(funPortal.x,funPortal.y,'F');
 
 pitfalls=[];
 const pitClusters=[
@@ -458,10 +461,7 @@ const pitClusters=[
 for(const grp of pitClusters){
 if(rng()<0.85||pitfalls.length<3){
  for(const [px,py] of grp){
-  if(px<21&&py<14)continue;
-  if(rows[py]&&rows[py][px]==='.'&&!((px===64&&py===40)||(px===54&&py===34))){
-   pitfalls.push({x:px,y:py});
-  }
+  if(rows[py][px]==='.')pitfalls.push({x:px,y:py});
  }
 }
 }
@@ -540,7 +540,9 @@ const level0Zones=[
 /* LEVEL 37 -- POOLROOMS (56x36) MIT TUERKISFARBENEM WASSER, TIEFE & TREPPEN */
 let MAP_POOL=[];
 let poolDepth=[]; // 0 = Trockene Fliesen/Deck, 1 = Flaches Wasser, 2 = Tiefes Wasser
-let poolExit={x:4,y:5};
+const poolExit={x:4,y:5};
+// Mauerring von Outpost Beta, dem trockenen M.E.G.-Aussenposten im Nordosten.
+const OUTPOST_BETA={x0:45,y0:4,x1:51,y1:9};
 function buildPoolroomsMap(seed,shift=0){
 const rng=createRng((seed+shift*977)>>>0);
 const rows=Array.from({length:HP},()=>'#'.repeat(WP));
@@ -554,17 +556,11 @@ if(y>0&&y<HP-1&&x>0&&x<WP-1){
 const fillArea=(x0,y0,x1,y1,d=1)=>{
 for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(x,y,'.',d);
 };
-const carveTilePath=(x0,y0,x1,y1,w=1,d=1)=>{
-let cx=x0,cy=y0;
-while(cx!==x1){fillArea(cx,cy,cx,cy+w,d);cx+=cx<x1?1:-1;}
-while(cy!==y1){fillArea(cx,cy,cx+w,cy,d);cy+=cy<y1?1:-1;}
-fillArea(cx,cy,cx+w,cy+w,d);
-};
+const carveTilePath=(x0,y0,x1,y1,w=1,d=1)=>carveL(x0,y0,x1,y1,w,(x,y)=>set(x,y,'.',d));
 
 // Eingangs-Deck mit Rueckweg nach Level 0 ('L')
 fillArea(2,3,8,8,0);
-set(4,5,'L',0);
-poolExit={x:4,y:5};
+set(poolExit.x,poolExit.y,'L',0);
 
 // Grosse offene Schwimmhallen, Becken mit flachem/tiefem Wasser & geflieste Korridore
 const pools=[
@@ -611,9 +607,10 @@ stairs.forEach(([sx,sy])=>{if(rows[sy]&&rows[sy][sx]==='.')set(sx,sy,'S',0);});
 fillArea(44,4,51,9,0);
 carveTilePath(40,6,44,6,0,0);
 // OUTPOST BETA: befestigter, trockener M.E.G.-Aussenposten im Nordosten.
-for(let x=45;x<=51;x++){set(x,4,'#',0);set(x,9,'#',0);}
-for(let y=4;y<=9;y++){set(45,y,'#',0);set(51,y,'#',0);}
-fillArea(46,5,50,8,0);set(45,6,'.',0);set(48,6,'.',0);
+const o=OUTPOST_BETA;
+for(let x=o.x0;x<=o.x1;x++){set(x,o.y0,'#',0);set(x,o.y1,'#',0);}
+for(let y=o.y0;y<=o.y1;y++){set(o.x0,y,'#',0);set(o.x1,y,'#',0);}
+fillArea(o.x0+1,o.y0+1,o.x1-1,o.y1-1,0);set(45,6,'.',0);set(48,6,'.',0);
 
 poolDepth=depth;
 return rows;
@@ -643,25 +640,19 @@ MAP_FUN=buildFunMap();
 /* ENDLOSE SEKTORGENERATION */
 // Neue, begehbare Bereiche werden am Ostrand angefuegt.
 function expandLevel0World(announce=true){
- const oldW=W0,newW=oldW+32,gy=Math.max(3,Math.min(H0-4,Math.floor(player.y)));
+ const oldW=W0,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(H0-4,Math.floor(player.y)));
  const rng=createRng((worldSeed+0x9e3779b9*(level0Expansions+1))>>>0);
  // Jede Zeile nur einmal in ein Arbeitsarray umwandeln: vermeidet hunderte String-Neuaufbauten pro Sektor.
- const rows=MAP0.map(row=>(row+'#'.repeat(32)).split(''));W0=newW;
- const set=(x,y,ch)=>{if(y>0&&y<H0-1&&x>0&&x<W0-1)rows[y][x]=ch;};
+ const rows=MAP0.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));W0=newW;
+ const floor=(x,y)=>{if(y>0&&y<H0-1&&x>0&&x<W0-1)rows[y][x]='.';};
  // Gaenge brechen nur Wand auf; Tueren, Portale und Ausgaenge im alten Teil bleiben.
- const dig=(x,y)=>{if(rows[y]&&rows[y][x]==='#')set(x,y,'.');};
- const path=(x1,y1,x2,y2)=>{
-  let x=x1,y=y1;
-  while(x!==x2){dig(x,y);x+=x<x2?1:-1;}
-  while(y!==y2){dig(x,y);y+=y<y2?1:-1;}
-  dig(x,y);
- };
- path(oldW-12,gy,oldW+29,gy);
+ const dig=(x,y)=>{if(rows[y]&&rows[y][x]==='#')floor(x,y);};
+ carveL(oldW-SECTOR_TRIGGER,gy,oldW+29,gy,0,dig);
  for(let i=0;i<8;i++){
   const rw=4+Math.floor(rng()*5),rh=4+Math.floor(rng()*5),
    rx=oldW+2+Math.floor(rng()*19),ry=2+Math.floor(rng()*(H0-rh-4));
-  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.');
-  path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));
+  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)floor(x,y);
+  carveL(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2),0,dig);
  }
  MAP0=sealLevel0(placeDarkRooms(
   rows.map(row=>{row[W0-1]='#';return row.join('');}),
@@ -671,31 +662,26 @@ function expandLevel0World(announce=true){
  if(announce)msg.textContent='Neuer Level-0-Sektor generiert. Die Erkundung geht weiter.';
  scheduleExpansionSave();
 }
-function ensureLevel0Expansion(){if(worldZone==='level0'&&player.x>W0-12)expandLevel0World();}
+function ensureLevel0Expansion(){if(worldZone==='level0'&&player.x>W0-SECTOR_TRIGGER)expandLevel0World();}
 function expandPoolroomsWorld(announce=true){
- const oldW=WP,newW=oldW+32,gy=Math.max(3,Math.min(HP-4,Math.floor(player.y))),
+ const oldW=WP,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(HP-4,Math.floor(player.y))),
   rng=createRng((worldSeed^0x51ed270b^((poolExpansions+1)*0x45d9f3b))>>>0);
- const rows=MAP_POOL.map(row=>(row+'#'.repeat(32)).split(''));
+ const rows=MAP_POOL.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));
  poolDepth=poolDepth.map(row=>{const next=new Uint8Array(newW);next.set(row);return next;});WP=newW;
- // Outpost Beta (x 45-51, y 4-9) bleibt beim Anbau unangetastet.
- const set=(x,y,ch,d=0)=>{
-  if(x>=45&&x<=51&&y>=4&&y<=9)return;
-  if(y>0&&y<HP-1&&x>0&&x<WP-1){rows[y][x]=ch;poolDepth[y][x]=ch==='.'?d:0;}
+ // Outpost Beta bleibt beim Anbau unangetastet.
+ const floor=(x,y,d)=>{
+  if(x>=OUTPOST_BETA.x0&&x<=OUTPOST_BETA.x1&&y>=OUTPOST_BETA.y0&&y<=OUTPOST_BETA.y1)return;
+  if(y>0&&y<HP-1&&x>0&&x<WP-1){rows[y][x]='.';poolDepth[y][x]=d;}
  };
- const path=(x1,y1,x2,y2)=>{
-  let x=x1,y=y1;
-  while(x!==x2){set(x,y,'.',0);x+=x<x2?1:-1;}
-  while(y!==y2){set(x,y,'.',0);y+=y<y2?1:-1;}
-  set(x,y,'.',0);
- };
- path(oldW-12,gy,oldW+29,gy);
+ const dry=(x,y)=>floor(x,y,0);
+ carveL(oldW-SECTOR_TRIGGER,gy,oldW+29,gy,0,dry);
  for(let i=0;i<7;i++){
   const rw=5+Math.floor(rng()*5),rh=5+Math.floor(rng()*5),
    rx=oldW+2+Math.floor(rng()*17),ry=2+Math.floor(rng()*(HP-rh-4));
-  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.',0);
+  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)dry(x,y);
   const depth=1+Math.floor(rng()*2);
-  for(let y=ry+1;y<ry+rh-1;y++)for(let x=rx+1;x<rx+rw-1;x++)set(x,y,'.',depth);
-  path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));
+  for(let y=ry+1;y<ry+rh-1;y++)for(let x=rx+1;x<rx+rw-1;x++)floor(x,y,depth);
+  carveL(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2),0,dry);
  }
  MAP_POOL=rows.map(row=>{row[WP-1]='#';return row.join('');});
  poolExpansions++;generatedChunks.add('pool-east-'+poolExpansions);miniMapDirty=true;
@@ -704,35 +690,29 @@ function expandPoolroomsWorld(announce=true){
 }
 // Auf Hoehe von Outpost Beta wuerde der Verbindungsgang durch den Aussenposten fuehren.
 function ensurePoolroomsExpansion(){
-if(worldZone==='poolrooms'&&player.x>WP-12&&!(player.x<53&&player.y>=3&&player.y<11))expandPoolroomsWorld();
+ if(worldZone==='poolrooms'&&player.x>WP-SECTOR_TRIGGER&&!(player.x<53&&player.y>=3&&player.y<11))expandPoolroomsWorld();
 }
 function expandFunWorld(announce=true){
- const oldW=WF,newW=oldW+32,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),
+ const oldW=WF,newW=oldW+SECTOR_W,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),
   rng=createRng((worldSeed^0x2c1b3c6d^((funExpansions+1)*0x27d4eb2d))>>>0);
- const rows=MAP_FUN.map(row=>(row+'#'.repeat(32)).split(''));WF=newW;
- const set=(x,y,ch)=>{if(y>0&&y<HF-1&&x>0&&x<WF-1)rows[y][x]=ch;};
- const path=(x1,y1,x2,y2)=>{
-  let x=x1,y=y1;
-  while(x!==x2){set(x,y,'.');x+=x<x2?1:-1;}
-  while(y!==y2){set(x,y,'.');y+=y<y2?1:-1;}
-  set(x,y,'.');
- };
- path(oldW-12,gy,newW-2,gy);
+ const rows=MAP_FUN.map(row=>(row+'#'.repeat(SECTOR_W)).split(''));WF=newW;
+ const floor=(x,y)=>{if(y>0&&y<HF-1&&x>0&&x<WF-1)rows[y][x]='.';};
+ carveL(oldW-SECTOR_TRIGGER,gy,newW-2,gy,0,floor);
  for(let i=0;i<8;i++){
   const rw=4+Math.floor(rng()*6),rh=4+Math.floor(rng()*6),
    rx=oldW+2+Math.floor(rng()*18),ry=2+Math.floor(rng()*(HF-rh-4));
-  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)set(x,y,'.');
-  path(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2));
+  for(let y=ry;y<ry+rh;y++)for(let x=rx;x<rx+rw;x++)floor(x,y);
+  carveL(oldW+2,gy,rx+Math.floor(rw/2),ry+Math.floor(rh/2),0,floor);
  }
  MAP_FUN=rows.map(row=>{row[WF-1]='#';return row.join('');});
  funExpansions++;generatedChunks.add('fun-east-'+funExpansions);miniMapDirty=true;
  if(announce)msg.textContent='Ein neuer Party-Sektor von Level Fun wurde generiert.';
  scheduleExpansionSave();
 }
-function ensureFunExpansion(){if(worldZone==='fun'&&player.x>WF-12)expandFunWorld();}
+function ensureFunExpansion(){if(worldZone==='fun'&&player.x>WF-SECTOR_TRIGGER)expandFunWorld();}
 // Startgroesse aller Karten, ohne Anbauten und Marker
 function resetMapSizes(){
-W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
+W0=W0_START;H0=46;WP=56;HP=36;WF=44;HF=30;
 level0Expansions=0;poolExpansions=0;funExpansions=0;mapMarkers=[];mapOpen=false;MAP_FUN=buildFunMap();
 }
 
@@ -1497,11 +1477,11 @@ const r=level0Exit();
 return !!r&&hyp(r.x+.5-player.x,r.y+.5-player.y)<1.45;
 }
 function nearPoolPortal(){
-if(worldZone!=='level0'||!poolPortal)return false;
+if(worldZone!=='level0')return false;
 return hyp(poolPortal.x+.5-player.x,poolPortal.y+.5-player.y)<1.45;
 }
 function nearPoolExit(){
-if(worldZone!=='poolrooms'||!poolExit)return false;
+if(worldZone!=='poolrooms')return false;
 return hyp(poolExit.x+.5-player.x,poolExit.y+.5-player.y)<1.45;
 }
 function nearFunPortal(){return worldZone==='level0'&&hyp(funPortal.x+.5-player.x,funPortal.y+.5-player.y)<1.45;}
