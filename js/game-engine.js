@@ -5,11 +5,11 @@
 const TICK_MS=1000/60;
 let simTick=0,simRngState=1;
 function simRand(){
- simRngState=(simRngState+0x6D2B79F5)|0;
- let t=simRngState;
- t=Math.imul(t^(t>>>15),t|1);
- t^=t+Math.imul(t^(t>>>7),t|61);
- return ((t^(t>>>14))>>>0)/4294967296;
+  simRngState=(simRngState+0x6D2B79F5)|0;
+  let t=simRngState;
+  t=Math.imul(t^(t>>>15),t|1);
+  t^=t+Math.imul(t^(t>>>7),t|61);
+  return ((t^(t>>>14))>>>0)/4294967296;
 }
 function simNow(){return simTick*TICK_MS;}
 function seedSimRng(seed){simRngState=(seed^0x9E3779B9)|0;}
@@ -18,21 +18,21 @@ function hyp(x,y){return Math.sqrt(x*x+y*y);}
 function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
 // [sin, cos] nur aus Grundrechenarten (Taylorreihe auf -pi..pi), weil Math.sin/cos je nach Browser anders runden.
 function simSinCos(a){
-const P=Math.PI*2;a-=Math.floor(a/P+0.5)*P;
-const q=a*a;
-const s=a*(1-q/6*(1-q/20*(1-q/42*(1-q/72*(1-q/110*(1-q/156*(1-q/210)))))));
-const c=1-q/2*(1-q/12*(1-q/30*(1-q/56*(1-q/90*(1-q/132*(1-q/182*(1-q/240)))))));
-return [s,c];
+  const P=Math.PI*2;a-=Math.floor(a/P+0.5)*P;
+  const q=a*a;
+  const s=a*(1-q/6*(1-q/20*(1-q/42*(1-q/72*(1-q/110*(1-q/156*(1-q/210)))))));
+  const c=1-q/2*(1-q/12*(1-q/30*(1-q/56*(1-q/90*(1-q/132*(1-q/182*(1-q/240)))))));
+  return [s,c];
 }
 
 function createRng(seed){
-let a=seed>>>0;
-return function(){
- a|=0;a=a+0x6D2B79F5|0;
- let t=Math.imul(a^a>>>15,1|a);
- t=t+Math.imul(t^t>>>7,61|t)^t;
- return((t^t>>>14)>>>0)/4294967296;
-};
+  let a=seed>>>0;
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
 }
 
 /* SIMULATIONSSCHRITT: FESTER 60-HZ-TAKT, NACHHOLEN DER BILDZEIT */
@@ -42,30 +42,30 @@ function simPaused(){return !mainMenu.classList.contains('hidden')||!introModal.
 // save() im Schritt merkt nur vor, geschrieben wird am Ende des ersten passenden Schritts.
 let simInTick=false,saveWanted=false;
 function simStep(){
-simInTick=true;
-try{
- applyCommands();
- pickZoneSpots(worldZone);
- const dt=TICK_MS;
- updateMarkusPing(dt);updateDoors(dt);updateRadioBanner(dt);
- updateSleepAnim(dt);updateMedicalWake(dt);updateEating(dt);
- if(!mapOpen){
-  updateNpcs(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);
-  updateRadio(dt);updateAmbient(dt);move();updateFov();
- }
- updateGarageParking();updateFovSetting();
- simTick++;
-}finally{simInTick=false;}
-if(saveWanted&&!uiOpen()&&!garageReturnPending)save();
+  simInTick=true;
+  try{
+    applyCommands();
+    pickZoneSpots(worldZone);
+    const dt=TICK_MS;
+    updateMarkusPing(dt);updateDoors(dt);updateRadioBanner(dt);
+    updateSleepAnim(dt);updateMedicalWake(dt);updateEating(dt);
+    if(!mapOpen){
+      updateNpcs(dt);updateRandomEvents(dt);updateBaseEvents(dt);updateSurvival(dt);
+      updateRadio(dt);updateAmbient(dt);move();updateFov();
+    }
+    updateGarageParking();updateFovSetting();
+    simTick++;
+  }finally{simInTick=false;}
+  if(saveWanted&&!uiOpen()&&!garageReturnPending)save();
 }
 let simAcc=0,prevPX=0,prevPY=0,prevZone='';
 // Holt die vergangene Bildzeit in festen Schritten nach.
 // Rueckgabe: Anteil bis zum naechsten Schritt (0..1), fuer die Zwischenposition beim Zeichnen.
 function advanceSim(frame){
-if(simPaused()){simAcc=0;return 1;}
-simAcc+=frame;
-while(simAcc>=TICK_MS&&!simPaused()){prevPX=player.x;prevPY=player.y;prevZone=worldZone;simStep();simAcc-=TICK_MS;}
-return simPaused()?1:Math.min(1,simAcc/TICK_MS);
+  if(simPaused()){simAcc=0;return 1;}
+  simAcc+=frame;
+  while(simAcc>=TICK_MS&&!simPaused()){prevPX=player.x;prevPY=player.y;prevZone=worldZone;simStep();simAcc-=TICK_MS;}
+  return simPaused()?1:Math.min(1,simAcc/TICK_MS);
 }
 
 /* EINGABE ALS BEFEHLE: TASTEN, MAUS UND TOUCH WIRKEN ERST IM NAECHSTEN SIMULATIONSSCHRITT */
@@ -75,18 +75,18 @@ return simPaused()?1:Math.min(1,simAcc/TICK_MS);
 const INPUT_DELAY_TICKS=0;
 const commandQueue=[];let cmdText=null;
 function queueCommand(cmd){
- const tick=simTick+INPUT_DELAY_TICKS,last=commandQueue[commandQueue.length-1];
- if(cmd.t==='pm'&&last&&last.cmd.t==='pm'&&last.tick===tick){last.cmd=cmd;return;}
- commandQueue.push({tick,cmd});
+  const tick=simTick+INPUT_DELAY_TICKS,last=commandQueue[commandQueue.length-1];
+  if(cmd.t==='pm'&&last&&last.cmd.t==='pm'&&last.tick===tick){last.cmd=cmd;return;}
+  commandQueue.push({tick,cmd});
 }
 // Oeffnet sich das Hauptmenue, verfallen noch wartende Druecke. Loslassen bleibt, damit keine Taste haengt;
 // Menuebefehle wie reset und start bleiben auch.
 function dropPendingPresses(){
- for(let i=commandQueue.length-1;i>=0;i--)
-  if(['kd','pd','pm','click','wheel'].includes(commandQueue[i].cmd.t))commandQueue.splice(i,1);
+  for(let i=commandQueue.length-1;i>=0;i--)
+    if(['kd','pd','pm','click','wheel'].includes(commandQueue[i].cmd.t))commandQueue.splice(i,1);
 }
 function applyCommands(){
- while(commandQueue.length&&commandQueue[0].tick<=simTick)runCommand(commandQueue.shift().cmd);
+  while(commandQueue.length&&commandQueue[0].tick<=simTick)runCommand(commandQueue.shift().cmd);
 }
 
 /* SPEICHERSYSTEM */
@@ -97,15 +97,15 @@ const ALL_ZONES=['base','level0','poolrooms','fun'];
 const memoryStore={};
 let storageWarned=false;
 function safeGetItem(key){
-if(key in memoryStore)return memoryStore[key];
-try{return localStorage.getItem(key);}catch(e){return null;}
+  if(key in memoryStore)return memoryStore[key];
+  try{return localStorage.getItem(key);}catch(e){return null;}
 }
 function safeSetItem(key,val){
-try{localStorage.setItem(key,val);delete memoryStore[key];}catch(e){memoryStore[key]=val;}
+  try{localStorage.setItem(key,val);delete memoryStore[key];}catch(e){memoryStore[key]=val;}
 }
 function safeRemoveItem(key){
-delete memoryStore[key];
-try{localStorage.removeItem(key);}catch(e){}
+  delete memoryStore[key];
+  try{localStorage.removeItem(key);}catch(e){}
 }
 // Nur was wirklich im Browser-Speicher liegt, ueberlebt ein Neuladen; der Arbeitsspeicher-Ersatz nicht.
 function persistedItem(key){try{return localStorage.getItem(key);}catch(e){return null;}}
@@ -113,338 +113,338 @@ function persistedItem(key){try{return localStorage.getItem(key);}catch(e){retur
 function isTileKey(k){return typeof k==='string'&&/^-?\d+,-?\d+$/.test(k);}
 
 function save(){
-if(simInTick){saveWanted=true;return;}
-saveWanted=false;
-safeSetItem(SAVE_KEY,JSON.stringify({
-v:SAVE_V,
-simTick,simRngState,
-mapV:MAP_V,
-worldSeed,
-poolShiftCount,
-level0Map:MAP0,level0Expansions,
-poolMap:MAP_POOL,poolDepthMap:poolDepth.map(r=>Array.from(r)),poolExpansions,
-funMap:MAP_FUN,funExpansions,
-mapMarkers,
-worldZone,
-player,
-health,stamina,hunger,thirst,
-leonBond,leonMemoryFlags,fatigue,canteenDay,canteenStock,roomRationDay,roomRationPending,roomWaterPending,
-reputation,rank,worldMinutes,
-soundEnabled,eventsEnabled,musicEnabled,musicVol,hdGraphicsEnabled,fpsVisible,
-expeditionConfig,
-talked:[...talked],
-leonFollowing,kartMode,kartHeading,kartDistance,parkedGolfKart,poolBoat,poolBoatMode,boatV,boatMX,boatMY,
-radioPlaying,radioNoteIndex,
- playerHidden,hiddenVent,ventHatches,surveyTeams,
-libraryBookEntries:libraryBookEntries.slice(-40),
-mealTray,
-doors:doors.filter(d=>d.open).map(d=>d.id),
-invSlots:invSlots.map(s=>s?{id:s.id,n:s.n}:null),
-equipment:{...equipment},
-droppedItems,storageContents,torchCharge,injuries,fitness,dailyFlags,sideQuests,megMessages,
-megSurveyReports:[...megSurveyReports],stats,
-hotbar:[...hotbar],
-hotbarSel,
-collected:[...collected],
-// Sortiert: Wandtaschen kommen je nach Ladezeitpunkt in anderer Reihenfolge dazu, der Inhalt ist derselbe.
-exploredTiles:[...exploredTiles].sort(),
-exploredPoolTiles:[...exploredPoolTiles].sort(),
-exploredFunTiles:[...exploredFunTiles].sort(),
-generatedChunks:[...generatedChunks].sort(),
-discoveredLandmarks:[...discoveredLandmarks],
-activeMissionIdx,
-completedMissions:[...completedMissions],
-chapter2SurveyMissionId,chapter2SurveyStartCount,chapter2KartStartDistance,
-chapter3PoolStartCount,chapter3FunStartCount,chapter3Level0StartCount,chapter4PoolStartCount,chapter4FunStartCount,
-mState,expStats,lastExpeditionReport,
-fovFog,fovFogPending,fovFogMissions,
-markusState:{tranqAmmo:markus.tranqAmmo,hp:markus.hp,atBase:markusAtBase},
-bacteriaState:{
- active:bacteria.active&&bacteria.state!=='defeated',state:bacteria.state==='defeated'?'patrol':bacteria.state,
- x:bacteria.x,y:bacteria.y,
- stunTimer:bacteria.stunTimer,
- hp:bacteria.hp,spawnCooldown:bacteria.spawnCooldown
-},
-simState:simStateForSave()
-}));
-if(SAVE_KEY in memoryStore&&!storageWarned){
- storageWarned=true;
- msg.textContent='Achtung: Der Spielstand l\u00e4sst sich nicht dauerhaft speichern (Browser-Speicher voll oder gesperrt). Fortschritt geht beim Schlie\u00dfen verloren.';
-}
-refreshMenuButtons();
+  if(simInTick){saveWanted=true;return;}
+  saveWanted=false;
+  safeSetItem(SAVE_KEY,JSON.stringify({
+    v:SAVE_V,
+    simTick,simRngState,
+    mapV:MAP_V,
+    worldSeed,
+    poolShiftCount,
+    level0Map:MAP0,level0Expansions,
+    poolMap:MAP_POOL,poolDepthMap:poolDepth.map(r=>Array.from(r)),poolExpansions,
+    funMap:MAP_FUN,funExpansions,
+    mapMarkers,
+    worldZone,
+    player,
+    health,stamina,hunger,thirst,
+    leonBond,leonMemoryFlags,fatigue,canteenDay,canteenStock,roomRationDay,roomRationPending,roomWaterPending,
+    reputation,rank,worldMinutes,
+    soundEnabled,eventsEnabled,musicEnabled,musicVol,hdGraphicsEnabled,fpsVisible,
+    expeditionConfig,
+    talked:[...talked],
+    leonFollowing,kartMode,kartHeading,kartDistance,parkedGolfKart,poolBoat,poolBoatMode,boatV,boatMX,boatMY,
+    radioPlaying,radioNoteIndex,
+    playerHidden,hiddenVent,ventHatches,surveyTeams,
+    libraryBookEntries:libraryBookEntries.slice(-40),
+    mealTray,
+    doors:doors.filter(d=>d.open).map(d=>d.id),
+    invSlots:invSlots.map(s=>s?{id:s.id,n:s.n}:null),
+    equipment:{...equipment},
+    droppedItems,storageContents,torchCharge,injuries,fitness,dailyFlags,sideQuests,megMessages,
+    megSurveyReports:[...megSurveyReports],stats,
+    hotbar:[...hotbar],
+    hotbarSel,
+    collected:[...collected],
+    // Sortiert: Wandtaschen kommen je nach Ladezeitpunkt in anderer Reihenfolge dazu, der Inhalt ist derselbe.
+    exploredTiles:[...exploredTiles].sort(),
+    exploredPoolTiles:[...exploredPoolTiles].sort(),
+    exploredFunTiles:[...exploredFunTiles].sort(),
+    generatedChunks:[...generatedChunks].sort(),
+    discoveredLandmarks:[...discoveredLandmarks],
+    activeMissionIdx,
+    completedMissions:[...completedMissions],
+    chapter2SurveyMissionId,chapter2SurveyStartCount,chapter2KartStartDistance,
+    chapter3PoolStartCount,chapter3FunStartCount,chapter3Level0StartCount,chapter4PoolStartCount,chapter4FunStartCount,
+    mState,expStats,lastExpeditionReport,
+    fovFog,fovFogPending,fovFogMissions,
+    markusState:{tranqAmmo:markus.tranqAmmo,hp:markus.hp,atBase:markusAtBase},
+    bacteriaState:{
+      active:bacteria.active&&bacteria.state!=='defeated',state:bacteria.state==='defeated'?'patrol':bacteria.state,
+      x:bacteria.x,y:bacteria.y,
+      stunTimer:bacteria.stunTimer,
+      hp:bacteria.hp,spawnCooldown:bacteria.spawnCooldown
+    },
+    simState:simStateForSave()
+  }));
+  if(SAVE_KEY in memoryStore&&!storageWarned){
+    storageWarned=true;
+    msg.textContent='Achtung: Der Spielstand l\u00e4sst sich nicht dauerhaft speichern (Browser-Speicher voll oder gesperrt). Fortschritt geht beim Schlie\u00dfen verloren.';
+  }
+  refreshMenuButtons();
 }
 
 function loadSave(){
-const raw=safeGetItem(SAVE_KEY);
-if(!raw)return false;
-try{
-const s=JSON.parse(raw);
-if(s.v!==SAVE_V||s.mapV!==MAP_V)throw new Error('Format '+s.v+', Karte '+s.mapV);
-loadSaveWorldBasics(s);
-loadSaveMaps(s);
-loadSavePlayer(s);
-loadSaveProgress(s);
-loadSaveItemsAndQuests(s);
-loadSimState(s);
-loadFovSetting(s);
-freePoolBoat();
-loadSaveHideouts(s);
-if(worldZone!=='base'&&isTileBlocked(Math.floor(player.x),Math.floor(player.y),worldZone)){
- const f=freeSpotNear(player.x,player.y,worldZone);
- if(f)player=f;
-}
-if(kartMode&&worldZone!=='base'&&worldZone!=='level0')kartMode=false;
-return true;
-}catch(err){
- try{safeSetItem(SAVE_KEY+'_load_error_backup',raw);}catch(e){}
- console.warn('Spielstand konnte nicht geladen werden, Rohdaten gesichert:',err);
- return false;
-}
+  const raw=safeGetItem(SAVE_KEY);
+  if(!raw)return false;
+  try{
+    const s=JSON.parse(raw);
+    if(s.v!==SAVE_V||s.mapV!==MAP_V)throw new Error('Format '+s.v+', Karte '+s.mapV);
+    loadSaveWorldBasics(s);
+    loadSaveMaps(s);
+    loadSavePlayer(s);
+    loadSaveProgress(s);
+    loadSaveItemsAndQuests(s);
+    loadSimState(s);
+    loadFovSetting(s);
+    freePoolBoat();
+    loadSaveHideouts(s);
+    if(worldZone!=='base'&&isTileBlocked(Math.floor(player.x),Math.floor(player.y),worldZone)){
+      const f=freeSpotNear(player.x,player.y,worldZone);
+      if(f)player=f;
+    }
+    if(kartMode&&worldZone!=='base'&&worldZone!=='level0')kartMode=false;
+    return true;
+  }catch(err){
+    try{safeSetItem(SAVE_KEY+'_load_error_backup',raw);}catch(e){}
+    console.warn('Spielstand konnte nicht geladen werden, Rohdaten gesichert:',err);
+    return false;
+  }
 }
 function loadPart(fn){try{fn();}catch(e){console.warn('Teil des Spielstands \u00fcbersprungen:',e);}}
 // Teile von loadSave, in Aufrufreihenfolge: spaetere Teile bauen auf den Werten der frueheren auf.
 // Sie lesen s und setzen globale Zustaende. Fehler ausserhalb von loadPart erreichen das catch in loadSave.
 function loadSaveWorldBasics(s){
-if(typeof s.worldSeed==='number')worldSeed=s.worldSeed;
-simTick=Number.isFinite(s.simTick)?Math.max(0,Math.floor(s.simTick)):0;
-if(Number.isInteger(s.simRngState))simRngState=s.simRngState|0;else seedSimRng(worldSeed);
-mealTray=typeof s.mealTray==='string'&&MEALS.some(m=>m.key===s.mealTray)?s.mealTray:'';
-libraryBookEntries=Array.isArray(s.libraryBookEntries)?
- s.libraryBookEntries.filter(v=>v&&typeof v.text==='string').slice(-40):[];
-if(typeof s.poolShiftCount==='number')poolShiftCount=s.poolShiftCount;
-leonFollowing=Boolean(s.leonFollowing);
-kartMode=Boolean(s.kartMode);
-kartHeading=Number.isFinite(s.kartHeading)?s.kartHeading:0;
-kartDistance=Number.isFinite(s.kartDistance)?s.kartDistance:0;
-poolBoat=s.poolBoat&&Number.isFinite(s.poolBoat.x)&&Number.isFinite(s.poolBoat.y)?
- {x:s.poolBoat.x,y:s.poolBoat.y,heading:Number.isFinite(s.poolBoat.heading)?s.poolBoat.heading:-Math.PI/2}:
- defaultPoolBoat();
-poolBoatMode=Boolean(s.poolBoatMode&&s.worldZone==='poolrooms');
-boatV=Number.isFinite(s.boatV)?clamp(s.boatV,0,5.8):0;
-boatMX=Number.isFinite(s.boatMX)?s.boatMX:0;
-boatMY=Number.isFinite(s.boatMY)?s.boatMY:0;
-radioPlaying=Boolean(s.radioPlaying);
-radioNoteIndex=Number.isFinite(s.radioNoteIndex)?s.radioNoteIndex:0;
-parkedGolfKart=s.parkedGolfKart&&Number.isFinite(s.parkedGolfKart.x)&&Number.isFinite(s.parkedGolfKart.y)&&
+  if(typeof s.worldSeed==='number')worldSeed=s.worldSeed;
+  simTick=Number.isFinite(s.simTick)?Math.max(0,Math.floor(s.simTick)):0;
+  if(Number.isInteger(s.simRngState))simRngState=s.simRngState|0;else seedSimRng(worldSeed);
+  mealTray=typeof s.mealTray==='string'&&MEALS.some(m=>m.key===s.mealTray)?s.mealTray:'';
+  libraryBookEntries=Array.isArray(s.libraryBookEntries)?
+    s.libraryBookEntries.filter(v=>v&&typeof v.text==='string').slice(-40):[];
+  if(typeof s.poolShiftCount==='number')poolShiftCount=s.poolShiftCount;
+  leonFollowing=Boolean(s.leonFollowing);
+  kartMode=Boolean(s.kartMode);
+  kartHeading=Number.isFinite(s.kartHeading)?s.kartHeading:0;
+  kartDistance=Number.isFinite(s.kartDistance)?s.kartDistance:0;
+  poolBoat=s.poolBoat&&Number.isFinite(s.poolBoat.x)&&Number.isFinite(s.poolBoat.y)?
+    {x:s.poolBoat.x,y:s.poolBoat.y,heading:Number.isFinite(s.poolBoat.heading)?s.poolBoat.heading:-Math.PI/2}:
+    defaultPoolBoat();
+  poolBoatMode=Boolean(s.poolBoatMode&&s.worldZone==='poolrooms');
+  boatV=Number.isFinite(s.boatV)?clamp(s.boatV,0,5.8):0;
+  boatMX=Number.isFinite(s.boatMX)?s.boatMX:0;
+  boatMY=Number.isFinite(s.boatMY)?s.boatMY:0;
+  radioPlaying=Boolean(s.radioPlaying);
+  radioNoteIndex=Number.isFinite(s.radioNoteIndex)?s.radioNoteIndex:0;
+  parkedGolfKart=s.parkedGolfKart&&Number.isFinite(s.parkedGolfKart.x)&&Number.isFinite(s.parkedGolfKart.y)&&
  Number.isFinite(s.parkedGolfKart.heading)?{
- x:s.parkedGolfKart.x,y:s.parkedGolfKart.y,
- dir:['up','down','left','right'].includes(s.parkedGolfKart.dir)?s.parkedGolfKart.dir:'up',
- heading:s.parkedGolfKart.heading
-}:null;
+      x:s.parkedGolfKart.x,y:s.parkedGolfKart.y,
+      dir:['up','down','left','right'].includes(s.parkedGolfKart.dir)?s.parkedGolfKart.dir:'up',
+      heading:s.parkedGolfKart.heading
+    }:null;
 }
 function loadSaveMaps(s){
-MAP0=buildLevel0Map(worldSeed);
-MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
-resetMapSizes();
-if(Array.isArray(s.level0Map)&&s.level0Map.length>=46&&s.level0Map.length<=5000&&
+  MAP0=buildLevel0Map(worldSeed);
+  MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
+  resetMapSizes();
+  if(Array.isArray(s.level0Map)&&s.level0Map.length>=46&&s.level0Map.length<=5000&&
   s.level0Map.every(r=>typeof r==='string'&&r.length===s.level0Map[0].length&&/^[A-Z.#]+$/.test(r))){
- MAP0=s.level0Map.slice();H0=MAP0.length;W0=MAP0[0].length;
-}
-level0Expansions=Number.isFinite(s.level0Expansions)?Math.max(0,Math.floor(s.level0Expansions)):0;
-if(Array.isArray(s.poolMap)&&s.poolMap.length===HP&&
+    MAP0=s.level0Map.slice();H0=MAP0.length;W0=MAP0[0].length;
+  }
+  level0Expansions=Number.isFinite(s.level0Expansions)?Math.max(0,Math.floor(s.level0Expansions)):0;
+  if(Array.isArray(s.poolMap)&&s.poolMap.length===HP&&
   s.poolMap.every(r=>typeof r==='string'&&r.length===s.poolMap[0].length&&/^[A-Z.#]+$/.test(r))){
- MAP_POOL=s.poolMap.slice();WP=MAP_POOL[0].length;
- if(Array.isArray(s.poolDepthMap)&&s.poolDepthMap.length===HP&&
+    MAP_POOL=s.poolMap.slice();WP=MAP_POOL[0].length;
+    if(Array.isArray(s.poolDepthMap)&&s.poolDepthMap.length===HP&&
    s.poolDepthMap.every(r=>Array.isArray(r)&&r.length===WP)){
-  poolDepth=s.poolDepthMap.map(r=>new Uint8Array(r.map(v=>clamp(Number(v)||0,0,2))));
- }
-}
-poolExpansions=Number.isFinite(s.poolExpansions)?Math.max(0,Math.floor(s.poolExpansions)):0;
-if(Array.isArray(s.funMap)&&s.funMap.length===HF&&
+      poolDepth=s.poolDepthMap.map(r=>new Uint8Array(r.map(v=>clamp(Number(v)||0,0,2))));
+    }
+  }
+  poolExpansions=Number.isFinite(s.poolExpansions)?Math.max(0,Math.floor(s.poolExpansions)):0;
+  if(Array.isArray(s.funMap)&&s.funMap.length===HF&&
   s.funMap.every(r=>typeof r==='string'&&r.length===s.funMap[0].length&&/^[.#]+$/.test(r))){
- MAP_FUN=s.funMap.slice();WF=MAP_FUN[0].length;
-}
-funExpansions=Number.isFinite(s.funExpansions)?Math.max(0,Math.floor(s.funExpansions)):0;
-mapMarkers=Array.isArray(s.mapMarkers)?
- s.mapMarkers.filter(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&
+    MAP_FUN=s.funMap.slice();WF=MAP_FUN[0].length;
+  }
+  funExpansions=Number.isFinite(s.funExpansions)?Math.max(0,Math.floor(s.funExpansions)):0;
+  mapMarkers=Array.isArray(s.mapMarkers)?
+    s.mapMarkers.filter(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&
   FIELD_ZONES.includes(m.zone)&&typeof m.label==='string').slice(0,80):[];
 }
 function loadSavePlayer(s){
-if(s.player&&typeof s.player.x==='number'&&typeof s.player.y==='number')player={x:s.player.x,y:s.player.y};
-talked=new Set(s.talked||[]);
-(s.doors||[]).forEach(id=>{const d=doors.find(q=>q.id===id);if(d){d.open=true;d.t=1}});
-loadPart(()=>{
- if(s.equipment&&typeof s.equipment==='object'){
-  EQUIP_SLOTS.forEach(sl=>{
-   const id=s.equipment[sl.id];
-   equipment[sl.id]=id&&ITEM_DEFS[id]&&ITEM_DEFS[id].slot===sl.id?id:null;
+  if(s.player&&typeof s.player.x==='number'&&typeof s.player.y==='number')player={x:s.player.x,y:s.player.y};
+  talked=new Set(s.talked||[]);
+  (s.doors||[]).forEach(id=>{const d=doors.find(q=>q.id===id);if(d){d.open=true;d.t=1}});
+  loadPart(()=>{
+    if(s.equipment&&typeof s.equipment==='object'){
+      EQUIP_SLOTS.forEach(sl=>{
+        const id=s.equipment[sl.id];
+        equipment[sl.id]=id&&ITEM_DEFS[id]&&ITEM_DEFS[id].slot===sl.id?id:null;
+      });
+    }
   });
- }
-});
-if(Array.isArray(s.invSlots)){
- const r=sanitizeSlots(s.invSlots,invCapacity());
- invSlots=r.slots;
- r.lost.forEach(([id,n])=>dropItem(id,n,SPAWN.x,SPAWN.y,'base'));
-}
-if(Array.isArray(s.hotbar))hotbar=s.hotbar.map(id=>id&&ITEM_DEFS[id]?id:null).slice(0,3);
-while(hotbar.length<3)hotbar.push(null);
-if(typeof s.hotbarSel==='number')hotbarSel=clamp(s.hotbarSel,0,2);
-if(Array.isArray(s.collected))collected=new Set(s.collected);
-if(Array.isArray(s.exploredTiles))exploredTiles=new Set(s.exploredTiles.filter(isTileKey));
-if(Array.isArray(s.exploredPoolTiles))exploredPoolTiles=new Set(s.exploredPoolTiles.filter(isTileKey));
-if(Array.isArray(s.exploredFunTiles))exploredFunTiles=new Set(s.exploredFunTiles.filter(isTileKey));
-if(Array.isArray(s.generatedChunks))generatedChunks=new Set(s.generatedChunks);
-if(Array.isArray(s.discoveredLandmarks))discoveredLandmarks=new Set(s.discoveredLandmarks);
-if(typeof s.health==='number')health=clamp(s.health,0,100);
-if(typeof s.stamina==='number')stamina=clamp(s.stamina,0,100);
-if(typeof s.hunger==='number')hunger=clamp(s.hunger,0,100);
-if(typeof s.thirst==='number')thirst=clamp(s.thirst,0,100);
-if(typeof s.leonBond==='number')leonBond=clamp(s.leonBond,0,100);
-if(s.leonMemoryFlags&&typeof s.leonMemoryFlags==='object')leonMemoryFlags={...leonMemoryFlags,...s.leonMemoryFlags};
-if(s.canteenStock&&typeof s.canteenStock==='object')
- canteenStock=Object.fromEntries(Object.entries(s.canteenStock).filter(([id,q])=>
-  ITEM_DEFS[id]&&Number.isFinite(q)&&q>=0));
-if(typeof s.canteenDay==='number')canteenDay=s.canteenDay;
+  if(Array.isArray(s.invSlots)){
+    const r=sanitizeSlots(s.invSlots,invCapacity());
+    invSlots=r.slots;
+    r.lost.forEach(([id,n])=>dropItem(id,n,SPAWN.x,SPAWN.y,'base'));
+  }
+  if(Array.isArray(s.hotbar))hotbar=s.hotbar.map(id=>id&&ITEM_DEFS[id]?id:null).slice(0,3);
+  while(hotbar.length<3)hotbar.push(null);
+  if(typeof s.hotbarSel==='number')hotbarSel=clamp(s.hotbarSel,0,2);
+  if(Array.isArray(s.collected))collected=new Set(s.collected);
+  if(Array.isArray(s.exploredTiles))exploredTiles=new Set(s.exploredTiles.filter(isTileKey));
+  if(Array.isArray(s.exploredPoolTiles))exploredPoolTiles=new Set(s.exploredPoolTiles.filter(isTileKey));
+  if(Array.isArray(s.exploredFunTiles))exploredFunTiles=new Set(s.exploredFunTiles.filter(isTileKey));
+  if(Array.isArray(s.generatedChunks))generatedChunks=new Set(s.generatedChunks);
+  if(Array.isArray(s.discoveredLandmarks))discoveredLandmarks=new Set(s.discoveredLandmarks);
+  if(typeof s.health==='number')health=clamp(s.health,0,100);
+  if(typeof s.stamina==='number')stamina=clamp(s.stamina,0,100);
+  if(typeof s.hunger==='number')hunger=clamp(s.hunger,0,100);
+  if(typeof s.thirst==='number')thirst=clamp(s.thirst,0,100);
+  if(typeof s.leonBond==='number')leonBond=clamp(s.leonBond,0,100);
+  if(s.leonMemoryFlags&&typeof s.leonMemoryFlags==='object')leonMemoryFlags={...leonMemoryFlags,...s.leonMemoryFlags};
+  if(s.canteenStock&&typeof s.canteenStock==='object')
+    canteenStock=Object.fromEntries(Object.entries(s.canteenStock).filter(([id,q])=>
+      ITEM_DEFS[id]&&Number.isFinite(q)&&q>=0));
+  if(typeof s.canteenDay==='number')canteenDay=s.canteenDay;
 }
 function loadSaveProgress(s){
-if(typeof s.worldZone==='string'&&ALL_ZONES.includes(s.worldZone)){
-worldZone=s.worldZone;
-}
-if(typeof s.reputation==='number')reputation=s.reputation;
-if(typeof s.rank==='string'&&RANKS.some(r=>r.id===s.rank))rank=s.rank;
-if(typeof s.worldMinutes==='number')worldMinutes=s.worldMinutes;
-roomRationDay=typeof s.roomRationDay==='number'?Math.max(1,Math.floor(s.roomRationDay)):dayNumber();
-roomRationPending=typeof s.roomRationPending==='number'?Math.max(0,Math.floor(s.roomRationPending)):0;
-roomWaterPending=typeof s.roomWaterPending==='number'?Math.max(0,Math.floor(s.roomWaterPending)):0;
-if(typeof s.soundEnabled==='boolean')soundEnabled=s.soundEnabled;
-if(typeof s.hdGraphicsEnabled==='boolean')hdGraphicsEnabled=s.hdGraphicsEnabled;
-if(typeof s.fpsVisible==='boolean')fpsVisible=s.fpsVisible;
-if(typeof s.eventsEnabled==='boolean')eventsEnabled=s.eventsEnabled;
-if(typeof s.musicEnabled==='boolean')musicEnabled=s.musicEnabled;
-if(typeof s.fatigue==='number')fatigue=clamp(s.fatigue,0,100);
-if(typeof s.musicVol==='number')musicVol=clamp(s.musicVol,0,1);
-if(s.expeditionConfig)expeditionConfig={...expeditionConfig,...s.expeditionConfig};
-if(Array.isArray(s.completedMissions)){
-completedMissions=new Set(s.completedMissions);
-}
-chapter2SurveyMissionId=typeof s.chapter2SurveyMissionId==='string'?s.chapter2SurveyMissionId:null;
-chapter2SurveyStartCount=Number.isFinite(s.chapter2SurveyStartCount)?s.chapter2SurveyStartCount:0;
-chapter2KartStartDistance=Number.isFinite(s.chapter2KartStartDistance)?s.chapter2KartStartDistance:null;
-chapter3PoolStartCount=Number.isFinite(s.chapter3PoolStartCount)?s.chapter3PoolStartCount:null;
-chapter3FunStartCount=Number.isFinite(s.chapter3FunStartCount)?s.chapter3FunStartCount:null;
-chapter3Level0StartCount=Number.isFinite(s.chapter3Level0StartCount)?s.chapter3Level0StartCount:null;
-chapter4PoolStartCount=Number.isFinite(s.chapter4PoolStartCount)?s.chapter4PoolStartCount:null;
-chapter4FunStartCount=Number.isFinite(s.chapter4FunStartCount)?s.chapter4FunStartCount:null;
-if(typeof s.activeMissionIdx==='number')activeMissionIdx=clamp(s.activeMissionIdx,0,MISSIONS.length);
-if(s.mState&&typeof s.mState==='object'){
-mState={...mState,...s.mState,visited:{...mState.visited,...(s.mState.visited||{})}};
-}
-if(s.expStats)expStats={...expStats,...s.expStats};
-if(s.lastExpeditionReport)lastExpeditionReport=s.lastExpeditionReport;
-if(s.markusState){
-markusAtBase=Boolean(s.markusState.atBase);
-if(typeof s.markusState.tranqAmmo==='number')markus.tranqAmmo=clamp(s.markusState.tranqAmmo,0,5);
-if(typeof s.markusState.hp==='number')markus.hp=clamp(s.markusState.hp,10,100);
-}
-if(s.bacteriaState){
-bacteria.active=Boolean(s.bacteriaState.active);
-bacteria.state=['patrol','detected','chase','search','stunned'].includes(s.bacteriaState.state)?
- s.bacteriaState.state:'patrol';
-if(typeof s.bacteriaState.x==='number')bacteria.x=s.bacteriaState.x;
-if(typeof s.bacteriaState.y==='number')bacteria.y=s.bacteriaState.y;
-if(typeof s.bacteriaState.stunTimer==='number')bacteria.stunTimer=s.bacteriaState.stunTimer;
-if(typeof s.bacteriaState.hp==='number')bacteria.hp=clamp(s.bacteriaState.hp,1,bacteria.maxHp);
-if(typeof s.bacteriaState.spawnCooldown==='number')
- bacteria.spawnCooldown=clamp(s.bacteriaState.spawnCooldown,0,180);
-}
+  if(typeof s.worldZone==='string'&&ALL_ZONES.includes(s.worldZone)){
+    worldZone=s.worldZone;
+  }
+  if(typeof s.reputation==='number')reputation=s.reputation;
+  if(typeof s.rank==='string'&&RANKS.some(r=>r.id===s.rank))rank=s.rank;
+  if(typeof s.worldMinutes==='number')worldMinutes=s.worldMinutes;
+  roomRationDay=typeof s.roomRationDay==='number'?Math.max(1,Math.floor(s.roomRationDay)):dayNumber();
+  roomRationPending=typeof s.roomRationPending==='number'?Math.max(0,Math.floor(s.roomRationPending)):0;
+  roomWaterPending=typeof s.roomWaterPending==='number'?Math.max(0,Math.floor(s.roomWaterPending)):0;
+  if(typeof s.soundEnabled==='boolean')soundEnabled=s.soundEnabled;
+  if(typeof s.hdGraphicsEnabled==='boolean')hdGraphicsEnabled=s.hdGraphicsEnabled;
+  if(typeof s.fpsVisible==='boolean')fpsVisible=s.fpsVisible;
+  if(typeof s.eventsEnabled==='boolean')eventsEnabled=s.eventsEnabled;
+  if(typeof s.musicEnabled==='boolean')musicEnabled=s.musicEnabled;
+  if(typeof s.fatigue==='number')fatigue=clamp(s.fatigue,0,100);
+  if(typeof s.musicVol==='number')musicVol=clamp(s.musicVol,0,1);
+  if(s.expeditionConfig)expeditionConfig={...expeditionConfig,...s.expeditionConfig};
+  if(Array.isArray(s.completedMissions)){
+    completedMissions=new Set(s.completedMissions);
+  }
+  chapter2SurveyMissionId=typeof s.chapter2SurveyMissionId==='string'?s.chapter2SurveyMissionId:null;
+  chapter2SurveyStartCount=Number.isFinite(s.chapter2SurveyStartCount)?s.chapter2SurveyStartCount:0;
+  chapter2KartStartDistance=Number.isFinite(s.chapter2KartStartDistance)?s.chapter2KartStartDistance:null;
+  chapter3PoolStartCount=Number.isFinite(s.chapter3PoolStartCount)?s.chapter3PoolStartCount:null;
+  chapter3FunStartCount=Number.isFinite(s.chapter3FunStartCount)?s.chapter3FunStartCount:null;
+  chapter3Level0StartCount=Number.isFinite(s.chapter3Level0StartCount)?s.chapter3Level0StartCount:null;
+  chapter4PoolStartCount=Number.isFinite(s.chapter4PoolStartCount)?s.chapter4PoolStartCount:null;
+  chapter4FunStartCount=Number.isFinite(s.chapter4FunStartCount)?s.chapter4FunStartCount:null;
+  if(typeof s.activeMissionIdx==='number')activeMissionIdx=clamp(s.activeMissionIdx,0,MISSIONS.length);
+  if(s.mState&&typeof s.mState==='object'){
+    mState={...mState,...s.mState,visited:{...mState.visited,...(s.mState.visited||{})}};
+  }
+  if(s.expStats)expStats={...expStats,...s.expStats};
+  if(s.lastExpeditionReport)lastExpeditionReport=s.lastExpeditionReport;
+  if(s.markusState){
+    markusAtBase=Boolean(s.markusState.atBase);
+    if(typeof s.markusState.tranqAmmo==='number')markus.tranqAmmo=clamp(s.markusState.tranqAmmo,0,5);
+    if(typeof s.markusState.hp==='number')markus.hp=clamp(s.markusState.hp,10,100);
+  }
+  if(s.bacteriaState){
+    bacteria.active=Boolean(s.bacteriaState.active);
+    bacteria.state=['patrol','detected','chase','search','stunned'].includes(s.bacteriaState.state)?
+      s.bacteriaState.state:'patrol';
+    if(typeof s.bacteriaState.x==='number')bacteria.x=s.bacteriaState.x;
+    if(typeof s.bacteriaState.y==='number')bacteria.y=s.bacteriaState.y;
+    if(typeof s.bacteriaState.stunTimer==='number')bacteria.stunTimer=s.bacteriaState.stunTimer;
+    if(typeof s.bacteriaState.hp==='number')bacteria.hp=clamp(s.bacteriaState.hp,1,bacteria.maxHp);
+    if(typeof s.bacteriaState.spawnCooldown==='number')
+      bacteria.spawnCooldown=clamp(s.bacteriaState.spawnCooldown,0,180);
+  }
 }
 function loadSaveItemsAndQuests(s){
- loadPart(()=>{
-  if(Array.isArray(s.droppedItems))
-   droppedItems=droppedItems.concat(s.droppedItems.filter(d=>
-    d&&ITEM_DEFS[d.itemId]&&ALL_ZONES.includes(d.zone)&&
+  loadPart(()=>{
+    if(Array.isArray(s.droppedItems))
+      droppedItems=droppedItems.concat(s.droppedItems.filter(d=>
+        d&&ITEM_DEFS[d.itemId]&&ALL_ZONES.includes(d.zone)&&
     Number.isFinite(d.x)&&Number.isFinite(d.y)
-   ).map(d=>({
-    itemId:d.itemId,
-    n:clamp(Math.floor(d.n)||1,1,stackLimit(d.itemId)),
-    x:d.x,y:d.y,zone:d.zone
-   })));
- });
- loadPart(()=>{
-  if(s.storageContents&&typeof s.storageContents==='object'){
-   STORAGE_DEFS.forEach(d=>{
-    if(Array.isArray(s.storageContents[d.id]))storageContents[d.id]=sanitizeSlots(s.storageContents[d.id],d.cap).slots;
-   });
-  }
- });
- loadPart(()=>{if(typeof s.torchCharge==='number')torchCharge=clamp(s.torchCharge,0,100);});
- loadPart(()=>{
-  if(Array.isArray(s.injuries))
-   injuries=s.injuries.filter(j=>j&&INJURY_TYPES[j.type]).slice(0,4).map(j=>({type:j.type}));
- });
- loadPart(()=>{if(typeof s.fitness==='number')fitness=clamp(s.fitness,0,15);});
- loadPart(()=>{
-  if(s.dailyFlags&&typeof s.dailyFlags==='object')
-   dailyFlags=Object.fromEntries(Object.entries(s.dailyFlags).filter(([,v])=>Number.isFinite(v)));
- });
- loadPart(()=>{
-  if(s.sideQuests&&typeof s.sideQuests==='object'){
-   SIDE_QUESTS.forEach(q=>{
-    const v=s.sideQuests[q.id];
-    if(v&&typeof v==='object')sideQuests[q.id]={started:!!v.started,done:!!v.done};
-   });
-  }
- });
- loadPart(()=>{
-  if(Array.isArray(s.megMessages)){
-   megMessages=s.megMessages.filter(m=>m&&typeof m.subject==='string'&&typeof m.body==='string').slice(0,40).map(m=>({
-    from:String(m.from||'M.E.G.'),subject:m.subject,body:m.body,day:Number(m.day)||1,read:!!m.read
-   }));
-  }
-  megSurveyReports=new Set(Array.isArray(s.megSurveyReports)?
-   s.megSurveyReports.filter(z=>FIELD_ZONES.includes(z)):[]);
- });
- loadPart(()=>{
-  if(s.stats&&typeof s.stats==='object'){
-   const o=s.stats;
-   ['distance','playSeconds','itemsFound','enemiesDefeated','gamesPlayed','repairs'].forEach(k=>{
-    if(Number.isFinite(o[k])&&o[k]>=0)stats[k]=o[k];
-   });
-   if(Array.isArray(o.roomsVisited))stats.roomsVisited=o.roomsVisited.filter(x=>typeof x==='string').slice(0,80);
-   if(Array.isArray(o.levelsVisited))
-    stats.levelsVisited=o.levelsVisited.filter(x=>ALL_ZONES.includes(x));
-  }
- });
+      ).map(d=>({
+        itemId:d.itemId,
+        n:clamp(Math.floor(d.n)||1,1,stackLimit(d.itemId)),
+        x:d.x,y:d.y,zone:d.zone
+      })));
+  });
+  loadPart(()=>{
+    if(s.storageContents&&typeof s.storageContents==='object'){
+      STORAGE_DEFS.forEach(d=>{
+        if(Array.isArray(s.storageContents[d.id]))storageContents[d.id]=sanitizeSlots(s.storageContents[d.id],d.cap).slots;
+      });
+    }
+  });
+  loadPart(()=>{if(typeof s.torchCharge==='number')torchCharge=clamp(s.torchCharge,0,100);});
+  loadPart(()=>{
+    if(Array.isArray(s.injuries))
+      injuries=s.injuries.filter(j=>j&&INJURY_TYPES[j.type]).slice(0,4).map(j=>({type:j.type}));
+  });
+  loadPart(()=>{if(typeof s.fitness==='number')fitness=clamp(s.fitness,0,15);});
+  loadPart(()=>{
+    if(s.dailyFlags&&typeof s.dailyFlags==='object')
+      dailyFlags=Object.fromEntries(Object.entries(s.dailyFlags).filter(([,v])=>Number.isFinite(v)));
+  });
+  loadPart(()=>{
+    if(s.sideQuests&&typeof s.sideQuests==='object'){
+      SIDE_QUESTS.forEach(q=>{
+        const v=s.sideQuests[q.id];
+        if(v&&typeof v==='object')sideQuests[q.id]={started:!!v.started,done:!!v.done};
+      });
+    }
+  });
+  loadPart(()=>{
+    if(Array.isArray(s.megMessages)){
+      megMessages=s.megMessages.filter(m=>m&&typeof m.subject==='string'&&typeof m.body==='string').slice(0,40).map(m=>({
+        from:String(m.from||'M.E.G.'),subject:m.subject,body:m.body,day:Number(m.day)||1,read:!!m.read
+      }));
+    }
+    megSurveyReports=new Set(Array.isArray(s.megSurveyReports)?
+      s.megSurveyReports.filter(z=>FIELD_ZONES.includes(z)):[]);
+  });
+  loadPart(()=>{
+    if(s.stats&&typeof s.stats==='object'){
+      const o=s.stats;
+      ['distance','playSeconds','itemsFound','enemiesDefeated','gamesPlayed','repairs'].forEach(k=>{
+        if(Number.isFinite(o[k])&&o[k]>=0)stats[k]=o[k];
+      });
+      if(Array.isArray(o.roomsVisited))stats.roomsVisited=o.roomsVisited.filter(x=>typeof x==='string').slice(0,80);
+      if(Array.isArray(o.levelsVisited))
+        stats.levelsVisited=o.levelsVisited.filter(x=>ALL_ZONES.includes(x));
+    }
+  });
 }
 function loadFovSetting(s){
- loadPart(()=>{
-  if(typeof s.fovFog==='boolean'){
-   fovFog=s.fovFog;
-   fovFogPending=typeof s.fovFogPending==='boolean'?s.fovFogPending:null;
-   fovFogMissions=Number.isFinite(s.fovFogMissions)?s.fovFogMissions:completedMissions.size;
-  }
-  fovKey='';fovVisible=new Set();
- });
+  loadPart(()=>{
+    if(typeof s.fovFog==='boolean'){
+      fovFog=s.fovFog;
+      fovFogPending=typeof s.fovFogPending==='boolean'?s.fovFogPending:null;
+      fovFogMissions=Number.isFinite(s.fovFogMissions)?s.fovFogMissions:completedMissions.size;
+    }
+    fovKey='';fovVisible=new Set();
+  });
 }
 function loadSaveHideouts(s){
-ventHatches={};surveyTeams={};
-// Gespeicherte Stellen gelten nur, solange ihr Feld noch frei ist; sonst wird neu gewaehlt.
-loadPart(()=>{
- if(!s.ventHatches||typeof s.ventHatches!=='object')return;
- for(const z of FIELD_ZONES){
-  const l=s.ventHatches[z];
-  if(Array.isArray(l)&&l.length<=8&&l.every(h=>h&&Number.isFinite(h.x)&&Number.isFinite(h.y)&&typeof h.id==='string'&&
+  ventHatches={};surveyTeams={};
+  // Gespeicherte Stellen gelten nur, solange ihr Feld noch frei ist; sonst wird neu gewaehlt.
+  loadPart(()=>{
+    if(!s.ventHatches||typeof s.ventHatches!=='object')return;
+    for(const z of FIELD_ZONES){
+      const l=s.ventHatches[z];
+      if(Array.isArray(l)&&l.length<=8&&l.every(h=>h&&Number.isFinite(h.x)&&Number.isFinite(h.y)&&typeof h.id==='string'&&
     !isTileBlocked(Math.floor(h.x),Math.floor(h.y),z)))
-   ventHatches[z]=l.map(h=>({zone:z,x:h.x,y:h.y,id:h.id}));
- }
-});
-loadPart(()=>{
- if(!s.surveyTeams||typeof s.surveyTeams!=='object')return;
- for(const z of FIELD_ZONES){
-  const t=s.surveyTeams[z];
-  if(t===null)surveyTeams[z]=null;
-  else if(t&&Number.isFinite(t.x)&&Number.isFinite(t.y)&&Number.isFinite(t.seed)&&(t.count===3||t.count===4)&&
+        ventHatches[z]=l.map(h=>({zone:z,x:h.x,y:h.y,id:h.id}));
+    }
+  });
+  loadPart(()=>{
+    if(!s.surveyTeams||typeof s.surveyTeams!=='object')return;
+    for(const z of FIELD_ZONES){
+      const t=s.surveyTeams[z];
+      if(t===null)surveyTeams[z]=null;
+      else if(t&&Number.isFinite(t.x)&&Number.isFinite(t.y)&&Number.isFinite(t.seed)&&(t.count===3||t.count===4)&&
     !isTileBlocked(Math.floor(t.x),Math.floor(t.y),z))
-   surveyTeams[z]={x:t.x,y:t.y,count:t.count,seed:t.seed};
- }
-});
-playerHidden=Boolean(s.playerHidden&&s.worldZone===worldZone);
-hiddenVent=playerHidden&&s.hiddenVent&&s.hiddenVent.zone===worldZone&&
+        surveyTeams[z]={x:t.x,y:t.y,count:t.count,seed:t.seed};
+    }
+  });
+  playerHidden=Boolean(s.playerHidden&&s.worldZone===worldZone);
+  hiddenVent=playerHidden&&s.hiddenVent&&s.hiddenVent.zone===worldZone&&
  Number.isFinite(s.hiddenVent.x)&&Number.isFinite(s.hiddenVent.y)?
- {zone:worldZone,x:s.hiddenVent.x,y:s.hiddenVent.y,id:s.hiddenVent.id}:null;
-if(playerHidden&&(!hiddenVent||!getVentHatches(worldZone).some(h=>h.id===hiddenVent.id))){
- playerHidden=false;hiddenVent=null;
-}
+    {zone:worldZone,x:s.hiddenVent.x,y:s.hiddenVent.y,id:s.hiddenVent.id}:null;
+  if(playerHidden&&(!hiddenVent||!getVentHatches(worldZone).some(h=>h.id===hiddenVent.id))){
+    playerHidden=false;hiddenVent=null;
+  }
 }
 
 /* LAUFZUSTAND: FIGUREN, TUEREN, TIMER UND TASTEN */
@@ -454,11 +454,11 @@ if(playerHidden&&(!hiddenVent||!getVentHatches(worldZone).some(h=>h.id===hiddenV
 // Spielstaende aus der Simulation entstehen darum nur am Ende eines Schritts ohne offenes Fenster,
 // Dialog oder Garagenfahrt (simStep). Nur Verlassen oder Verbergen der Seite und das Hauptmenue speichern sofort.
 const ENTITY_FIELDS=['x','y','dir','lastDir','walkT','moving','path','repathTimer','noPath','blockedT','stuckT',
- 'farSimTimer','socialHold','actKind','currentAct','currentLoc','writing','writeTimer','alertedTimer','fleeingBacteria',
- 'tranqAmmo','tranqCooldown','hp','attackCd','swingT','retreatT','wpIdx','active','spawnCooldown','despawnTimer',
- 'soundCooldown','state','targetKind','hurtT','defeatT','lashCd','lashT','detectTimer','searchTimer','stunTimer',
- 'dartStun','lastKnownX','lastKnownY','scareTimer','alertT','targetX','targetY','wanderT','open','t',
- 'autoOpen','idle','mealGot','mealT','passer','scaredT'];
+  'farSimTimer','socialHold','actKind','currentAct','currentLoc','writing','writeTimer','alertedTimer','fleeingBacteria',
+  'tranqAmmo','tranqCooldown','hp','attackCd','swingT','retreatT','wpIdx','active','spawnCooldown','despawnTimer',
+  'soundCooldown','state','targetKind','hurtT','defeatT','lashCd','lashT','detectTimer','searchTimer','stunTimer',
+  'dartStun','lastKnownX','lastKnownY','scareTimer','alertT','targetX','targetY','wanderT','open','t',
+  'autoOpen','idle','mealGot','mealT','passer','scaredT'];
 let npcStateLoaded=false;
 function entityState(e){const o={};for(const k of ENTITY_FIELDS)if(k in e)o[k]=e[k];return o;}
 // Laufzeitfelder aller Figuren und Tueren beim Seitenstart, vor dem Laden: ein neuer Lauf beginnt von dort,
@@ -466,158 +466,158 @@ function entityState(e){const o={};for(const k of ENTITY_FIELDS)if(k in e)o[k]=e
 let entityBase=null;
 function allEntities(){return [...people,markus,bacteria,smiler,poolEntity,funPartygoer,...doors];}
 function captureEntityBase(){
- entityBase=allEntities().map(e=>{
-  const o=entityState(e);
-  for(const k in o)if(Array.isArray(o[k]))o[k]=o[k].map(p=>({x:p.x,y:p.y}));
-  return o;
- });
+  entityBase=allEntities().map(e=>{
+    const o=entityState(e);
+    for(const k in o)if(Array.isArray(o[k]))o[k]=o[k].map(p=>({x:p.x,y:p.y}));
+    return o;
+  });
 }
 function restoreEntityBase(){
- if(!entityBase)return;
- allEntities().forEach((e,i)=>{
-  const b=entityBase[i];
-  for(const k of ENTITY_FIELDS){
-   if(k in b)e[k]=Array.isArray(b[k])?b[k].map(p=>({x:p.x,y:p.y})):b[k];
-   else delete e[k];
-  }
- });
+  if(!entityBase)return;
+  allEntities().forEach((e,i)=>{
+    const b=entityBase[i];
+    for(const k of ENTITY_FIELDS){
+      if(k in b)e[k]=Array.isArray(b[k])?b[k].map(p=>({x:p.x,y:p.y})):b[k];
+      else delete e[k];
+    }
+  });
 }
 function validEntityField(v){
- if(v===null||typeof v==='boolean')return true;
- if(typeof v==='number')return Number.isFinite(v);
- if(typeof v==='string')return v.length<=120;
- return Array.isArray(v)&&v.length<=2000&&v.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+  if(v===null||typeof v==='boolean')return true;
+  if(typeof v==='number')return Number.isFinite(v);
+  if(typeof v==='string')return v.length<=120;
+  return Array.isArray(v)&&v.length<=2000&&v.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y));
 }
 function restoreEntity(e,s){
- if(!e||!s||typeof s!=='object')return;
- for(const k of ENTITY_FIELDS)if(k in s&&validEntityField(s[k]))
-  e[k]=Array.isArray(s[k])?s[k].map(p=>({x:p.x,y:p.y})):s[k];
+  if(!e||!s||typeof s!=='object')return;
+  for(const k of ENTITY_FIELDS)if(k in s&&validEntityField(s[k]))
+    e[k]=Array.isArray(s[k])?s[k].map(p=>({x:p.x,y:p.y})):s[k];
 }
 function simStateForSave(){
- const timers={npcDoorScanTimer,npcDoorScanElapsed,leonReactT,npcSocialScan,eventCooldown,baseEventCooldown,
-  warnCooldown,drinkCooldown,markusPing,robertOilChangeEventTimer,shoutCooldown,shoutEffectTimer,hornCooldown,
-  hornEffectTimer,medWakeT,
-  flickerBoost,fatigueLvl,walkT,radioTimer};
- return {
-  people:people.map(p=>({id:p.id,...entityState(p)})),
-  markus:entityState(markus),bacteria:entityState(bacteria),smiler:entityState(smiler),
-  poolEntity:entityState(poolEntity),funPartygoer:entityState(funPartygoer),
-  doors:doors.map(d=>({id:d.id,...entityState(d)})),
-  level0Doors:Object.values(level0DoorStates).map(d=>({
-   x:d.x,y:d.y,open:d.open,t:d.t,autoOpen:d.autoOpen,idle:d.idle,pIn:d.pIn,pSide:d.pSide,slamIn:d.slamIn
-  })),
-  timers,npcSocialCooldowns:{...npcSocialCooldowns},npcBubbles,
-  keys:{...keys},face,moving,suppressClick,radioBanner,fovDir:[fovDirX,fovDirY],
-  seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY],invSel,sleepAnim
- };
+  const timers={npcDoorScanTimer,npcDoorScanElapsed,leonReactT,npcSocialScan,eventCooldown,baseEventCooldown,
+    warnCooldown,drinkCooldown,markusPing,robertOilChangeEventTimer,shoutCooldown,shoutEffectTimer,hornCooldown,
+    hornEffectTimer,medWakeT,
+    flickerBoost,fatigueLvl,walkT,radioTimer};
+  return {
+    people:people.map(p=>({id:p.id,...entityState(p)})),
+    markus:entityState(markus),bacteria:entityState(bacteria),smiler:entityState(smiler),
+    poolEntity:entityState(poolEntity),funPartygoer:entityState(funPartygoer),
+    doors:doors.map(d=>({id:d.id,...entityState(d)})),
+    level0Doors:Object.values(level0DoorStates).map(d=>({
+      x:d.x,y:d.y,open:d.open,t:d.t,autoOpen:d.autoOpen,idle:d.idle,pIn:d.pIn,pSide:d.pSide,slamIn:d.slamIn
+    })),
+    timers,npcSocialCooldowns:{...npcSocialCooldowns},npcBubbles,
+    keys:{...keys},face,moving,suppressClick,radioBanner,fovDir:[fovDirX,fovDirY],
+    seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY],invSel,sleepAnim
+  };
 }
 function loadSimState(s){
- const st=s.simState;
- if(!st||typeof st!=='object')return;
- loadPart(()=>{
-  if(!Array.isArray(st.people))return;
-  for(const ps of st.people)restoreEntity(people.find(p=>p.id===ps.id),ps);
-  npcStateLoaded=true;
- });
- loadPart(()=>{
-  restoreEntity(markus,st.markus);restoreEntity(bacteria,st.bacteria);restoreEntity(smiler,st.smiler);
-  restoreEntity(poolEntity,st.poolEntity);restoreEntity(funPartygoer,st.funPartygoer);
- });
- loadPart(()=>{
-  const s0=st.seat&&seatAt(st.seat.x,st.seat.y);
-  seat=s0?{x:s0.x,y:s0.y,dir:s0.dir}:null;
-  eatT=seat&&Number.isFinite(st.eatT)?clamp(st.eatT,0,EAT_MS):0;
- });
- loadPart(()=>{
-  const k=st.kart;
-  if(kartMode&&Array.isArray(k)&&k.length===3&&k.every(Number.isFinite)){
-   kartV=clamp(k[0],0,KART_FAST_MPS);kartMX=k[1];kartMY=k[2];
-  }
-  else{kartV=0;kartMX=0;kartMY=0;}
- });
- loadPart(()=>{if(Array.isArray(st.doors))for(const ds of st.doors)restoreEntity(doors.find(d=>d.id===ds.id),ds);});
- loadPart(()=>{
-  if(!Array.isArray(st.level0Doors))return;
-  const out={};
-  for(const s of st.level0Doors){
-   if(!s||!Number.isInteger(s.x)||!Number.isInteger(s.y)||typeof s.open!=='boolean')continue;
-   out[s.x+','+s.y]={x:s.x,y:s.y,name:'T\u00fcr',l0:true,open:s.open,
-    t:Number.isFinite(s.t)?clamp(s.t,0,1):(s.open?1:0),
-    autoOpen:s.autoOpen===true,idle:Number.isFinite(s.idle)?s.idle:0,
-    pIn:s.pIn===true,pSide:Number.isFinite(s.pSide)?s.pSide:0,slamIn:Number.isFinite(s.slamIn)?Math.max(0,s.slamIn):0};
-  }
-  level0DoorStates=out;
- });
- loadPart(()=>{
-  const t=st.timers&&typeof st.timers==='object'?st.timers:{};
-  const num=(n,cur)=>Number.isFinite(t[n])?t[n]:cur;
-  npcDoorScanTimer=num('npcDoorScanTimer',npcDoorScanTimer);
-  npcDoorScanElapsed=num('npcDoorScanElapsed',npcDoorScanElapsed);
-  leonReactT=num('leonReactT',leonReactT);npcSocialScan=num('npcSocialScan',npcSocialScan);
-  eventCooldown=num('eventCooldown',eventCooldown);baseEventCooldown=num('baseEventCooldown',baseEventCooldown);
-  warnCooldown=num('warnCooldown',warnCooldown);drinkCooldown=num('drinkCooldown',drinkCooldown);
-  markusPing=num('markusPing',markusPing);
-  robertOilChangeEventTimer=num('robertOilChangeEventTimer',robertOilChangeEventTimer);
-  shoutCooldown=num('shoutCooldown',shoutCooldown);shoutEffectTimer=num('shoutEffectTimer',shoutEffectTimer);
-  hornCooldown=num('hornCooldown',hornCooldown);hornEffectTimer=num('hornEffectTimer',hornEffectTimer);
-  medWakeT=clamp(num('medWakeT',0),0,MED_WAKE_S);
-  flickerBoost=num('flickerBoost',flickerBoost);fatigueLvl=num('fatigueLvl',fatigueLvl);walkT=num('walkT',walkT);
-  radioTimer=num('radioTimer',radioTimer);
- });
- loadPart(()=>{
-  const v=st.invSel;
-  if(Number.isInteger(v)&&(v>=0&&v<invCapacity()||v>=100&&v<100+EQUIP_SLOTS.length))invSel=v;
- });
- loadPart(()=>{
-  const a=st.sleepAnim;
-  if(!a||typeof a!=='object')return;
-  if(![a.timer,a.duration,a.minutes,a.targetMinutes,a.bedX,a.bedY].every(Number.isFinite)||a.duration<=0)return;
-  sleepAnim={timer:clamp(a.timer,0,a.duration),duration:a.duration,minutes:a.minutes,
-   targetMinutes:a.targetMinutes,bedName:String(a.bedName||'').slice(0,60),bedX:a.bedX,bedY:a.bedY};
-  if(a.nap===true)sleepAnim.nap=true;
- });
- loadPart(()=>{
-  const c=st.npcSocialCooldowns;
-  if(c&&typeof c==='object')for(const k in c)if(Number.isFinite(c[k]))npcSocialCooldowns[k]=c[k];
- });
- loadPart(()=>{
-  const b=st.npcBubbles;
-  if(!b||typeof b!=='object')return;
-  const out={};
-  for(const k in b)if(b[k]&&typeof b[k].text==='string'&&Number.isFinite(b[k].t))out[k]={...b[k]};
-  npcBubbles=out;
- });
- loadPart(()=>{
-  if(st.keys&&typeof st.keys==='object'){
-   const k={};
-   for(const n in st.keys)if(typeof st.keys[n]==='boolean')k[n]=st.keys[n];
-   keys=k;
-  }
-  if(['up','down','left','right'].includes(st.face))face=st.face;
-  if(typeof st.moving==='boolean')moving=st.moving;
-  if(typeof st.suppressClick==='boolean')suppressClick=st.suppressClick;
-  if(Array.isArray(st.fovDir)&&st.fovDir.length===2&&st.fovDir.every(Number.isFinite)){
-   fovDirX=st.fovDir[0];fovDirY=st.fovDir[1];
-  }
-  const r=st.radioBanner;
-  if(r&&typeof r.text==='string'&&Number.isFinite(r.timer)&&Number.isFinite(r.maxTimer))
-   radioBanner={text:r.text,timer:r.timer,maxTimer:r.maxTimer};
- });
+  const st=s.simState;
+  if(!st||typeof st!=='object')return;
+  loadPart(()=>{
+    if(!Array.isArray(st.people))return;
+    for(const ps of st.people)restoreEntity(people.find(p=>p.id===ps.id),ps);
+    npcStateLoaded=true;
+  });
+  loadPart(()=>{
+    restoreEntity(markus,st.markus);restoreEntity(bacteria,st.bacteria);restoreEntity(smiler,st.smiler);
+    restoreEntity(poolEntity,st.poolEntity);restoreEntity(funPartygoer,st.funPartygoer);
+  });
+  loadPart(()=>{
+    const s0=st.seat&&seatAt(st.seat.x,st.seat.y);
+    seat=s0?{x:s0.x,y:s0.y,dir:s0.dir}:null;
+    eatT=seat&&Number.isFinite(st.eatT)?clamp(st.eatT,0,EAT_MS):0;
+  });
+  loadPart(()=>{
+    const k=st.kart;
+    if(kartMode&&Array.isArray(k)&&k.length===3&&k.every(Number.isFinite)){
+      kartV=clamp(k[0],0,KART_FAST_MPS);kartMX=k[1];kartMY=k[2];
+    }
+    else{kartV=0;kartMX=0;kartMY=0;}
+  });
+  loadPart(()=>{if(Array.isArray(st.doors))for(const ds of st.doors)restoreEntity(doors.find(d=>d.id===ds.id),ds);});
+  loadPart(()=>{
+    if(!Array.isArray(st.level0Doors))return;
+    const out={};
+    for(const s of st.level0Doors){
+      if(!s||!Number.isInteger(s.x)||!Number.isInteger(s.y)||typeof s.open!=='boolean')continue;
+      out[s.x+','+s.y]={x:s.x,y:s.y,name:'T\u00fcr',l0:true,open:s.open,
+        t:Number.isFinite(s.t)?clamp(s.t,0,1):(s.open?1:0),
+        autoOpen:s.autoOpen===true,idle:Number.isFinite(s.idle)?s.idle:0,
+        pIn:s.pIn===true,pSide:Number.isFinite(s.pSide)?s.pSide:0,slamIn:Number.isFinite(s.slamIn)?Math.max(0,s.slamIn):0};
+    }
+    level0DoorStates=out;
+  });
+  loadPart(()=>{
+    const t=st.timers&&typeof st.timers==='object'?st.timers:{};
+    const num=(n,cur)=>Number.isFinite(t[n])?t[n]:cur;
+    npcDoorScanTimer=num('npcDoorScanTimer',npcDoorScanTimer);
+    npcDoorScanElapsed=num('npcDoorScanElapsed',npcDoorScanElapsed);
+    leonReactT=num('leonReactT',leonReactT);npcSocialScan=num('npcSocialScan',npcSocialScan);
+    eventCooldown=num('eventCooldown',eventCooldown);baseEventCooldown=num('baseEventCooldown',baseEventCooldown);
+    warnCooldown=num('warnCooldown',warnCooldown);drinkCooldown=num('drinkCooldown',drinkCooldown);
+    markusPing=num('markusPing',markusPing);
+    robertOilChangeEventTimer=num('robertOilChangeEventTimer',robertOilChangeEventTimer);
+    shoutCooldown=num('shoutCooldown',shoutCooldown);shoutEffectTimer=num('shoutEffectTimer',shoutEffectTimer);
+    hornCooldown=num('hornCooldown',hornCooldown);hornEffectTimer=num('hornEffectTimer',hornEffectTimer);
+    medWakeT=clamp(num('medWakeT',0),0,MED_WAKE_S);
+    flickerBoost=num('flickerBoost',flickerBoost);fatigueLvl=num('fatigueLvl',fatigueLvl);walkT=num('walkT',walkT);
+    radioTimer=num('radioTimer',radioTimer);
+  });
+  loadPart(()=>{
+    const v=st.invSel;
+    if(Number.isInteger(v)&&(v>=0&&v<invCapacity()||v>=100&&v<100+EQUIP_SLOTS.length))invSel=v;
+  });
+  loadPart(()=>{
+    const a=st.sleepAnim;
+    if(!a||typeof a!=='object')return;
+    if(![a.timer,a.duration,a.minutes,a.targetMinutes,a.bedX,a.bedY].every(Number.isFinite)||a.duration<=0)return;
+    sleepAnim={timer:clamp(a.timer,0,a.duration),duration:a.duration,minutes:a.minutes,
+      targetMinutes:a.targetMinutes,bedName:String(a.bedName||'').slice(0,60),bedX:a.bedX,bedY:a.bedY};
+    if(a.nap===true)sleepAnim.nap=true;
+  });
+  loadPart(()=>{
+    const c=st.npcSocialCooldowns;
+    if(c&&typeof c==='object')for(const k in c)if(Number.isFinite(c[k]))npcSocialCooldowns[k]=c[k];
+  });
+  loadPart(()=>{
+    const b=st.npcBubbles;
+    if(!b||typeof b!=='object')return;
+    const out={};
+    for(const k in b)if(b[k]&&typeof b[k].text==='string'&&Number.isFinite(b[k].t))out[k]={...b[k]};
+    npcBubbles=out;
+  });
+  loadPart(()=>{
+    if(st.keys&&typeof st.keys==='object'){
+      const k={};
+      for(const n in st.keys)if(typeof st.keys[n]==='boolean')k[n]=st.keys[n];
+      keys=k;
+    }
+    if(['up','down','left','right'].includes(st.face))face=st.face;
+    if(typeof st.moving==='boolean')moving=st.moving;
+    if(typeof st.suppressClick==='boolean')suppressClick=st.suppressClick;
+    if(Array.isArray(st.fovDir)&&st.fovDir.length===2&&st.fovDir.every(Number.isFinite)){
+      fovDirX=st.fovDir[0];fovDirY=st.fovDir[1];
+    }
+    const r=st.radioBanner;
+    if(r&&typeof r.text==='string'&&Number.isFinite(r.timer)&&Number.isFinite(r.maxTimer))
+      radioBanner={text:r.text,timer:r.timer,maxTimer:r.maxTimer};
+  });
 }
 
 /* SPEICHERZEITPUNKTE: SEKTOR-ERWEITERUNG UND VERLASSEN DER SEITE */
 // Weltsektoren werden ausserhalb des kritischen Bewegungsframes gespeichert.
 let expansionSaveQueued=false;
 function scheduleExpansionSave(){
- if(expansionSaveQueued)return;
- expansionSaveQueued=true;
- const flush=()=>{
-  if(!expansionSaveQueued)return;
-  expansionSaveQueued=false;
-  if(uiOpen()||garageReturnPending)saveWanted=true;else save();
- };
- if(typeof requestIdleCallback==='function')requestIdleCallback(flush,{timeout:1800});
- else setTimeout(flush,500);
+  if(expansionSaveQueued)return;
+  expansionSaveQueued=true;
+  const flush=()=>{
+    if(!expansionSaveQueued)return;
+    expansionSaveQueued=false;
+    if(uiOpen()||garageReturnPending)saveWanted=true;else save();
+  };
+  if(typeof requestIdleCallback==='function')requestIdleCallback(flush,{timeout:1800});
+  else setTimeout(flush,500);
 }
 function flushPendingSave(){if(expansionSaveQueued||saveWanted){expansionSaveQueued=false;save();}}
 window.addEventListener('pagehide',flushPendingSave);
@@ -626,63 +626,63 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPendin
 /* SPIELSTART: SPIELSTAND LADEN, VORRAT, NPC-POSITIONEN & NEBEL */
 // Einmal beim Laden der Seite. Rueckgabe: Gibt es einen geladenen Spielstand?
 function bootGame(){
- captureEntityBase();
- const loaded=loadSave();
- if(!Object.keys(canteenStock).length)restockCanteen(dayNumber());
- if(!npcStateLoaded)people.forEach(p=>{const g=npcGoal(p,getDayPhase().key);p.x=g.x;p.y=g.y;p.path=[];});
- if(fogZone())updateFov();
- if(walkBlocked(player.x,player.y))player=worldZone==='base'?nearestFreeTile(player.x,player.y):{...LEVEL0_SAFE};
- return loaded;
+  captureEntityBase();
+  const loaded=loadSave();
+  if(!Object.keys(canteenStock).length)restockCanteen(dayNumber());
+  if(!npcStateLoaded)people.forEach(p=>{const g=npcGoal(p,getDayPhase().key);p.x=g.x;p.y=g.y;p.path=[];});
+  if(fogZone())updateFov();
+  if(walkBlocked(player.x,player.y))player=worldZone==='base'?nearestFreeTile(player.x,player.y):{...LEVEL0_SAFE};
+  return loaded;
 }
 
 /* NEUES SPIEL: ZURUECKSETZEN MIT SICHERUNG */
 function saveHasProgress(raw){
-try{
- const s=JSON.parse(raw);
- return (Array.isArray(s.completedMissions)&&s.completedMissions.length>0)||!!(s.stats&&s.stats.playSeconds>=120);
-}catch(e){
- return true;
-}
+  try{
+    const s=JSON.parse(raw);
+    return (Array.isArray(s.completedMissions)&&s.completedMissions.length>0)||!!(s.stats&&s.stats.playSeconds>=120);
+  }catch(e){
+    return true;
+  }
 }
 // Vor jedem absichtlichen Neustart den letzten Spielstand sichern. Ein Lauf ohne Fortschritt
 // ersetzt keine vorhandene Sicherung. Scheitert die Sicherung, Rueckgabe false: dann kein Neustart.
 function backupBeforeReset(){
-if(started)flushPendingSave();
-const backupKey=SAVE_KEY+'_last_run_backup';
-const previous=safeGetItem(SAVE_KEY);
-if(previous&&(saveHasProgress(previous)||!safeGetItem(backupKey))){
- safeSetItem(backupKey,previous);
- if((backupKey in memoryStore)&&persistedItem(SAVE_KEY)!==null){
-  delete memoryStore[backupKey];
-  return false;
- }
-}
-return true;
+  if(started)flushPendingSave();
+  const backupKey=SAVE_KEY+'_last_run_backup';
+  const previous=safeGetItem(SAVE_KEY);
+  if(previous&&(saveHasProgress(previous)||!safeGetItem(backupKey))){
+    safeSetItem(backupKey,previous);
+    if((backupKey in memoryStore)&&persistedItem(SAVE_KEY)!==null){
+      delete memoryStore[backupKey];
+      return false;
+    }
+  }
+  return true;
 }
 // Neuer Lauf, als Befehl im Simulationsschritt. Weltseed und Zufallsstart kommen aus dem Befehl.
 // Noch wartende Befehle behalten ihren Abstand zum neuen Schritt 0.
 function resetGameState(newSeed,rngSeed){
- safeRemoveItem(SAVE_KEY);
- // Die Seeds kommen mit dem reset-Befehl; ohne sie bleibt der Lauf deterministisch (alter Weltseed, Zufallsseed 0).
- if(typeof newSeed==='number')worldSeed=newSeed;
- for(const e of commandQueue)e.tick=Math.max(0,e.tick-simTick);
- // Jeder neue Lauf bekommt eigene Zufallsfolgen; der Zustand liegt im Spielstand, Mitspieler laden ihn von dort.
- simTick=0;seedSimRng(worldSeed^(typeof rngSeed==='number'?rngSeed:0));
- // Jede Datei setzt ihren Zustand selbst zurueck. Vorrat und Nachrichten brauchen Weltseed und Spielzeit von davor.
- restoreEntityBase();
- resetWorldState();resetPlayerState();resetNpcState();resetItemState();resetStoryState();
- suppressClick=false;miniMapDirty=true;camSnap=true;
- syncProfileUI();updateObjectivePanel();
-setAreaText('M.E.G. BASIS \u00b7 HAUPTKORRIDOR');
-msg.textContent='Neuer Einsatz gestartet (Seed '+worldSeed+
+  safeRemoveItem(SAVE_KEY);
+  // Die Seeds kommen mit dem reset-Befehl; ohne sie bleibt der Lauf deterministisch (alter Weltseed, Zufallsseed 0).
+  if(typeof newSeed==='number')worldSeed=newSeed;
+  for(const e of commandQueue)e.tick=Math.max(0,e.tick-simTick);
+  // Jeder neue Lauf bekommt eigene Zufallsfolgen; der Zustand liegt im Spielstand, Mitspieler laden ihn von dort.
+  simTick=0;seedSimRng(worldSeed^(typeof rngSeed==='number'?rngSeed:0));
+  // Jede Datei setzt ihren Zustand selbst zurueck. Vorrat und Nachrichten brauchen Weltseed und Spielzeit von davor.
+  restoreEntityBase();
+  resetWorldState();resetPlayerState();resetNpcState();resetItemState();resetStoryState();
+  suppressClick=false;miniMapDirty=true;camSnap=true;
+  syncProfileUI();updateObjectivePanel();
+  setAreaText('M.E.G. BASIS \u00b7 HAUPTKORRIDOR');
+  msg.textContent='Neuer Einsatz gestartet (Seed '+worldSeed+
  '). Leon erwartet dich im Quartier. Die Kantine hat eine frische Tagesration.';
-save();
+  save();
 }
 // Spielbeginn oder Fortsetzen, als Befehl im Simulationsschritt.
 // Gehaltene Tasten aus dem Spielstand oder von vor der Pause gelten nicht mehr:
 // sonst laeuft Jonas nach dem Laden weiter.
 function startSession(resume){
-started=true;stopPlayer();
-if(resume){checkMissionProgress();if(worldZone==='level0'||worldZone==='poolrooms')updateFov();}
-save();
+  started=true;stopPlayer();
+  if(resume){checkMissionProgress();if(worldZone==='level0'||worldZone==='poolrooms')updateFov();}
+  save();
 }
