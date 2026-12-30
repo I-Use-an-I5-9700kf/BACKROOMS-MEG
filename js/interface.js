@@ -288,10 +288,12 @@ if(pal.beard){
 }
 }
 
+// optY: Abstand des Antwortfelds vom oberen Fensterrand.
+const DLG_UI={bx:32,by:50,bw:736,bh:420,optY:184};
 function drawDialog(){
 if(!dlg)return;
 const n=dlg.npc;
-const bx=32,by=50,bw=736,bh=420;
+const {bx,by,bw,bh}=DLG_UI;
 ctx.fillStyle='rgba(10,16,12,.97)';ctx.fillRect(bx,by,bw,bh);
 ctx.strokeStyle='#b8d49b';ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,bh);
 
@@ -309,7 +311,7 @@ ctx.fillStyle='#f1f4e8';ctx.font='14px system-ui';
 const visibleTxt=dlg.activeText.slice(0,Math.floor(dlg.shown));
 wrapText(visibleTxt,txtW-24).slice(0,5).forEach((l,i)=>ctx.fillText(l,txtX+12,txtY+24+i*21));
 
-const optBoxY=by+184,optBoxH=222;
+const optBoxY=by+DLG_UI.optY,optBoxH=222;
 ctx.fillStyle='#131c16';ctx.fillRect(bx+16,optBoxY,bw-32,optBoxH);
 ctx.strokeStyle='#445c4b';ctx.strokeRect(bx+16,optBoxY,bw-32,optBoxH);
 ctx.fillStyle='#b8d49b';ctx.font='bold 11px system-ui';
@@ -741,120 +743,106 @@ function drawLevel0Compass(){
 }
 
 /* MISSIONSLOGBUCH (J) MIT REITER FUER NEBENAUFGABEN */
-function drawSideQuestLog(){
-const px=64,py=46,pw=672,ph=428;
-const done=SIDE_QUESTS.filter(q=>sideQuests[q.id]&&sideQuests[q.id].done).length;
-drawPanel(px,py,pw,ph,'NEBENAUFGABEN \u00b7 '+done+'/'+SIDE_QUESTS.length+' ERLEDIGT',
- 'Tab / A/D: Hauptmissionen \u00b7 W/S: w\u00e4hlen \u00b7 J: Schlie\u00dfen');
-const lx=px+14,ly=py+46,lw=248,listH=362,qStart=Math.max(0,Math.min(missionScroll,Math.max(0,SIDE_QUESTS.length-8)));
-ctx.save();ctx.beginPath();ctx.rect(lx,ly,lw,listH);ctx.clip();
-SIDE_QUESTS.forEach((q,i)=>{
- if(i<qStart||i>=qStart+8)return;
- const st=sideQuests[q.id]||{},sy=ly+(i-qStart)*45,sel=i===missionSel;
- ctx.fillStyle=sel?'#2a3e2f':'#162019';ctx.fillRect(lx,sy,lw,40);
- ctx.strokeStyle=sel?'#f0e9b2':(st.done?'#6e9e75':'#364a3c');ctx.lineWidth=sel?2:1.2;ctx.strokeRect(lx,sy,lw,40);
- ctx.fillStyle=st.done?'#8fd178':(st.started?'#f0e9b2':'#9eafa1');ctx.font='bold 9.5px system-ui';
- ctx.fillText(st.done?'[ERLEDIGT]':(st.started?'[AKTIV]':'[NOCH NICHT ANGENOMMEN]'),lx+8,sy+13);
- ctx.fillStyle='#e8eee7';ctx.font='bold 11px system-ui';ctx.fillText(q.title,lx+8,sy+28);
-});ctx.restore();
-if(SIDE_QUESTS.length>8){
- const sh=listH*8/SIDE_QUESTS.length;
- ctx.fillStyle='#26392b';ctx.fillRect(lx+lw-4,ly,3,listH);
- ctx.fillStyle='#a8c68d';ctx.fillRect(lx+lw-4,ly+qStart/(SIDE_QUESTS.length-8)*(listH-sh),3,sh);
+// Liste links (lx), Detailspalte rechts (rx). Beide beginnen bei ly und sind listH hoch.
+const LOG_UI={px:64,py:46,pw:672,ph:428,lx:78,ly:92,lw:248,listH:362,rows:8,rowH:45,rx:340,rw:382};
+function logListStart(n){return Math.max(0,Math.min(missionScroll,Math.max(0,n-LOG_UI.rows)));}
+// Zeichnet die sichtbaren Zeilen und den Rollbalken. row(i) liefert {done,active,status,title}.
+function drawLogList(n,row){
+ const {lx,ly,lw,listH,rows,rowH}=LOG_UI,start=logListStart(n);
+ ctx.save();ctx.beginPath();ctx.rect(lx,ly,lw,listH);ctx.clip();
+ for(let i=start;i<Math.min(n,start+rows);i++){
+  const r=row(i),sy=ly+(i-start)*rowH,sel=i===missionSel;
+  ctx.fillStyle=sel?'#2a3e2f':'#162019';ctx.fillRect(lx,sy,lw,40);
+  ctx.strokeStyle=sel?'#f0e9b2':(r.done?'#6e9e75':'#364a3c');ctx.lineWidth=sel?2:1.2;ctx.strokeRect(lx,sy,lw,40);
+  ctx.fillStyle=r.done?'#8fd178':(r.active?'#f0e9b2':'#9eafa1');ctx.font='bold 9.5px system-ui';
+  ctx.fillText(r.status,lx+8,sy+13);
+  ctx.fillStyle='#e8eee7';ctx.font='bold 11px system-ui';ctx.fillText(r.title,lx+8,sy+28);
+ }
+ ctx.restore();
+ if(n>rows){
+  const sh=listH*rows/n;
+  ctx.fillStyle='#26392b';ctx.fillRect(lx+lw-4,ly,3,listH);
+  ctx.fillStyle='#a8c68d';ctx.fillRect(lx+lw-4,ly+start/(n-rows)*(listH-sh),3,sh);
+ }
 }
-const rx=lx+lw+14,ry=ly,rw=pw-(rx-px)-14,rh=362;
-ctx.fillStyle='#141d17';ctx.fillRect(rx,ry,rw,rh);
-ctx.strokeStyle='#3b5242';ctx.lineWidth=1.5;ctx.strokeRect(rx,ry,rw,rh);
-const q=SIDE_QUESTS[missionSel]||SIDE_QUESTS[0],st=sideQuests[q.id]||{};
-ctx.fillStyle='#b8d49b';ctx.font='bold 15px system-ui';ctx.fillText(q.title,rx+14,ry+24);
-ctx.fillStyle='#9eafa1';ctx.font='12px system-ui';
-ctx.fillText('Auftraggeber: '+q.giver+' \u00b7 Status: '+
- (st.done?'Erledigt':(st.started?'Aktiv':'Sprich mit '+q.giver)),rx+14,ry+42);
-ctx.fillStyle='#d5e0d4';ctx.font='12.5px system-ui';
-let cy=ry+66;
-wrapText(q.desc,rw-28).slice(0,5).forEach(l=>{ctx.fillText(l,rx+14,cy);cy+=18;});
-cy+=8;ctx.fillStyle='#b8d49b';ctx.font='bold 12px system-ui';ctx.fillText('ZIELE:',rx+14,cy);cy+=18;
-q.steps.forEach(s=>{
- const ok=st.done||(st.started&&s.done(st));
- ctx.fillStyle=ok?'#8fd178':'#c5d3c6';ctx.font='11.5px system-ui';
- ctx.fillText((ok?'[\u2713] ':'[ ] ')+s.label,rx+14,cy);cy+=17;
-});
-ctx.fillStyle='#213025';ctx.fillRect(rx+12,ry+rh-52,rw-24,40);
-ctx.fillStyle='#f0e9b2';ctx.font='bold 11.5px system-ui';ctx.fillText('BELOHNUNG:',rx+18,ry+rh-35);
-ctx.fillStyle='#e8eee7';ctx.font='11.5px system-ui';ctx.fillText(q.reward,rx+18,ry+rh-19);
-ctx.lineWidth=1;
+function drawLogDetailFrame(){
+ const {rx,ly,rw,listH}=LOG_UI;
+ ctx.fillStyle='#141d17';ctx.fillRect(rx,ly,rw,listH);
+ ctx.strokeStyle='#3b5242';ctx.lineWidth=1.5;ctx.strokeRect(rx,ly,rw,listH);
+}
+function drawLogReward(text){
+ const {rx,rw}=LOG_UI,y=LOG_UI.ly+LOG_UI.listH;
+ ctx.fillStyle='#213025';ctx.fillRect(rx+12,y-52,rw-24,40);
+ ctx.fillStyle='#f0e9b2';ctx.font='bold 11.5px system-ui';ctx.fillText('BELOHNUNG:',rx+18,y-35);
+ ctx.fillStyle='#e8eee7';ctx.font='11.5px system-ui';ctx.fillText(text,rx+18,y-19);
+ ctx.lineWidth=1;
+}
+function drawSideQuestLog(){
+ const {px,py,pw,ph,rx,ly:ry,rw}=LOG_UI;
+ const done=SIDE_QUESTS.filter(q=>sideQuests[q.id]&&sideQuests[q.id].done).length;
+ drawPanel(px,py,pw,ph,'NEBENAUFGABEN \u00b7 '+done+'/'+SIDE_QUESTS.length+' ERLEDIGT',
+  'Tab / A/D: Hauptmissionen \u00b7 W/S: w\u00e4hlen \u00b7 J: Schlie\u00dfen');
+ drawLogList(SIDE_QUESTS.length,i=>{
+  const q=SIDE_QUESTS[i],st=sideQuests[q.id]||{};
+  return {done:st.done,active:st.started,title:q.title,
+   status:st.done?'[ERLEDIGT]':(st.started?'[AKTIV]':'[NOCH NICHT ANGENOMMEN]')};
+ });
+ drawLogDetailFrame();
+ const q=SIDE_QUESTS[missionSel]||SIDE_QUESTS[0],st=sideQuests[q.id]||{};
+ ctx.fillStyle='#b8d49b';ctx.font='bold 15px system-ui';ctx.fillText(q.title,rx+14,ry+24);
+ ctx.fillStyle='#9eafa1';ctx.font='12px system-ui';
+ ctx.fillText('Auftraggeber: '+q.giver+' \u00b7 Status: '+
+  (st.done?'Erledigt':(st.started?'Aktiv':'Sprich mit '+q.giver)),rx+14,ry+42);
+ ctx.fillStyle='#d5e0d4';ctx.font='12.5px system-ui';
+ let cy=ry+66;
+ wrapText(q.desc,rw-28).slice(0,5).forEach(l=>{ctx.fillText(l,rx+14,cy);cy+=18;});
+ cy+=8;ctx.fillStyle='#b8d49b';ctx.font='bold 12px system-ui';ctx.fillText('ZIELE:',rx+14,cy);cy+=18;
+ q.steps.forEach(s=>{
+  const ok=st.done||(st.started&&s.done(st));
+  ctx.fillStyle=ok?'#8fd178':'#c5d3c6';ctx.font='11.5px system-ui';
+  ctx.fillText((ok?'[\u2713] ':'[ ] ')+s.label,rx+14,cy);cy+=17;
+ });
+ drawLogReward(q.reward);
 }
 function drawMissionLog(){
-if(!missionOpen)return;
-if(missionTab===1){drawSideQuestLog();return;}
-const px=64,py=46,pw=672,ph=428;
-ctx.fillStyle='rgba(10,16,12,.96)';ctx.fillRect(px,py,pw,ph);
-ctx.strokeStyle='#58704f';ctx.lineWidth=2;ctx.strokeRect(px,py,pw,ph);
-ctx.fillStyle='#243529';ctx.fillRect(px+2,py+2,pw-4,34);
-ctx.fillStyle='#b8d49b';ctx.font='bold 14px system-ui';
-ctx.fillText('M.E.G. MISSIONSLOGBUCH \u00b7 '+completedMissions.size+'/'+MISSIONS.length+' ABGESCHLOSSEN',px+16,py+24);
-ctx.fillStyle='#9eafa1';ctx.font='12px system-ui';ctx.textAlign='right';
-ctx.fillText('Tab / A/D: Nebenaufgaben \u00b7 W/S: w\u00e4hlen \u00b7 J: Schlie\u00dfen',px+pw-16,py+24);
-ctx.textAlign='left';
-
-const lx=px+14,ly=py+46,lw=248,listH=362,mStart=Math.max(0,Math.min(missionScroll,Math.max(0,MISSIONS.length-8)));
-ctx.save();ctx.beginPath();ctx.rect(lx,ly,lw,listH);ctx.clip();
-MISSIONS.forEach((m,i)=>{
-if(i<mStart||i>=mStart+8)return;
-const sy=ly+(i-mStart)*45;
-const isDone=completedMissions.has(m.id);
-const isAct=i===activeMissionIdx&&!isDone;
-const isSel=i===missionSel;
-ctx.fillStyle=isSel?'#2a3e2f':'#162019';
-ctx.fillRect(lx,sy,lw,40);
-ctx.strokeStyle=isSel?'#f0e9b2':(isDone?'#6e9e75':'#364a3c');
-ctx.lineWidth=isSel?2:1.2;
-ctx.strokeRect(lx,sy,lw,40);
-ctx.fillStyle=isDone?'#8fd178':(isAct?'#f0e9b2':'#9eafa1');
-ctx.font='bold 9.5px system-ui';
-ctx.fillText(isDone?'[ABGESCHLOSSEN]':(isAct?'[AKTIV]':'[OFFEN]'),lx+8,sy+13);
-ctx.fillStyle='#e8eee7';ctx.font='bold 11px system-ui';
-ctx.fillText(m.title.replace(/^(?:Kapitel \d+ \u00b7 )?Mission \d+ \u2014 /,'M'+(i+1)+': '),lx+8,sy+28);
-});ctx.restore();
-if(MISSIONS.length>8){
- const sh=listH*8/MISSIONS.length;
- ctx.fillStyle='#26392b';ctx.fillRect(lx+lw-4,ly,3,listH);
- ctx.fillStyle='#a8c68d';ctx.fillRect(lx+lw-4,ly+mStart/(MISSIONS.length-8)*(listH-sh),3,sh);
-}
-
-const rx=lx+lw+14,ry=ly,rw=pw-(rx-px)-14,rh=362;
-ctx.fillStyle='#141d17';ctx.fillRect(rx,ry,rw,rh);
-ctx.strokeStyle='#3b5242';ctx.lineWidth=1.5;ctx.strokeRect(rx,ry,rw,rh);
-
-const m=MISSIONS[missionSel]||MISSIONS[0];
-const mDone=completedMissions.has(m.id);
-ctx.fillStyle='#b8d49b';
-let titlePx=15;ctx.font='bold 15px system-ui';
-while(titlePx>10&&ctx.measureText(m.title).width>rw-28){titlePx--;ctx.font='bold '+titlePx+'px system-ui';}
-ctx.fillText(m.title,rx+14,ry+24);
-ctx.fillStyle='#9eafa1';ctx.font='12px system-ui';
-ctx.fillText('Auftraggeber: '+m.giver+' \u00b7 Status: '+(mDone?'Abgeschlossen':'Aktiv'),rx+14,ry+42);
-
-ctx.fillStyle='#d5e0d4';ctx.font='12.5px system-ui';
-let cy=ry+66;
-wrapText(m.desc,rw-28).slice(0,6).forEach(l=>{ctx.fillText(l,rx+14,cy);cy+=18;});
-
-cy+=8;
-ctx.fillStyle='#b8d49b';ctx.font='bold 12px system-ui';
-ctx.fillText('ZIELE & FORTSCHRITT:',rx+14,cy);cy+=18;
-m.steps.forEach(st=>{
-const ok=mDone||st.done(mState);
-ctx.fillStyle=ok?'#8fd178':'#c5d3c6';
-ctx.font='11.5px system-ui';
-wrapText((ok?'[\u2713] ':'[ ] ')+st.label,rw-28).forEach(l=>{ctx.fillText(l,rx+14,cy);cy+=16;});
-});
-
-ctx.fillStyle='#213025';ctx.fillRect(rx+12,ry+rh-52,rw-24,40);
-ctx.fillStyle='#f0e9b2';ctx.font='bold 11.5px system-ui';
-ctx.fillText('BELOHNUNG:',rx+18,ry+rh-35);
-ctx.fillStyle='#e8eee7';ctx.font='11.5px system-ui';
-ctx.fillText(m.rewardText,rx+18,ry+rh-19);
-ctx.lineWidth=1;
+ if(!missionOpen)return;
+ if(missionTab===1){drawSideQuestLog();return;}
+ const {px,py,pw,ph,rx,ly:ry,rw}=LOG_UI;
+ ctx.fillStyle='rgba(10,16,12,.96)';ctx.fillRect(px,py,pw,ph);
+ ctx.strokeStyle='#58704f';ctx.lineWidth=2;ctx.strokeRect(px,py,pw,ph);
+ ctx.fillStyle='#243529';ctx.fillRect(px+2,py+2,pw-4,34);
+ ctx.fillStyle='#b8d49b';ctx.font='bold 14px system-ui';
+ ctx.fillText('M.E.G. MISSIONSLOGBUCH \u00b7 '+completedMissions.size+'/'+MISSIONS.length+' ABGESCHLOSSEN',px+16,py+24);
+ ctx.fillStyle='#9eafa1';ctx.font='12px system-ui';ctx.textAlign='right';
+ ctx.fillText('Tab / A/D: Nebenaufgaben \u00b7 W/S: w\u00e4hlen \u00b7 J: Schlie\u00dfen',px+pw-16,py+24);
+ ctx.textAlign='left';
+ drawLogList(MISSIONS.length,i=>{
+  const m=MISSIONS[i],done=completedMissions.has(m.id),active=i===activeMissionIdx&&!done;
+  return {done,active,status:done?'[ABGESCHLOSSEN]':(active?'[AKTIV]':'[OFFEN]'),
+   title:m.title.replace(/^(?:Kapitel \d+ \u00b7 )?Mission \d+ \u2014 /,'M'+(i+1)+': ')};
+ });
+ drawLogDetailFrame();
+ const m=MISSIONS[missionSel]||MISSIONS[0];
+ const mDone=completedMissions.has(m.id);
+ ctx.fillStyle='#b8d49b';
+ let titlePx=15;ctx.font='bold 15px system-ui';
+ while(titlePx>10&&ctx.measureText(m.title).width>rw-28){titlePx--;ctx.font='bold '+titlePx+'px system-ui';}
+ ctx.fillText(m.title,rx+14,ry+24);
+ ctx.fillStyle='#9eafa1';ctx.font='12px system-ui';
+ ctx.fillText('Auftraggeber: '+m.giver+' \u00b7 Status: '+(mDone?'Abgeschlossen':'Aktiv'),rx+14,ry+42);
+ ctx.fillStyle='#d5e0d4';ctx.font='12.5px system-ui';
+ let cy=ry+66;
+ wrapText(m.desc,rw-28).slice(0,6).forEach(l=>{ctx.fillText(l,rx+14,cy);cy+=18;});
+ cy+=8;
+ ctx.fillStyle='#b8d49b';ctx.font='bold 12px system-ui';
+ ctx.fillText('ZIELE & FORTSCHRITT:',rx+14,cy);cy+=18;
+ m.steps.forEach(st=>{
+  const ok=mDone||st.done(mState);
+  ctx.fillStyle=ok?'#8fd178':'#c5d3c6';
+  ctx.font='11.5px system-ui';
+  wrapText((ok?'[\u2713] ':'[ ] ')+st.label,rw-28).forEach(l=>{ctx.fillText(l,rx+14,cy);cy+=16;});
+ });
+ drawLogReward(m.rewardText);
 }
 /* EXPEDITIONS-AUSWERTUNGSBERICHT */
 function drawExpeditionReport(){

@@ -5,8 +5,8 @@ function keepMissionVisible(){
  const n=missionListLen();
  missionSel=Math.max(0,Math.min(n-1,missionSel));
  if(missionSel<missionScroll)missionScroll=missionSel;
- if(missionSel>=missionScroll+8)missionScroll=missionSel-7;
- missionScroll=Math.max(0,Math.min(Math.max(0,n-8),missionScroll));
+ if(missionSel>=missionScroll+LOG_UI.rows)missionScroll=missionSel-LOG_UI.rows+1;
+ missionScroll=Math.max(0,Math.min(Math.max(0,n-LOG_UI.rows),missionScroll));
 }
 function handleInventoryKey(e,k){
  const cap=invCapacity(),cols=INV_UI.cols,rows=Math.ceil(cap/cols),inEq=invSel>=100,n=EQUIP_SLOTS.length;
@@ -360,7 +360,7 @@ if(suppressClick){suppressClick=false;return;}
 if(readerOpen||termOpen||statsOpen)return;
 const {x:sx,y:sy}=canvasPos(ev);
 if(dlg){
-const optBoxY=50+184,bx=32,bw=736;
+const {bx,bw}=DLG_UI,optBoxY=DLG_UI.by+DLG_UI.optY;
 for(let i=0;i<dlg.options.length;i++){
 const oy=optBoxY+28+i*26;
 if(sx>=bx+24&&sx<=bx+bw-24&&sy>=oy-14&&sy<=oy+9){
@@ -383,9 +383,9 @@ if(invSel===idx){
  clampInvSel();
 }else{invSel=idx;playSfx('menu');}
 }else if(missionOpen){
-const lx=64+14,ly=46+46,lw=248,n=missionListLen();
-if(sx>=lx&&sx<=lx+lw&&sy>=ly&&sy<=ly+362){
- const top=Math.max(0,Math.min(missionScroll,Math.max(0,n-8))),idx=Math.floor((sy-ly)/45)+top;
+const {lx,ly,lw,listH,rowH}=LOG_UI,n=missionListLen();
+if(sx>=lx&&sx<=lx+lw&&sy>=ly&&sy<=ly+listH){
+ const idx=Math.floor((sy-ly)/rowH)+logListStart(n);
  if(idx<n){missionSel=idx;keepMissionVisible();playSfx('menu');}
 }
 }
