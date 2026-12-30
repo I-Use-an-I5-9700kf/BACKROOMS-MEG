@@ -110,6 +110,68 @@ function persistedItem(key){try{return localStorage.getItem(key);}catch(e){retur
 // Erkundete Felder: nur ganzzahlige Schluessel "x,y". Andere brechen die Wandtaschen-Suche (fillWallPockets).
 function isTileKey(k){return typeof k==='string'&&/^-?\d+,-?\d+$/.test(k);}
 
+function save(){
+if(simInTick){saveWanted=true;return;}
+saveWanted=false;
+safeSetItem(SAVE_KEY,JSON.stringify({
+v:SAVE_V,
+simTick,simRngState,
+mapV:MAP_V,
+worldSeed,
+poolShiftCount,
+level0Map:MAP0,level0Expansions,
+poolMap:MAP_POOL,poolDepthMap:poolDepth.map(r=>Array.from(r)),poolExpansions,
+funMap:MAP_FUN,funExpansions,
+mapMarkers,
+worldZone,
+player,
+health,stamina,hunger,thirst,
+leonBond,leonMemoryFlags,fatigue,canteenDay,canteenStock,roomRationDay,roomRationPending,roomWaterPending,
+reputation,rank,worldMinutes,
+soundEnabled,eventsEnabled,musicEnabled,musicVol,hdGraphicsEnabled,fpsVisible,
+expeditionConfig,
+talked:[...talked],
+leonFollowing,kartMode,kartHeading,kartDistance,parkedGolfKart,poolBoat,poolBoatMode,boatV,boatMX,boatMY,
+radioPlaying,radioNoteIndex,
+ playerHidden,hiddenVent,ventHatches,surveyTeams,
+libraryBookEntries:libraryBookEntries.slice(-40),
+mealTray,
+doors:doors.filter(d=>d.open).map(d=>d.id),
+invSlots:invSlots.map(s=>s?{id:s.id,n:s.n}:null),
+equipment:{...equipment},
+droppedItems,storageContents,torchCharge,injuries,fitness,dailyFlags,sideQuests,megMessages,
+megSurveyReports:[...megSurveyReports],stats,
+hotbar:[...hotbar],
+hotbarSel,
+collected:[...collected],
+// Sortiert: Wandtaschen kommen je nach Ladezeitpunkt in anderer Reihenfolge dazu, der Inhalt ist derselbe.
+exploredTiles:[...exploredTiles].sort(),
+exploredPoolTiles:[...exploredPoolTiles].sort(),
+exploredFunTiles:[...exploredFunTiles].sort(),
+generatedChunks:[...generatedChunks].sort(),
+discoveredLandmarks:[...discoveredLandmarks],
+activeMissionIdx,
+completedMissions:[...completedMissions],
+chapter2SurveyMissionId,chapter2SurveyStartCount,chapter2KartStartDistance,
+chapter3PoolStartCount,chapter3FunStartCount,chapter3Level0StartCount,chapter4PoolStartCount,chapter4FunStartCount,
+mState,expStats,lastExpeditionReport,
+fovFog,fovFogPending,fovFogMissions,
+markusState:{tranqAmmo:markus.tranqAmmo,hp:markus.hp,atBase:markusAtBase},
+bacteriaState:{
+ active:bacteria.active&&bacteria.state!=='defeated',state:bacteria.state==='defeated'?'patrol':bacteria.state,
+ x:bacteria.x,y:bacteria.y,
+ stunTimer:bacteria.stunTimer,
+ hp:bacteria.hp,spawnCooldown:bacteria.spawnCooldown
+},
+simState:simStateForSave()
+}));
+if(SAVE_KEY in memoryStore&&!storageWarned){
+ storageWarned=true;
+ msg.textContent='Achtung: Der Spielstand l\u00e4sst sich nicht dauerhaft speichern (Browser-Speicher voll oder gesperrt). Fortschritt geht beim Schlie\u00dfen verloren.';
+}
+refreshMenuButtons();
+}
+
 function loadSave(){
 const raw=safeGetItem(SAVE_KEY);
 if(!raw)return false;
@@ -137,6 +199,7 @@ return true;
  return false;
 }
 }
+function loadPart(fn){try{fn();}catch(e){console.warn('Teil des Spielstands \u00fcbersprungen:',e);}}
 // Teile von loadSave, in Aufrufreihenfolge: spaetere Teile bauen auf den Werten der frueheren auf.
 // Sie lesen s und setzen globale Zustaende. Fehler ausserhalb von loadPart erreichen das catch in loadSave.
 function loadSaveWorldBasics(s){
@@ -280,6 +343,84 @@ if(typeof s.bacteriaState.y==='number')bacteria.y=s.bacteriaState.y;
 if(typeof s.bacteriaState.stunTimer==='number')bacteria.stunTimer=s.bacteriaState.stunTimer;
 }
 }
+function loadUpdate1State(s){
+ loadPart(()=>{
+  if(Array.isArray(s.droppedItems))
+   droppedItems=droppedItems.concat(s.droppedItems.filter(d=>
+    d&&ITEM_DEFS[d.itemId]&&['base','level0','poolrooms','fun'].includes(d.zone)&&
+    Number.isFinite(d.x)&&Number.isFinite(d.y)
+   ).map(d=>({
+    itemId:d.itemId,
+    n:Math.max(1,Math.min(stackLimit(d.itemId),Math.floor(d.n)||1)),
+    x:d.x,y:d.y,zone:d.zone
+   })));
+ });
+ loadPart(()=>{
+  if(s.storageContents&&typeof s.storageContents==='object'){
+   STORAGE_DEFS.forEach(d=>{
+    if(Array.isArray(s.storageContents[d.id]))storageContents[d.id]=sanitizeSlots(s.storageContents[d.id],d.cap).slots;
+   });
+  }
+ });
+ loadPart(()=>{if(typeof s.torchCharge==='number')torchCharge=Math.max(0,Math.min(100,s.torchCharge));});
+ loadPart(()=>{
+  if(Array.isArray(s.injuries))
+   injuries=s.injuries.filter(j=>j&&INJURY_TYPES[j.type]).slice(0,4).map(j=>({type:j.type}));
+ });
+ loadPart(()=>{if(typeof s.fitness==='number')fitness=Math.max(0,Math.min(15,s.fitness));});
+ loadPart(()=>{
+  if(s.dailyFlags&&typeof s.dailyFlags==='object')
+   dailyFlags=Object.fromEntries(Object.entries(s.dailyFlags).filter(([,v])=>Number.isFinite(v)));
+ });
+ loadPart(()=>{
+  if(s.sideQuests&&typeof s.sideQuests==='object'){
+   SIDE_QUESTS.forEach(q=>{
+    const v=s.sideQuests[q.id];
+    if(v&&typeof v==='object')sideQuests[q.id]={started:!!v.started,done:!!v.done};
+   });
+  }
+ });
+ loadPart(()=>{
+  if(Array.isArray(s.megMessages)){
+   megMessages=s.megMessages.filter(m=>m&&typeof m.subject==='string'&&typeof m.body==='string').slice(0,40).map(m=>({
+    from:String(m.from||'M.E.G.'),subject:m.subject,body:m.body,day:Number(m.day)||1,read:!!m.read
+   }));
+  }
+  megSurveyReports=new Set(Array.isArray(s.megSurveyReports)?
+   s.megSurveyReports.filter(z=>FIELD_ZONES.includes(z)):[]);
+ });
+ loadPart(()=>{
+  if(s.stats&&typeof s.stats==='object'){
+   const o=s.stats;
+   ['distance','playSeconds','itemsFound','enemiesDefeated','gamesPlayed','repairs'].forEach(k=>{
+    if(Number.isFinite(o[k])&&o[k]>=0)stats[k]=o[k];
+   });
+   if(Array.isArray(o.roomsVisited))stats.roomsVisited=o.roomsVisited.filter(x=>typeof x==='string').slice(0,80);
+   if(Array.isArray(o.levelsVisited))
+    stats.levelsVisited=o.levelsVisited.filter(x=>['base','level0','poolrooms','fun'].includes(x));
+  }
+ });
+ loadPart(()=>{
+  if(s.markusState){
+   if(typeof s.markusState.hp==='number')markus.hp=Math.max(10,Math.min(100,s.markusState.hp));
+  }
+  if(s.bacteriaState){
+   if(typeof s.bacteriaState.hp==='number')bacteria.hp=Math.max(1,Math.min(bacteria.maxHp,s.bacteriaState.hp));
+   if(typeof s.bacteriaState.spawnCooldown==='number')
+    bacteria.spawnCooldown=Math.max(0,Math.min(180,s.bacteriaState.spawnCooldown));
+  }
+ });
+}
+function loadFovSetting(s){
+ loadPart(()=>{
+  if(typeof s.fovFog==='boolean'){
+   fovFog=s.fovFog;
+   fovFogPending=typeof s.fovFogPending==='boolean'?s.fovFogPending:null;
+   fovFogMissions=Number.isFinite(s.fovFogMissions)?s.fovFogMissions:completedMissions.size;
+  }
+  fovKey='';fovVisible=new Set();
+ });
+}
 function loadSaveHideouts(s){
 ventHatches={};surveyTeams={};
 // Gespeicherte Stellen gelten nur, solange ihr Feld noch frei ist; sonst wird neu gewaehlt.
@@ -310,7 +451,6 @@ if(playerHidden&&(!hiddenVent||!getVentHatches(worldZone).some(h=>h.id===hiddenV
  playerHidden=false;hiddenVent=null;
 }
 }
-function loadPart(fn){try{fn();}catch(e){console.warn('Teil des Spielstands \u00fcbersprungen:',e);}}
 
 /* LAUFZUSTAND: FIGUREN, TUEREN, TIMER UND TASTEN */
 // Der Spielstand traegt den ganzen Simulationszustand: gleicher Stand plus gleiche Befehle ergibt
@@ -375,16 +515,6 @@ function simStateForSave(){
   keys:{...keys},face,moving,suppressClick,radioBanner,fovDir:[fovDirX,fovDirY],
   seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY],invSel,sleepAnim
  };
-}
-function loadFovSetting(s){
- loadPart(()=>{
-  if(typeof s.fovFog==='boolean'){
-   fovFog=s.fovFog;
-   fovFogPending=typeof s.fovFogPending==='boolean'?s.fovFogPending:null;
-   fovFogMissions=Number.isFinite(s.fovFogMissions)?s.fovFogMissions:completedMissions.size;
-  }
-  fovKey='';fovVisible=new Set();
- });
 }
 function loadSimState(s){
  const st=s.simState;
@@ -479,137 +609,8 @@ function loadSimState(s){
    radioBanner={text:r.text,timer:r.timer,maxTimer:r.maxTimer};
  });
 }
-function loadUpdate1State(s){
- loadPart(()=>{
-  if(Array.isArray(s.droppedItems))
-   droppedItems=droppedItems.concat(s.droppedItems.filter(d=>
-    d&&ITEM_DEFS[d.itemId]&&['base','level0','poolrooms','fun'].includes(d.zone)&&
-    Number.isFinite(d.x)&&Number.isFinite(d.y)
-   ).map(d=>({
-    itemId:d.itemId,
-    n:Math.max(1,Math.min(stackLimit(d.itemId),Math.floor(d.n)||1)),
-    x:d.x,y:d.y,zone:d.zone
-   })));
- });
- loadPart(()=>{
-  if(s.storageContents&&typeof s.storageContents==='object'){
-   STORAGE_DEFS.forEach(d=>{
-    if(Array.isArray(s.storageContents[d.id]))storageContents[d.id]=sanitizeSlots(s.storageContents[d.id],d.cap).slots;
-   });
-  }
- });
- loadPart(()=>{if(typeof s.torchCharge==='number')torchCharge=Math.max(0,Math.min(100,s.torchCharge));});
- loadPart(()=>{
-  if(Array.isArray(s.injuries))
-   injuries=s.injuries.filter(j=>j&&INJURY_TYPES[j.type]).slice(0,4).map(j=>({type:j.type}));
- });
- loadPart(()=>{if(typeof s.fitness==='number')fitness=Math.max(0,Math.min(15,s.fitness));});
- loadPart(()=>{
-  if(s.dailyFlags&&typeof s.dailyFlags==='object')
-   dailyFlags=Object.fromEntries(Object.entries(s.dailyFlags).filter(([,v])=>Number.isFinite(v)));
- });
- loadPart(()=>{
-  if(s.sideQuests&&typeof s.sideQuests==='object'){
-   SIDE_QUESTS.forEach(q=>{
-    const v=s.sideQuests[q.id];
-    if(v&&typeof v==='object')sideQuests[q.id]={started:!!v.started,done:!!v.done};
-   });
-  }
- });
- loadPart(()=>{
-  if(Array.isArray(s.megMessages)){
-   megMessages=s.megMessages.filter(m=>m&&typeof m.subject==='string'&&typeof m.body==='string').slice(0,40).map(m=>({
-    from:String(m.from||'M.E.G.'),subject:m.subject,body:m.body,day:Number(m.day)||1,read:!!m.read
-   }));
-  }
-  megSurveyReports=new Set(Array.isArray(s.megSurveyReports)?
-   s.megSurveyReports.filter(z=>FIELD_ZONES.includes(z)):[]);
- });
- loadPart(()=>{
-  if(s.stats&&typeof s.stats==='object'){
-   const o=s.stats;
-   ['distance','playSeconds','itemsFound','enemiesDefeated','gamesPlayed','repairs'].forEach(k=>{
-    if(Number.isFinite(o[k])&&o[k]>=0)stats[k]=o[k];
-   });
-   if(Array.isArray(o.roomsVisited))stats.roomsVisited=o.roomsVisited.filter(x=>typeof x==='string').slice(0,80);
-   if(Array.isArray(o.levelsVisited))
-    stats.levelsVisited=o.levelsVisited.filter(x=>['base','level0','poolrooms','fun'].includes(x));
-  }
- });
- loadPart(()=>{
-  if(s.markusState){
-   if(typeof s.markusState.hp==='number')markus.hp=Math.max(10,Math.min(100,s.markusState.hp));
-  }
-  if(s.bacteriaState){
-   if(typeof s.bacteriaState.hp==='number')bacteria.hp=Math.max(1,Math.min(bacteria.maxHp,s.bacteriaState.hp));
-   if(typeof s.bacteriaState.spawnCooldown==='number')
-    bacteria.spawnCooldown=Math.max(0,Math.min(180,s.bacteriaState.spawnCooldown));
-  }
- });
-}
 
-function save(){
-if(simInTick){saveWanted=true;return;}
-saveWanted=false;
-safeSetItem(SAVE_KEY,JSON.stringify({
-v:SAVE_V,
-simTick,simRngState,
-mapV:MAP_V,
-worldSeed,
-poolShiftCount,
-level0Map:MAP0,level0Expansions,
-poolMap:MAP_POOL,poolDepthMap:poolDepth.map(r=>Array.from(r)),poolExpansions,
-funMap:MAP_FUN,funExpansions,
-mapMarkers,
-worldZone,
-player,
-health,stamina,hunger,thirst,
-leonBond,leonMemoryFlags,fatigue,canteenDay,canteenStock,roomRationDay,roomRationPending,roomWaterPending,
-reputation,rank,worldMinutes,
-soundEnabled,eventsEnabled,musicEnabled,musicVol,hdGraphicsEnabled,fpsVisible,
-expeditionConfig,
-talked:[...talked],
-leonFollowing,kartMode,kartHeading,kartDistance,parkedGolfKart,poolBoat,poolBoatMode,boatV,boatMX,boatMY,
-radioPlaying,radioNoteIndex,
- playerHidden,hiddenVent,ventHatches,surveyTeams,
-libraryBookEntries:libraryBookEntries.slice(-40),
-mealTray,
-doors:doors.filter(d=>d.open).map(d=>d.id),
-invSlots:invSlots.map(s=>s?{id:s.id,n:s.n}:null),
-equipment:{...equipment},
-droppedItems,storageContents,torchCharge,injuries,fitness,dailyFlags,sideQuests,megMessages,
-megSurveyReports:[...megSurveyReports],stats,
-hotbar:[...hotbar],
-hotbarSel,
-collected:[...collected],
-// Sortiert: Wandtaschen kommen je nach Ladezeitpunkt in anderer Reihenfolge dazu, der Inhalt ist derselbe.
-exploredTiles:[...exploredTiles].sort(),
-exploredPoolTiles:[...exploredPoolTiles].sort(),
-exploredFunTiles:[...exploredFunTiles].sort(),
-generatedChunks:[...generatedChunks].sort(),
-discoveredLandmarks:[...discoveredLandmarks],
-activeMissionIdx,
-completedMissions:[...completedMissions],
-chapter2SurveyMissionId,chapter2SurveyStartCount,chapter2KartStartDistance,
-chapter3PoolStartCount,chapter3FunStartCount,chapter3Level0StartCount,chapter4PoolStartCount,chapter4FunStartCount,
-mState,expStats,lastExpeditionReport,
-fovFog,fovFogPending,fovFogMissions,
-markusState:{tranqAmmo:markus.tranqAmmo,hp:markus.hp,atBase:markusAtBase},
-bacteriaState:{
- active:bacteria.active&&bacteria.state!=='defeated',state:bacteria.state==='defeated'?'patrol':bacteria.state,
- x:bacteria.x,y:bacteria.y,
- stunTimer:bacteria.stunTimer,
- hp:bacteria.hp,spawnCooldown:bacteria.spawnCooldown
-},
-simState:simStateForSave()
-}));
-if(SAVE_KEY in memoryStore&&!storageWarned){
- storageWarned=true;
- msg.textContent='Achtung: Der Spielstand l\u00e4sst sich nicht dauerhaft speichern (Browser-Speicher voll oder gesperrt). Fortschritt geht beim Schlie\u00dfen verloren.';
-}
-refreshMenuButtons();
-}
-
+/* SPEICHERZEITPUNKTE: SEKTOR-ERWEITERUNG UND VERLASSEN DER SEITE */
 // Weltsektoren werden ausserhalb des kritischen Bewegungsframes gespeichert.
 let expansionSaveQueued=false;
 function scheduleExpansionSave(){
