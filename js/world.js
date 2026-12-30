@@ -2,32 +2,11 @@
 const tile=40,W=58,H=25;let WF=44,HF=30,W0=72,H0=46,WP=56,HP=36;
 // Massstab: ein Feld ist 1 m (Statistik und Lauftempo), passend zu Betten und Tueren.
 const M_PER_TILE=1;
-const MAP0_BASE=[
-"#########..#########",
-"#..................#",
-"#..####....####....#",
-"#..#..#....#..#....#",
-"#..#..#....#..#....#",
-"#..####....####....#",
-"#..................#",
-"#....###......###..#",
-"#....#........#....#",
-"#....#........#....#",
-"#....####..####....#",
-"#..................#",
-"####################"
-];
 let worldSeed=20261124;
 let worldZone='base'; // 'base' | 'level0' | 'poolrooms' | 'fun'
 const FIELD_ZONES=['level0','poolrooms','fun'];
 // Die vier Nachbarrichtungen eines Felds
 const DIRS4=[[1,0],[-1,0],[0,1],[0,-1]];
-let leonFollowing=false,kartMode=false;
-let parkedGolfKart=null;
-function defaultPoolBoat(){return {x:18.5,y:7.5,heading:-Math.PI/2};}
-let poolBoat=defaultPoolBoat();
-let poolBoatMode=false,boatV=0,boatMX=0,boatMY=0;
-let kartHeading=0,kartDistance=0,kartV=0,kartMX=0,kartMY=0;
 let generatedChunks=new Set();
 let level0Expansions=0,poolExpansions=0,funExpansions=0,mapOpen=false,mapMarkers=[];
 let exploredTiles=new Set();
@@ -35,9 +14,22 @@ let exploredPoolTiles=new Set();
 let exploredFunTiles=new Set();
 let discoveredLandmarks=new Set(['spawn_0']);
 let pitfalls=[];
+let poolShiftCount=0;
+
+let leonFollowing=false,kartMode=false;
+let parkedGolfKart=null;
+function defaultPoolBoat(){return {x:18.5,y:7.5,heading:-Math.PI/2};}
+let poolBoat=defaultPoolBoat();
+let poolBoatMode=false,boatV=0,boatMX=0,boatMY=0;
+let kartHeading=0,kartDistance=0,kartV=0,kartMX=0,kartMY=0;
 let deathBlinkStarted=0;
 let garageBlinkStarted=0,garageReturnPending=false,hornCooldown=0,hornEffectTimer=0;
-let poolShiftCount=0;
+// Winkel in (-PI, PI].
+function wrapAngle(a){
+ a%=Math.PI*2;
+ if(a>Math.PI)a-=Math.PI*2;else if(a<=-Math.PI)a+=Math.PI*2;
+ return a;
+}
 
 /* DUNKELHEIT IN LEVEL 0: ZONEN ENTLANG DER GAENGE, DUNKLE RAEUME HINTER TUEREN */
 // Jedes Feld hat eine Dunkelheit: 0 hell, 1 Dunkelzone (weicher Rand), 2 dunkler Raum hinter einer Tuer (harter Rand).
@@ -313,45 +305,7 @@ function furnishLevel0Tiles(list,solid,tiles,used,style,rng,w,isWall,open){
  }
  for(const t of tiles)solid[t.y*w+t.x]=1;
 }
-// Dunkle Raeume in festen Fels zwischen xa und xb setzen: Innenraum samt Wandring ist bisher ganz Fels, die Tuer
-// sitzt in einer Seite des Rings (nicht an der Ecke) und fuehrt auf einen Gang. Raeume liegen mindestens 10 Felder
-// auseinander. Aendert nur Fels, Wege bleiben also erhalten.
-function placeDarkRooms(rows,rng,xa,xb,count){
-const h=rows.length,w=rows[0].length,r=rows.map(s=>s.split(''));
-const rock=(x0,y0,x1,y1)=>{
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(y<1||x<1||y>=h-1||x>=w-1||r[y][x]!=='#')return false;
- return true;
-};
-const doorsOf=(x0,y0,rw,rh)=>{
- const d=[],at=(dx,dy,ox,oy)=>{const x=dx+ox,y=dy+oy;if(x>0&&y>0&&x<w-1&&y<h-1&&r[y][x]==='.')d.push([dx,dy]);};
- for(let x=x0+1;x<x0+rw-1;x++){at(x,y0-1,0,-1);at(x,y0+rh,0,1);}
- for(let y=y0+1;y<y0+rh-1;y++){at(x0-1,y,-1,0);at(x0+rw,y,1,0);}
- return d;
-};
-// Alle passenden Stellen sammeln, dann in Zufallsreihenfolge besetzen, mit Abstand zwischen den Raeumen.
-const cand=[];
-for(let rh=3;rh<=5;rh++)for(let rw=4;rw<=6;rw++)for(let y0=2;y0+rh<h-1;y0++)for(
- let x0=Math.max(2,xa);x0+rw<=Math.min(w-2,xb);x0++
-){
- if(x0<22&&y0<15)continue;
- if(rock(x0-1,y0-1,x0+rw,y0+rh)&&doorsOf(x0,y0,rw,rh).length)cand.push([x0,y0,rw,rh]);
-}
-shuffleRng(cand,rng);
-const placed=[];
-for(const [x0,y0,rw,rh] of cand){
- if(placed.length>=count)break;
- const cx=x0+rw/2,cy=y0+rh/2;
- if(placed.some(p=>Math.abs(p[0]-cx)+Math.abs(p[1]-cy)<10))continue;
- if(!rock(x0-1,y0-1,x0+rw,y0+rh))continue;
- const doors=doorsOf(x0,y0,rw,rh);
- if(!doors.length)continue;
- const [dx,dy]=doors[Math.floor(rng()*doors.length)];
- for(let y=y0;y<y0+rh;y++)for(let x=x0;x<x0+rw;x++)r[y][x]='.';
- r[dy][dx]='D';placed.push([cx,cy]);
-}
-return r.map(a=>a.join(''));
-}
-function level0SectorRoomRng(k,seed=worldSeed){return createRng((seed^Math.imul(0x2545f491,k+1))>>>0);}
+
 // Tueren zu dunklen Raeumen ('D' in MAP0): zu, bis jemand sie mit E oeffnet oder eine Figur hindurchgeht.
 // Zustand je Tuer {x,y,name,open,t,autoOpen,idle,pIn,pSide,slamIn}, angelegt erst beim ersten Oeffnen;
 // fehlt er, ist die Tuer zu.
@@ -390,6 +344,21 @@ function blocksSight(g,x,y){const ch=g.rows[y][x];return ch==='#'||(ch==='D'&&!l
 let MAP0=[];
 let poolPortal={x:54,y:34};
 let funPortal={x:66,y:6};
+const MAP0_BASE=[
+"#########..#########",
+"#..................#",
+"#..####....####....#",
+"#..#..#....#..#....#",
+"#..#..#....#..#....#",
+"#..####....####....#",
+"#..................#",
+"#....###......###..#",
+"#....#........#....#",
+"#....#........#....#",
+"#....####..####....#",
+"#..................#",
+"####################"
+];
 function buildLevel0Map(seed){
 const rng=createRng(seed);
 const rows=Array.from({length:H0},(_,y)=>y<13?MAP0_BASE[y]+'#'.repeat(W0-20):'#'.repeat(W0));
@@ -496,6 +465,45 @@ if(rng()<0.85||pitfalls.length<3){
 
 return sealLevel0(placeDarkRooms(rows,level0SectorRoomRng(0,seed),1,W0-1,DARK_ROOMS_BASE));
 }
+// Dunkle Raeume in festen Fels zwischen xa und xb setzen: Innenraum samt Wandring ist bisher ganz Fels, die Tuer
+// sitzt in einer Seite des Rings (nicht an der Ecke) und fuehrt auf einen Gang. Raeume liegen mindestens 10 Felder
+// auseinander. Aendert nur Fels, Wege bleiben also erhalten.
+function placeDarkRooms(rows,rng,xa,xb,count){
+const h=rows.length,w=rows[0].length,r=rows.map(s=>s.split(''));
+const rock=(x0,y0,x1,y1)=>{
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(y<1||x<1||y>=h-1||x>=w-1||r[y][x]!=='#')return false;
+ return true;
+};
+const doorsOf=(x0,y0,rw,rh)=>{
+ const d=[],at=(dx,dy,ox,oy)=>{const x=dx+ox,y=dy+oy;if(x>0&&y>0&&x<w-1&&y<h-1&&r[y][x]==='.')d.push([dx,dy]);};
+ for(let x=x0+1;x<x0+rw-1;x++){at(x,y0-1,0,-1);at(x,y0+rh,0,1);}
+ for(let y=y0+1;y<y0+rh-1;y++){at(x0-1,y,-1,0);at(x0+rw,y,1,0);}
+ return d;
+};
+// Alle passenden Stellen sammeln, dann in Zufallsreihenfolge besetzen, mit Abstand zwischen den Raeumen.
+const cand=[];
+for(let rh=3;rh<=5;rh++)for(let rw=4;rw<=6;rw++)for(let y0=2;y0+rh<h-1;y0++)for(
+ let x0=Math.max(2,xa);x0+rw<=Math.min(w-2,xb);x0++
+){
+ if(x0<22&&y0<15)continue;
+ if(rock(x0-1,y0-1,x0+rw,y0+rh)&&doorsOf(x0,y0,rw,rh).length)cand.push([x0,y0,rw,rh]);
+}
+shuffleRng(cand,rng);
+const placed=[];
+for(const [x0,y0,rw,rh] of cand){
+ if(placed.length>=count)break;
+ const cx=x0+rw/2,cy=y0+rh/2;
+ if(placed.some(p=>Math.abs(p[0]-cx)+Math.abs(p[1]-cy)<10))continue;
+ if(!rock(x0-1,y0-1,x0+rw,y0+rh))continue;
+ const doors=doorsOf(x0,y0,rw,rh);
+ if(!doors.length)continue;
+ const [dx,dy]=doors[Math.floor(rng()*doors.length)];
+ for(let y=y0;y<y0+rh;y++)for(let x=x0;x<x0+rw;x++)r[y][x]='.';
+ r[dy][dx]='D';placed.push([cx,cy]);
+}
+return r.map(a=>a.join(''));
+}
+function level0SectorRoomRng(k,seed=worldSeed){return createRng((seed^Math.imul(0x2545f491,k+1))>>>0);}
 // Abgeschlossene Bodenflaechen ohne Zugang (das Innere hohler Pfeiler) werden Wand: nur die groesste
 // zusammenhaengende Flaeche bleibt begehbar.
 function sealLevel0(rows){
@@ -518,12 +526,16 @@ let main=0;for(let k=1;k<sizes.length;k++)if(sizes[k]>sizes[main])main=k;
 return rows.map((r,y)=>{let s='';for(let x=0;x<w;x++){const c=comp[y*w+x];s+=c>=0&&c!==main?'#':r[x];}return s;});
 }
 MAP0=buildLevel0Map(worldSeed);
+const level0Zones=[
+{name:"LEVEL 0 \u00b7 EINGANGSSEKTOR",x0:1,y0:1,x1:19,y1:12,tone:"#c8be82",carpet:"#b2a662"},
+{name:"LEVEL 0 \u00b7 NORD-LABYRINTH",x0:20,y0:1,x1:69,y1:12,tone:"#cfc484",carpet:"#b8aa64"},
+{name:"LEVEL 0 \u00b7 ZENTRAL-SEKTOR",x0:20,y0:13,x1:58,y1:25,tone:"#c2b674",carpet:"#a89b55"},
+{name:"LEVEL 0 \u00b7 TIEFE KORRIDORE",x0:1,y0:26,x1:46,y1:44,tone:"#b8ab68",carpet:"#9e904d"},
+{name:"LEVEL 0 \u00b7 SCHLEUSEN-SEKTOR",x0:47,y0:26,x1:70,y1:44,tone:"#c7bc7c",carpet:"#aeb065"}
+];
 
 /* LEVEL 37 -- POOLROOMS (56x36) MIT TUERKISFARBENEM WASSER, TIEFE & TREPPEN */
 let MAP_POOL=[];
-let MAP_FUN=[];
-// Die vier Party-Tische blockieren Spieler und NPCs wie feste Objekte.
-const FUN_SOLID_TILES=new Set(['18,5','22,7','21,20','7,23']);
 let poolDepth=[]; // 0 = Trockene Fliesen/Deck, 1 = Flaches Wasser, 2 = Tiefes Wasser
 let poolExit={x:4,y:5};
 function buildPoolroomsMap(seed,shift=0){
@@ -605,6 +617,25 @@ return rows;
 }
 MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
 
+/* LEVEL FUN (KAPITEL 2): eigener, kompakter Grundriss */
+let MAP_FUN=[];
+// Die vier Party-Tische blockieren Spieler und NPCs wie feste Objekte.
+const FUN_SOLID_TILES=new Set(['18,5','22,7','21,20','7,23']);
+function buildFunMap(){
+ const rows=Array.from({length:HF},() => "#".repeat(WF));
+ const room=(x1,y1,x2,y2)=>{
+  for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
+   if(x>0&&x<WF-1&&y>0&&y<HF-1)
+    rows[y]=rows[y].slice(0,x)+"."+rows[y].slice(x+1);
+  }
+ };
+ room(2,2,9,8);room(8,4,17,7);room(15,2,29,12);
+ room(24,11,28,18);room(17,17,33,26);room(5,15,18,19);
+ room(2,18,11,26);room(30,5,40,10);
+ return rows;
+}
+MAP_FUN=buildFunMap();
+
 /* ENDLOSE SEKTORGENERATION: neue, begehbare Bereiche werden am Ostrand angefuegt. */
 function expandLevel0World(announce=true){
  const oldW=W0,newW=oldW+32,gy=Math.max(3,Math.min(H0-4,Math.floor(player.y)));
@@ -670,27 +701,6 @@ function expandPoolroomsWorld(announce=true){
 function ensurePoolroomsExpansion(){
 if(worldZone==='poolrooms'&&player.x>WP-12&&!(player.x<53&&player.y>=3&&player.y<11))expandPoolroomsWorld();
 }
-/* LEVEL FUN (KAPITEL 2): eigener, kompakter Grundriss */
-function buildFunMap(){
- const rows=Array.from({length:HF},() => "#".repeat(WF));
- const room=(x1,y1,x2,y2)=>{
-  for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
-   if(x>0&&x<WF-1&&y>0&&y<HF-1)
-    rows[y]=rows[y].slice(0,x)+"."+rows[y].slice(x+1);
-  }
- };
- room(2,2,9,8);room(8,4,17,7);room(15,2,29,12);
- room(24,11,28,18);room(17,17,33,26);room(5,15,18,19);
- room(2,18,11,26);room(30,5,40,10);
- return rows;
-}
-MAP_FUN=buildFunMap();
-// Startgroesse aller Karten, ohne Anbauten und Marker
-function resetMapSizes(){
-W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
-level0Expansions=0;poolExpansions=0;funExpansions=0;mapMarkers=[];mapOpen=false;MAP_FUN=buildFunMap();
-}
-
 function expandFunWorld(announce=true){
  const oldW=WF,newW=oldW+32,gy=Math.max(3,Math.min(HF-4,Math.floor(player.y))),
   rng=createRng((worldSeed^0x2c1b3c6d^((funExpansions+1)*0x27d4eb2d))>>>0);
@@ -715,6 +725,11 @@ function expandFunWorld(announce=true){
  scheduleExpansionSave();
 }
 function ensureFunExpansion(){if(worldZone==='fun'&&player.x>WF-12)expandFunWorld();}
+// Startgroesse aller Karten, ohne Anbauten und Marker
+function resetMapSizes(){
+W0=72;H0=46;WP=56;HP=36;WF=44;HF=30;
+level0Expansions=0;poolExpansions=0;funExpansions=0;mapMarkers=[];mapOpen=false;MAP_FUN=buildFunMap();
+}
 
 /* M.E.G.-BASIS (58x25): Ringkorridor (Nord, Sued, West, Ost) und drei Raumbaender.
    Jeder Raum hat genau eine Tuer; nur die Bibliothek hat einen offenen Eingang. */
@@ -768,15 +783,6 @@ for(let ly=9;ly<=14;ly++)for(let lx=48;lx<=56;lx++)FLOORS[ly][lx]='library_red';
 g[0][9]='.';g[0][10]='.';FLOORS[0][9]='metal';FLOORS[0][10]='metal';   // Nordtor
 return g.map(r=>r.join(''));
 })();
-
-const level0Zones=[
-{name:"LEVEL 0 \u00b7 EINGANGSSEKTOR",x0:1,y0:1,x1:19,y1:12,tone:"#c8be82",carpet:"#b2a662"},
-{name:"LEVEL 0 \u00b7 NORD-LABYRINTH",x0:20,y0:1,x1:69,y1:12,tone:"#cfc484",carpet:"#b8aa64"},
-{name:"LEVEL 0 \u00b7 ZENTRAL-SEKTOR",x0:20,y0:13,x1:58,y1:25,tone:"#c2b674",carpet:"#a89b55"},
-{name:"LEVEL 0 \u00b7 TIEFE KORRIDORE",x0:1,y0:26,x1:46,y1:44,tone:"#b8ab68",carpet:"#9e904d"},
-{name:"LEVEL 0 \u00b7 SCHLEUSEN-SEKTOR",x0:47,y0:26,x1:70,y1:44,tone:"#c7bc7c",carpet:"#aeb065"}
-];
-
 const doors=DOOR_DEFS;
 const DOOR_MS=380;
 
@@ -1228,150 +1234,6 @@ for(let r=0;r<=12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
 }
 return null;
 }
-function getPoolDepthAt(x,y){
-if(worldZone!=='poolrooms'||!poolDepth||!poolDepth.length)return 0;
-const tx=Math.floor(x),ty=Math.floor(y);
-if(ty<0||ty>=HP||tx<0||tx>=WP)return 0;
-return poolDepth[ty][tx]||0;
-}
-function poolBoatCanMove(x,y){
- const r=0.22;
- for(const [ox,oy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]){
-  const px=x+ox,py=y+oy;
-  if(getPoolDepthAt(px,py)<1||isTileBlocked(Math.floor(px),Math.floor(py),'poolrooms'))return false;
- }
- return true;
-}
-// Steckt das Boot nach einer Poolrooms-Verschiebung oder beim Laden in einer Wand,
-// rueckt es zum naechsten freien Wasserfeld.
-function freePoolBoat(){
- if(worldZone!=='poolrooms'||!poolBoat||poolBoatCanMove(poolBoat.x,poolBoat.y))return;
- const bx=Math.floor(poolBoat.x),by=Math.floor(poolBoat.y);
- for(let r=1;r<=8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
-  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
-  const x=bx+dx+.5,y=by+dy+.5;
-  if(!poolBoatCanMove(x,y))continue;
-  poolBoat.x=x;poolBoat.y=y;
-  if(poolBoatMode){player.x=x;player.y=y;boatV=0;}
-  return;
- }
-}
-// Einsteigen nur in Reichweite und mit freier Sicht, nicht durch eine Trennwand.
-function nearPoolBoat(){
- return worldZone==='poolrooms'&&!poolBoatMode&&!!poolBoat&&hyp(poolBoat.x-player.x,poolBoat.y-player.y)<1.55&&
-  fovLineOpen(getActiveGrid('poolrooms'),player.x,player.y,poolBoat.x,poolBoat.y);
-}
-
-// Feste Stellen, an denen weder Klappe noch Feldteam stehen: Ein- und Ausgaenge, Ankunft, NPCs, Boot.
-function zoneKeepAway(zone){
- return zone==='level0'?[
-  {x:9.5,y:11.5},{x:poolPortal.x+.5,y:poolPortal.y+.5},{x:funPortal.x+.5,y:funPortal.y+.5},
-  {x:35.5,y:18.5},{x:48.5,y:27.5}
- ]:
-  zone==='poolrooms'?[{x:poolExit.x+.5,y:poolExit.y+.5},{x:18.5,y:7.5},{x:48.5,y:7.5}]:
-  [{x:3.5,y:3.5},{x:35.5,y:7.5},{x:25.5,y:8.5}];
-}
-function spotClear(zone,x,y){
- return !zoneKeepAway(zone).some(p=>hyp(x-p.x,y-p.y)<3.2)&&!WORLD_PICKUPS.some(p=>p.zone===zone&&hyp(x-p.x,y-p.y)<2);
-}
-// Freier trockener Boden ohne Moebel.
-function plainFloor(zone,x,y){
- const g=getActiveGrid(zone);
- if(!g.rows[y]||g.rows[y][x]!=='.'||isTileBlocked(x,y,zone))return false;
- if(zone==='poolrooms'&&(!poolDepth[y]||poolDepth[y][x]!==0))return false;
- return zone!=='fun'||!FUN_SOLID_TILES.has(x+','+y);
-}
-// Kleine Wartungsklappen als Verstecke. Sie werden je Welt einmal deterministisch aus freien
-// Bodenfeldern gewaehlt und liegen im Spielstand: der Anbau eines Sektors verschiebt sie nicht.
-let playerHidden=false,hiddenVent=null,ventHatches={};
-function getVentHatches(zone=worldZone){
- if(!fogZone(zone))return [];
- if(!ventHatches[zone])ventHatches[zone]=pickVentHatches(zone);
- return ventHatches[zone];
-}
-function pickVentHatches(zone){
- const g=getActiveGrid(zone);
- const rng=createRng((worldSeed^(zone==='level0'?0x71a4:zone==='poolrooms'?0x29b7:0x5c31))>>>0),candidates=[];
- const team=megSurveyTeam(zone);
- for(let y=2;y<g.h-2;y++)for(let x=2;x<g.w-2;x++){
-  if(!plainFloor(zone,x,y)||!spotClear(zone,x+.5,y+.5))continue;
-  if(team&&hyp(x+.5-team.x,y+.5-team.y)<3.2)continue;
-  if(!DIRS4.some(([dx,dy])=>!isTileBlocked(x+dx,y+dy,zone)))continue;
-  candidates.push({zone,x:x+.5,y:y+.5,id:zone+'_'+x+'_'+y});
- }
- shuffleRng(candidates,rng);
- const items=[];
- for(const p of candidates){if(items.length>=3)break;if(items.every(q=>hyp(q.x-p.x,q.y-p.y)>=9))items.push(p);}
- return items;
-}
-function nearVentHatch(){
- if(!fogZone()||kartMode||poolBoatMode)return null;
- let best=null,bd=1.35;
- const g=getActiveGrid(worldZone);
- for(const h of ventHatches[worldZone]||[]){
-  const d=hyp(h.x-player.x,h.y-player.y);
-  if(d<bd&&fovLineOpen(g,player.x,player.y,h.x,h.y)){bd=d;best=h;}
- }
- return best;
-}
-// Klappen und Feldteam einer Zone werden im ersten Schritt dort gewaehlt, auf allen Rechnern zur selben Zeit.
-// Liegt eine Klappe oder ein Feldteam inzwischen auf einem belegten Feld (neue Karte), wird neu gewaehlt,
-// wie beim Laden (loadSaveHideouts): laufendes und geladenes Spiel kommen so auf dieselben Stellen.
-function pickZoneSpots(zone){
- const l=ventHatches[zone],t=surveyTeams[zone];
- if(Array.isArray(l)&&l.some(h=>isTileBlocked(Math.floor(h.x),Math.floor(h.y),zone)))delete ventHatches[zone];
- if(t&&isTileBlocked(Math.floor(t.x),Math.floor(t.y),zone))delete surveyTeams[zone];
- megSurveyTeam(zone);
- const hs=getVentHatches(zone);
- if(playerHidden&&hiddenVent&&hiddenVent.zone===zone&&!hs.some(h=>h.id===hiddenVent.id)){
-  playerHidden=false;hiddenVent=null;
-  if(isTileBlocked(Math.floor(player.x),Math.floor(player.y),zone)){
-   const f=freeSpotNear(player.x,player.y,zone);
-   if(f)player=f;
-  }
- }
-}
-// Winkel in (-PI, PI].
-function wrapAngle(a){
- a%=Math.PI*2;
- if(a>Math.PI)a-=Math.PI*2;else if(a<=-Math.PI)a+=Math.PI*2;
- return a;
-}
-
-/* SELTENE M.E.G.-FELDTEAMS: EIN STANDORT JE LEVEL, OHNE NPC-PFADLAST */
-// Der Standort wird je Welt einmal gewaehlt (auch "kein Team") und liegt im Spielstand.
-let surveyTeams={};
-function megSurveyTeam(zone=worldZone){
- if(!fogZone(zone))return null;
- if(surveyTeams[zone]===undefined)surveyTeams[zone]=pickSurveyTeam(zone);
- return surveyTeams[zone];
-}
-function pickSurveyTeam(zone){
- const g=getActiveGrid(zone);
- const salt=zone==='level0'?0x183a:zone==='poolrooms'?0x29b4:0x5c71;
- const seed=(worldSeed^salt)>>>0;
- if(seed%5>=2)return null;
- // Das Team steht ueber drei mal drei Felder verteilt: alle muessen freier, trockener Boden sein.
- const fits=(x,y)=>{
-  if(!spotClear(zone,x+.5,y+.5))return false;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(!plainFloor(zone,x+dx,y+dy))return false;
-  return true;
- };
- const candidates=zone==='level0'?[[34,18],[45,16],[24,29],[52,24]]:
-  zone==='poolrooms'?[[18,12],[32,14],[12,20],[38,27]]:[[20,20],[26,8],[9,20],[32,8]];
- let spot=null;
- for(let n=0;n<candidates.length&&!spot;n++){
-  const [x,y]=candidates[(seed+n)%candidates.length];
-  if(fits(x,y))spot={x:x+.5,y:y+.5};
- }
- // Sonst die Karte ab einer Seed-Stelle absuchen; die Poolrooms haben wenig trockene Flaechen.
- const cw=g.w-4,n0=cw*(g.h-4);
- for(let n=0;n<n0&&!spot;n++){
-  const i=(seed+n)%n0,x=2+i%cw,y=2+Math.floor(i/cw);
-  if(fits(x,y))spot={x:x+.5,y:y+.5};
- }
- return spot?{...spot,count:seed%3===0?4:3,seed}:null;
-}
 
 /* A*-PATHFINDING */
 // Wege von NPCs und Entities (A*) fuehren um Fallgruben herum; Jonas faellt hinein.
@@ -1478,6 +1340,145 @@ const sy=ay+(by-ay)*t;
 if(isTileBlocked(Math.floor(sx),Math.floor(sy),zone))return false;
 }
 return true;
+}
+
+function getPoolDepthAt(x,y){
+if(worldZone!=='poolrooms'||!poolDepth||!poolDepth.length)return 0;
+const tx=Math.floor(x),ty=Math.floor(y);
+if(ty<0||ty>=HP||tx<0||tx>=WP)return 0;
+return poolDepth[ty][tx]||0;
+}
+function poolBoatCanMove(x,y){
+ const r=0.22;
+ for(const [ox,oy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]){
+  const px=x+ox,py=y+oy;
+  if(getPoolDepthAt(px,py)<1||isTileBlocked(Math.floor(px),Math.floor(py),'poolrooms'))return false;
+ }
+ return true;
+}
+// Steckt das Boot nach einer Poolrooms-Verschiebung oder beim Laden in einer Wand,
+// rueckt es zum naechsten freien Wasserfeld.
+function freePoolBoat(){
+ if(worldZone!=='poolrooms'||!poolBoat||poolBoatCanMove(poolBoat.x,poolBoat.y))return;
+ const bx=Math.floor(poolBoat.x),by=Math.floor(poolBoat.y);
+ for(let r=1;r<=8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+  const x=bx+dx+.5,y=by+dy+.5;
+  if(!poolBoatCanMove(x,y))continue;
+  poolBoat.x=x;poolBoat.y=y;
+  if(poolBoatMode){player.x=x;player.y=y;boatV=0;}
+  return;
+ }
+}
+// Einsteigen nur in Reichweite und mit freier Sicht, nicht durch eine Trennwand.
+function nearPoolBoat(){
+ return worldZone==='poolrooms'&&!poolBoatMode&&!!poolBoat&&hyp(poolBoat.x-player.x,poolBoat.y-player.y)<1.55&&
+  fovLineOpen(getActiveGrid('poolrooms'),player.x,player.y,poolBoat.x,poolBoat.y);
+}
+
+// Feste Stellen, an denen weder Klappe noch Feldteam stehen: Ein- und Ausgaenge, Ankunft, NPCs, Boot.
+function zoneKeepAway(zone){
+ return zone==='level0'?[
+  {x:9.5,y:11.5},{x:poolPortal.x+.5,y:poolPortal.y+.5},{x:funPortal.x+.5,y:funPortal.y+.5},
+  {x:35.5,y:18.5},{x:48.5,y:27.5}
+ ]:
+  zone==='poolrooms'?[{x:poolExit.x+.5,y:poolExit.y+.5},{x:18.5,y:7.5},{x:48.5,y:7.5}]:
+  [{x:3.5,y:3.5},{x:35.5,y:7.5},{x:25.5,y:8.5}];
+}
+function spotClear(zone,x,y){
+ return !zoneKeepAway(zone).some(p=>hyp(x-p.x,y-p.y)<3.2)&&!WORLD_PICKUPS.some(p=>p.zone===zone&&hyp(x-p.x,y-p.y)<2);
+}
+// Freier trockener Boden ohne Moebel.
+function plainFloor(zone,x,y){
+ const g=getActiveGrid(zone);
+ if(!g.rows[y]||g.rows[y][x]!=='.'||isTileBlocked(x,y,zone))return false;
+ if(zone==='poolrooms'&&(!poolDepth[y]||poolDepth[y][x]!==0))return false;
+ return zone!=='fun'||!FUN_SOLID_TILES.has(x+','+y);
+}
+// Kleine Wartungsklappen als Verstecke. Sie werden je Welt einmal deterministisch aus freien
+// Bodenfeldern gewaehlt und liegen im Spielstand: der Anbau eines Sektors verschiebt sie nicht.
+let playerHidden=false,hiddenVent=null,ventHatches={};
+function getVentHatches(zone=worldZone){
+ if(!fogZone(zone))return [];
+ if(!ventHatches[zone])ventHatches[zone]=pickVentHatches(zone);
+ return ventHatches[zone];
+}
+function pickVentHatches(zone){
+ const g=getActiveGrid(zone);
+ const rng=createRng((worldSeed^(zone==='level0'?0x71a4:zone==='poolrooms'?0x29b7:0x5c31))>>>0),candidates=[];
+ const team=megSurveyTeam(zone);
+ for(let y=2;y<g.h-2;y++)for(let x=2;x<g.w-2;x++){
+  if(!plainFloor(zone,x,y)||!spotClear(zone,x+.5,y+.5))continue;
+  if(team&&hyp(x+.5-team.x,y+.5-team.y)<3.2)continue;
+  if(!DIRS4.some(([dx,dy])=>!isTileBlocked(x+dx,y+dy,zone)))continue;
+  candidates.push({zone,x:x+.5,y:y+.5,id:zone+'_'+x+'_'+y});
+ }
+ shuffleRng(candidates,rng);
+ const items=[];
+ for(const p of candidates){if(items.length>=3)break;if(items.every(q=>hyp(q.x-p.x,q.y-p.y)>=9))items.push(p);}
+ return items;
+}
+function nearVentHatch(){
+ if(!fogZone()||kartMode||poolBoatMode)return null;
+ let best=null,bd=1.35;
+ const g=getActiveGrid(worldZone);
+ for(const h of ventHatches[worldZone]||[]){
+  const d=hyp(h.x-player.x,h.y-player.y);
+  if(d<bd&&fovLineOpen(g,player.x,player.y,h.x,h.y)){bd=d;best=h;}
+ }
+ return best;
+}
+// Klappen und Feldteam einer Zone werden im ersten Schritt dort gewaehlt, auf allen Rechnern zur selben Zeit.
+// Liegt eine Klappe oder ein Feldteam inzwischen auf einem belegten Feld (neue Karte), wird neu gewaehlt,
+// wie beim Laden (loadSaveHideouts): laufendes und geladenes Spiel kommen so auf dieselben Stellen.
+function pickZoneSpots(zone){
+ const l=ventHatches[zone],t=surveyTeams[zone];
+ if(Array.isArray(l)&&l.some(h=>isTileBlocked(Math.floor(h.x),Math.floor(h.y),zone)))delete ventHatches[zone];
+ if(t&&isTileBlocked(Math.floor(t.x),Math.floor(t.y),zone))delete surveyTeams[zone];
+ megSurveyTeam(zone);
+ const hs=getVentHatches(zone);
+ if(playerHidden&&hiddenVent&&hiddenVent.zone===zone&&!hs.some(h=>h.id===hiddenVent.id)){
+  playerHidden=false;hiddenVent=null;
+  if(isTileBlocked(Math.floor(player.x),Math.floor(player.y),zone)){
+   const f=freeSpotNear(player.x,player.y,zone);
+   if(f)player=f;
+  }
+ }
+}
+
+/* SELTENE M.E.G.-FELDTEAMS: EIN STANDORT JE LEVEL, OHNE NPC-PFADLAST */
+// Der Standort wird je Welt einmal gewaehlt (auch "kein Team") und liegt im Spielstand.
+let surveyTeams={};
+function megSurveyTeam(zone=worldZone){
+ if(!fogZone(zone))return null;
+ if(surveyTeams[zone]===undefined)surveyTeams[zone]=pickSurveyTeam(zone);
+ return surveyTeams[zone];
+}
+function pickSurveyTeam(zone){
+ const g=getActiveGrid(zone);
+ const salt=zone==='level0'?0x183a:zone==='poolrooms'?0x29b4:0x5c71;
+ const seed=(worldSeed^salt)>>>0;
+ if(seed%5>=2)return null;
+ // Das Team steht ueber drei mal drei Felder verteilt: alle muessen freier, trockener Boden sein.
+ const fits=(x,y)=>{
+  if(!spotClear(zone,x+.5,y+.5))return false;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(!plainFloor(zone,x+dx,y+dy))return false;
+  return true;
+ };
+ const candidates=zone==='level0'?[[34,18],[45,16],[24,29],[52,24]]:
+  zone==='poolrooms'?[[18,12],[32,14],[12,20],[38,27]]:[[20,20],[26,8],[9,20],[32,8]];
+ let spot=null;
+ for(let n=0;n<candidates.length&&!spot;n++){
+  const [x,y]=candidates[(seed+n)%candidates.length];
+  if(fits(x,y))spot={x:x+.5,y:y+.5};
+ }
+ // Sonst die Karte ab einer Seed-Stelle absuchen; die Poolrooms haben wenig trockene Flaechen.
+ const cw=g.w-4,n0=cw*(g.h-4);
+ for(let n=0;n<n0&&!spot;n++){
+  const i=(seed+n)%n0,x=2+i%cw,y=2+Math.floor(i/cw);
+  if(fits(x,y))spot={x:x+.5,y:y+.5};
+ }
+ return spot?{...spot,count:seed%3===0?4:3,seed}:null;
 }
 
 /* LEVELWECHSEL: LEVEL 0, POOLROOMS, LEVEL FUN, BASIS & GARAGE */

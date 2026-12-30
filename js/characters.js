@@ -263,102 +263,17 @@ function canteenGoal(p,g,claimed,sec){
  return {...g,x:s.x,y:s.y};
 }
 
-/* NPC MARKUS IN LEVEL 0 + NOTFALL-BETAEUBUNGSPFEIL */
-let markusAtBase=false;
-const markus={
- id:'markus',
- name:"Markus",
- role:"M.E.G.-Feldbeobachter (Level 0)",
- color:"#5d8776",
- x:11.5,y:6.5,
- dir:"down",
- walkT:0,
- writing:false,
- writeTimer:2.5,
- alertedTimer:0,
- fleeingBacteria:false,
- tranqAmmo:2, // Begrenzter Vorrat an Betaeubungspfeilen fuer Notfaelle
- tranqCooldown:0,
- hp:100,          // Markus weicht unter 25 zurueck und erholt sich langsam
- attackCd:0,
- swingT:0,
- retreatT:0,
- wpIdx:0,
- path:[],
- repathTimer:0,
- waypoints:[
-  {x:11.5,y:6.5},
-  {x:19.5,y:6.5},
-  {x:28.5,y:4.5},
-  {x:32.5,y:9.5},
-  {x:35.5,y:18.5},
-  {x:25.5,y:15.5},
-  {x:16.5,y:22.5},
-  {x:9.5,y:19.5}
- ]
+/* NPCS IN LEVEL FUN UND IM POOLROOMS-AUSSENPOSTEN */
+const funGuideNPC={
+ id:'pip_fun',name:'Pip',x:35.5,y:7.5,color:'#e6b45f',
+ role:'M.E.G.-Scout \u00b7 Level-Fun-Kontakt',
+ text:'Pip: Willkommen in Level Fun. Ich habe hier einen kleinen Au\u00dfenposten eingerichtet. Die Partydekoration war schon da, als ich ankam.'
 };
-
-/* BACTERIA-KI MIT PATROUILLE, ENTDECKUNG (!), VERFOLGUNG, SUCHE & BETAEUBUNG */
-// Hoechsttempo der Verfolgung in m/s (Spieler rennt 4 m/s).
-const BACTERIA_CHASE_MPS=3,BACTERIA_LASH_REACH=1.3;
-const bacteria={
- active:false,
- lashCd:0,
- lashT:0,
- spawnCooldown:12,
- despawnTimer:0,
- soundCooldown:0,
- state:'patrol', // 'patrol' | 'detected' | 'chase' | 'search' | 'stunned' | 'defeated'
- targetKind:null, // 'markus' | 'player'
- hp:100,
- maxHp:100,
- hurtT:0,
- defeatT:0,
- detectTimer:0,
- searchTimer:0,
- stunTimer:0,
- lastKnownX:28.5,
- lastKnownY:12.5,
- x:28.5,
- y:12.5,
- dir:'down',
- walkT:0,
- path:[],
- repathTimer:0,
- wpIdx:0,
- waypoints:[
-  {x:28.5,y:12.5},
-  {x:35.5,y:18.5},
-  {x:25.5,y:15.5},
-  {x:43.5,y:15.5},
-  {x:35.5,y:32.5},
-  {x:24.5,y:29.5}
- ]
-};
-
-/* SMILER IN DUNKLEN BEREICHEN */
-const smiler={
- active:false,
- spawnCooldown:10,
- scareTimer:0,
- x:32.5,
- y:18.5
-};
-
-/* POOLROOMS-ENTITY (HYDRO-WAECHTER / STROEMUNGS-SCHATTEN) */
-const poolEntity={
- active:false,
- spawnCooldown:11,
- x:28.5,
- y:20.5,
- walkT:0,
- waypoints:[
-  {x:17.5,y:7.5},
-  {x:33.5,y:8.5},
-  {x:28.5,y:20.5},
-  {x:47.5,y:18.5},
-  {x:23.5,y:31.5}
- ]
+const poolOutpostNPC={
+ id:'mia_beta',name:'Mia',x:48.5,y:7.5,color:'#6d8d91',
+ role:'Leiterin von Outpost Beta \u00b7 Poolrooms-Forschung',
+ text:'Mia: Willkommen in Outpost Beta. Wir sichern diesen trockenen Raum als Zwischenstation. Hier kannst du dich orientieren, Funkkontakt halten und deine n\u00e4chste Erkundung vorbereiten.',
+ path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false
 };
 
 /* BEWEGUNG ENTLANG EINES PFADS (NPCS & ENTITIES) */
@@ -541,24 +456,6 @@ for(const {x,y} of level0DoorTiles()){
  }
 }
 }
-let leonReactT=20;
-function leonGreeting(){
- const ph=getDayPhase().key;
- if(injuries.length)return 'Du bist verletzt! Geh zu Dr. Weber.';
- if(hunger<30||thirst<30)return 'Iss und trink was, J. Ernsthaft.';
- if(mState.expReturned&&!leonMemoryFlags.welcomedBack){
-  leonMemoryFlags.welcomedBack=true;
-  return 'Du bist zur\u00fcck! Ich hab am Tor gewartet.';
- }
- if(ph==='evening'&&player.x<8&&player.y<6)return 'Lust auf eine Runde Xbox?';
- if(ph==='night')return 'Schlaf gut, Jonas \u2026';
- const pool=[
-  'Hey, J!','Alles klar bei dir?','Ich hab die Karten nochmal angeschaut.','Pass auf dich auf da drau\u00dfen.'
- ];
- if(leonBond>=90)pool.push('Gut, dass du da bist.');
- if(leonMemoryFlags.playedTogether)pool.push('Revanche heute Abend?');
- return pool[Math.floor(simRand()*pool.length)];
-}
 /* NPC-TAKT: ERST DIE BASIS-NPCS, DANN DIE BEWOHNER JEDES BACKROOMS-LEVELS */
 // Die Reihenfolge der Aufrufe bestimmt die Reihenfolge der simRand()-Zuege und muss gleich bleiben.
 function updateNpcs(dt){
@@ -714,6 +611,24 @@ function walkBaseNpc(p,goal,dt,avoid){
   p.stuckT=0;
  }
 }
+let leonReactT=20;
+function leonGreeting(){
+ const ph=getDayPhase().key;
+ if(injuries.length)return 'Du bist verletzt! Geh zu Dr. Weber.';
+ if(hunger<30||thirst<30)return 'Iss und trink was, J. Ernsthaft.';
+ if(mState.expReturned&&!leonMemoryFlags.welcomedBack){
+  leonMemoryFlags.welcomedBack=true;
+  return 'Du bist zur\u00fcck! Ich hab am Tor gewartet.';
+ }
+ if(ph==='evening'&&player.x<8&&player.y<6)return 'Lust auf eine Runde Xbox?';
+ if(ph==='night')return 'Schlaf gut, Jonas \u2026';
+ const pool=[
+  'Hey, J!','Alles klar bei dir?','Ich hab die Karten nochmal angeschaut.','Pass auf dich auf da drau\u00dfen.'
+ ];
+ if(leonBond>=90)pool.push('Gut, dass du da bist.');
+ if(leonMemoryFlags.playedTogether)pool.push('Revanche heute Abend?');
+ return pool[Math.floor(simRand()*pool.length)];
+}
 function updateLeonGreeting(sec){
  if(!(worldZone==='base'&&started&&!dlg))return;
  leonReactT-=sec;
@@ -724,7 +639,106 @@ function updateLeonGreeting(sec){
  }
 }
 
+/* NPC-GESPRAECHE ZWISCHEN DEN SCHICHTEN */
+function setBubble(name,text,sec){npcBubbles[name]={text,t:sec};}
+let npcSocialScan=0;
+const npcSocialCooldowns={};
+const NPC_SOCIAL_LINES={
+ 'leon|noah':[
+  ['Leon','Hast du die neue Karte vom Nordkorridor gesehen?'],
+  ['Noah Berger','Ja. Ich habe die Engstelle f\u00fcr die n\u00e4chste Patrouille markiert.']
+ ],
+ 'elena|thomas':[
+  ['Elena','Die letzte Expedition war anstrengend. Wie geht es deinem Team?'],
+  ['Thomas','Besser. Ein ruhiger Abend im Aufenthaltsraum hilft schon.']
+ ],
+ 'lena|sara':[
+  ['Lena Vogt','Ich habe dir ein paar freie Seiten f\u00fcr deine Karten hingelegt.'],
+  ['Sara Khan','Perfekt. Ich wollte die neuen Poolrooms-Sektoren einzeichnen.']
+ ],
+ 'darwin|weber':[
+  ['Darwin','Die Messger\u00e4te laufen wieder stabil.'],
+  ['Dr. Weber','Gut. Ich vergleiche die Werte morgen mit den Proben aus Level 37.']
+ ],
+ 'david|miller':[
+  ['David','Kanal 3 ist sauber. Keine St\u00f6rungen im Basisnetz.'],
+  ['Miller','Gut. Halte die Verbindung f\u00fcr die n\u00e4chste Expedition bereit.']
+ ],
+ 'maartje|sara':[
+  ['Maartje','Ich habe die neuesten Karten ins Archiv einsortiert.'],
+  ['Sara Khan','Dann schaue ich sp\u00e4ter vorbei. Danke!']
+ ],
+ 'robert|thomas':[
+  ['Robert','Das Golfkart l\u00e4uft wieder rund.'],
+  ['Thomas','Dann hoffe ich, dass du es nicht gleich wieder auseinanderbaust.']
+ ]
+};
+function updateNpcSocial(dt){
+ if(worldZone!=='base'||!started||dlg||sleepAnim||uiOpen())return;
+ const sec=dt/1000;
+ for(const k in npcSocialCooldowns)npcSocialCooldowns[k]=Math.max(0,npcSocialCooldowns[k]-sec);
+ npcSocialScan-=sec;
+ if(npcSocialScan>0)return;
+ npcSocialScan=2.8;
+ for(let i=0;i<people.length;i++){
+  const a=people[i];
+  if(a.moving||a.socialHold>0||(a.id==='robert'&&robertOilChangeEventTimer>0))continue;
+  for(let j=i+1;j<people.length;j++){
+   const b=people[j];
+   if(b.moving||b.socialHold>0||(b.id==='robert'&&robertOilChangeEventTimer>0))continue;
+   if(hyp(a.x-b.x,a.y-b.y)>1.55)continue;
+   const pair=[a.id,b.id].sort().join('|');
+   if(npcSocialCooldowns[pair]>0)continue;
+   const talkReady=a.actKind==='talk'||b.actKind==='talk'
+    ||(MEAL_ACT.test(a.currentAct||'')&&MEAL_ACT.test(b.currentAct||''));
+   if(!talkReady)continue;
+   const lines=NPC_SOCIAL_LINES[pair]||[[a.name,'Alles ruhig heute?'],[b.name,'Ja. Hoffentlich bleibt es so.']];
+   a.socialHold=3.8;b.socialHold=3.8;
+   a.moving=false;b.moving=false;a.path=[];b.path=[];
+   a.lastDir=faceTo(a.x,a.y,b.x,b.y);b.lastDir=faceTo(b.x,b.y,a.x,a.y);
+   setBubble(lines[0][0],lines[0][1],4.1);
+   setBubble(lines[1][0],lines[1][1],4.1);
+   npcSocialCooldowns[pair]=58+simRand()*22;
+   break;
+  }
+ }
+}
+
 /* LEVEL 0: MARKUS IM FELD */
+/* NPC MARKUS IN LEVEL 0 + NOTFALL-BETAEUBUNGSPFEIL */
+let markusAtBase=false;
+const markus={
+ id:'markus',
+ name:"Markus",
+ role:"M.E.G.-Feldbeobachter (Level 0)",
+ color:"#5d8776",
+ x:11.5,y:6.5,
+ dir:"down",
+ walkT:0,
+ writing:false,
+ writeTimer:2.5,
+ alertedTimer:0,
+ fleeingBacteria:false,
+ tranqAmmo:2, // Begrenzter Vorrat an Betaeubungspfeilen fuer Notfaelle
+ tranqCooldown:0,
+ hp:100,          // Markus weicht unter 25 zurueck und erholt sich langsam
+ attackCd:0,
+ swingT:0,
+ retreatT:0,
+ wpIdx:0,
+ path:[],
+ repathTimer:0,
+ waypoints:[
+  {x:11.5,y:6.5},
+  {x:19.5,y:6.5},
+  {x:28.5,y:4.5},
+  {x:32.5,y:9.5},
+  {x:35.5,y:18.5},
+  {x:25.5,y:15.5},
+  {x:16.5,y:22.5},
+  {x:9.5,y:19.5}
+ ]
+};
 // Kampf gegen die Bacteria, Rueckzug unter 25 HP + Notfall-Betaeubungspfeil
 function updateMarkusField(dt){
  if(markusAtBase||!levelEntitiesActive('level0'))return;
@@ -797,8 +811,59 @@ function markusPatrol(dt){
   }
  }
 }
+function markusAttack(){
+ markus.attackCd=1.3;markus.swingT=0.35;markus.retreatT=0.5;
+ const dmg=bacteria.state==='stunned'?40:26;
+ bacteria.hp=Math.max(0,bacteria.hp-dmg);bacteria.hurtT=0.3;
+ if(bacteria.state!=='stunned'){bacteria.state='stunned';bacteria.stunTimer=0.6;}
+ bacteria.despawnTimer=Math.max(bacteria.despawnTimer,10);
+ pushBacteria(markus.x,markus.y,0.5);
+ playSfx('zap');
+ if(bacteria.hp<=0){defeatBacteria();return;}
+ if(hyp(markus.x-player.x,markus.y-player.y)<10)
+  msg.textContent='Markus trifft die Bacteria mit seinem Schockstab! ('+
+   Math.round(bacteria.hp)+' / '+bacteria.maxHp+')';
+}
 
 /* LEVEL 0: BACTERIA-KI */
+/* BACTERIA-KI MIT PATROUILLE, ENTDECKUNG (!), VERFOLGUNG, SUCHE & BETAEUBUNG */
+/* MARKUS GEGEN BACTERIA: SCHOCKSTAB, ABKLINGZEIT, BESIEGT-ZUSTAND & EIN RESPAWN-TIMER */
+// Hoechsttempo der Verfolgung in m/s (Spieler rennt 4 m/s).
+const BACTERIA_CHASE_MPS=3,BACTERIA_LASH_REACH=1.3;
+const bacteria={
+ active:false,
+ lashCd:0,
+ lashT:0,
+ spawnCooldown:12,
+ despawnTimer:0,
+ soundCooldown:0,
+ state:'patrol', // 'patrol' | 'detected' | 'chase' | 'search' | 'stunned' | 'defeated'
+ targetKind:null, // 'markus' | 'player'
+ hp:100,
+ maxHp:100,
+ hurtT:0,
+ defeatT:0,
+ detectTimer:0,
+ searchTimer:0,
+ stunTimer:0,
+ lastKnownX:28.5,
+ lastKnownY:12.5,
+ x:28.5,
+ y:12.5,
+ dir:'down',
+ walkT:0,
+ path:[],
+ repathTimer:0,
+ wpIdx:0,
+ waypoints:[
+  {x:28.5,y:12.5},
+  {x:35.5,y:18.5},
+  {x:25.5,y:15.5},
+  {x:43.5,y:15.5},
+  {x:35.5,y:32.5},
+  {x:24.5,y:29.5}
+ ]
+};
 function updateBacteria(dt){
  if(!levelEntitiesActive('level0'))return;
  const sec=dt/1000;
@@ -947,8 +1012,52 @@ function bacteriaChase(dt,dPlayer,dMarkus){
   save();
  }
 }
+function spawnBacteria(){
+ const cands=[{x:28.5,y:12.5},{x:35.5,y:18.5},{x:43.5,y:15.5},{x:35.5,y:32.5},{x:24.5,y:29.5}];
+ const ok=cands.filter(pt=>{
+  const tx=Math.floor(pt.x),ty=Math.floor(pt.y);
+  return !pathBlocked(tx,ty,'level0')
+   &&hyp(pt.x-player.x,pt.y-player.y)>12&&(markusAtBase||hyp(pt.x-markus.x,pt.y-markus.y)>6);
+ });
+ if(!ok.length){bacteria.spawnCooldown=9;return;}
+ const chosen=ok[Math.floor(simRand()*ok.length)];
+ bacteria.x=chosen.x;bacteria.y=chosen.y;
+ bacteria.active=true;bacteria.state='patrol';bacteria.targetKind=null;
+ bacteria.hp=bacteria.maxHp;bacteria.hurtT=0;bacteria.despawnTimer=42;bacteria.path=[];bacteria.soundCooldown=4;
+ playSfx('bacteriaSpawn');
+ triggerRadioMessage('M.E.G.-Sensor: Unbekannte Bewegung in Level 0 gemeldet.');
+ if(equipEffect().radioWarn)
+  msg.textContent='Funkger\u00e4t am Gurt: Bewegung etwa '+
+   Math.round(hyp(chosen.x-player.x,chosen.y-player.y))+' Felder entfernt!';
+}
+function pushBacteria(fromX,fromY,d){
+ const dx=bacteria.x-fromX,dy=bacteria.y-fromY,len=Math.max(0.01,hyp(dx,dy));
+ const nx=bacteria.x+dx/len*d,ny=bacteria.y+dy/len*d;
+ moveBody(bacteria,nx,ny,'level0');
+ bacteria.path=[];
+}
+function defeatBacteria(){
+ bacteria.state='defeated';bacteria.defeatT=1.4;bacteria.targetKind=null;bacteria.path=[];bacteria.moving=false;
+ bacteria.spawnCooldown=60+simRand()*30;
+ stats.enemiesDefeated++;
+ leonMemoryFlags.bacteriaWin=true;
+ msg.textContent='Markus hat die Bacteria zur\u00fcckgeschlagen! Sie zerf\u00e4llt in den Schatten \u2013 f\u00fcr eine Weile ist es ruhig.';
+ playSfx('bacteriaDefeat');
+ addMessage('Markus','Bacteria zur\u00fcckgeschlagen',
+  'Feldbericht: Die Bacteria wurde zur\u00fcckgeschlagen. Erfahrungsgem\u00e4\u00df taucht sie nach ein bis zwei Minuten wieder auf. Bleib wachsam.',
+  true);
+ save();
+}
 
 /* LEVEL 0: SMILER IN DUNKLEN ZONEN */
+/* SMILER IN DUNKLEN BEREICHEN */
+const smiler={
+ active:false,
+ spawnCooldown:10,
+ scareTimer:0,
+ x:32.5,
+ y:18.5
+};
 function updateSmiler(dt){
  if(!levelEntitiesActive('level0'))return;
  const sec=dt/1000;
@@ -985,6 +1094,21 @@ function updateSmiler(dt){
 }
 
 /* POOLROOMS: STROEMUNGSSCHATTEN (LEVEL 37) */
+/* POOLROOMS-ENTITY (HYDRO-WAECHTER / STROEMUNGS-SCHATTEN) */
+const poolEntity={
+ active:false,
+ spawnCooldown:11,
+ x:28.5,
+ y:20.5,
+ walkT:0,
+ waypoints:[
+  {x:17.5,y:7.5},
+  {x:33.5,y:8.5},
+  {x:28.5,y:20.5},
+  {x:47.5,y:18.5},
+  {x:23.5,y:31.5}
+ ]
+};
 function updatePoolEntity(dt){
  if(!levelEntitiesActive('poolrooms'))return;
  const sec=dt/1000;
@@ -1017,135 +1141,6 @@ function updatePoolEntity(dt){
    ' Ausdauer, -'+cuDmg+' Gesundheit)!';
  }
 }
-
-/* NPC-GESPRAECHE ZWISCHEN DEN SCHICHTEN */
-function setBubble(name,text,sec){npcBubbles[name]={text,t:sec};}
-let npcSocialScan=0;
-const npcSocialCooldowns={};
-const NPC_SOCIAL_LINES={
- 'leon|noah':[
-  ['Leon','Hast du die neue Karte vom Nordkorridor gesehen?'],
-  ['Noah Berger','Ja. Ich habe die Engstelle f\u00fcr die n\u00e4chste Patrouille markiert.']
- ],
- 'elena|thomas':[
-  ['Elena','Die letzte Expedition war anstrengend. Wie geht es deinem Team?'],
-  ['Thomas','Besser. Ein ruhiger Abend im Aufenthaltsraum hilft schon.']
- ],
- 'lena|sara':[
-  ['Lena Vogt','Ich habe dir ein paar freie Seiten f\u00fcr deine Karten hingelegt.'],
-  ['Sara Khan','Perfekt. Ich wollte die neuen Poolrooms-Sektoren einzeichnen.']
- ],
- 'darwin|weber':[
-  ['Darwin','Die Messger\u00e4te laufen wieder stabil.'],
-  ['Dr. Weber','Gut. Ich vergleiche die Werte morgen mit den Proben aus Level 37.']
- ],
- 'david|miller':[
-  ['David','Kanal 3 ist sauber. Keine St\u00f6rungen im Basisnetz.'],
-  ['Miller','Gut. Halte die Verbindung f\u00fcr die n\u00e4chste Expedition bereit.']
- ],
- 'maartje|sara':[
-  ['Maartje','Ich habe die neuesten Karten ins Archiv einsortiert.'],
-  ['Sara Khan','Dann schaue ich sp\u00e4ter vorbei. Danke!']
- ],
- 'robert|thomas':[
-  ['Robert','Das Golfkart l\u00e4uft wieder rund.'],
-  ['Thomas','Dann hoffe ich, dass du es nicht gleich wieder auseinanderbaust.']
- ]
-};
-function updateNpcSocial(dt){
- if(worldZone!=='base'||!started||dlg||sleepAnim||uiOpen())return;
- const sec=dt/1000;
- for(const k in npcSocialCooldowns)npcSocialCooldowns[k]=Math.max(0,npcSocialCooldowns[k]-sec);
- npcSocialScan-=sec;
- if(npcSocialScan>0)return;
- npcSocialScan=2.8;
- for(let i=0;i<people.length;i++){
-  const a=people[i];
-  if(a.moving||a.socialHold>0||(a.id==='robert'&&robertOilChangeEventTimer>0))continue;
-  for(let j=i+1;j<people.length;j++){
-   const b=people[j];
-   if(b.moving||b.socialHold>0||(b.id==='robert'&&robertOilChangeEventTimer>0))continue;
-   if(hyp(a.x-b.x,a.y-b.y)>1.55)continue;
-   const pair=[a.id,b.id].sort().join('|');
-   if(npcSocialCooldowns[pair]>0)continue;
-   const talkReady=a.actKind==='talk'||b.actKind==='talk'
-    ||(MEAL_ACT.test(a.currentAct||'')&&MEAL_ACT.test(b.currentAct||''));
-   if(!talkReady)continue;
-   const lines=NPC_SOCIAL_LINES[pair]||[[a.name,'Alles ruhig heute?'],[b.name,'Ja. Hoffentlich bleibt es so.']];
-   a.socialHold=3.8;b.socialHold=3.8;
-   a.moving=false;b.moving=false;a.path=[];b.path=[];
-   a.lastDir=faceTo(a.x,a.y,b.x,b.y);b.lastDir=faceTo(b.x,b.y,a.x,a.y);
-   setBubble(lines[0][0],lines[0][1],4.1);
-   setBubble(lines[1][0],lines[1][1],4.1);
-   npcSocialCooldowns[pair]=58+simRand()*22;
-   break;
-  }
- }
-}
-
-/* MARKUS GEGEN BACTERIA: SCHOCKSTAB, ABKLINGZEIT, BESIEGT-ZUSTAND & EIN RESPAWN-TIMER */
-function spawnBacteria(){
- const cands=[{x:28.5,y:12.5},{x:35.5,y:18.5},{x:43.5,y:15.5},{x:35.5,y:32.5},{x:24.5,y:29.5}];
- const ok=cands.filter(pt=>{
-  const tx=Math.floor(pt.x),ty=Math.floor(pt.y);
-  return !pathBlocked(tx,ty,'level0')
-   &&hyp(pt.x-player.x,pt.y-player.y)>12&&(markusAtBase||hyp(pt.x-markus.x,pt.y-markus.y)>6);
- });
- if(!ok.length){bacteria.spawnCooldown=9;return;}
- const chosen=ok[Math.floor(simRand()*ok.length)];
- bacteria.x=chosen.x;bacteria.y=chosen.y;
- bacteria.active=true;bacteria.state='patrol';bacteria.targetKind=null;
- bacteria.hp=bacteria.maxHp;bacteria.hurtT=0;bacteria.despawnTimer=42;bacteria.path=[];bacteria.soundCooldown=4;
- playSfx('bacteriaSpawn');
- triggerRadioMessage('M.E.G.-Sensor: Unbekannte Bewegung in Level 0 gemeldet.');
- if(equipEffect().radioWarn)
-  msg.textContent='Funkger\u00e4t am Gurt: Bewegung etwa '+
-   Math.round(hyp(chosen.x-player.x,chosen.y-player.y))+' Felder entfernt!';
-}
-function pushBacteria(fromX,fromY,d){
- const dx=bacteria.x-fromX,dy=bacteria.y-fromY,len=Math.max(0.01,hyp(dx,dy));
- const nx=bacteria.x+dx/len*d,ny=bacteria.y+dy/len*d;
- moveBody(bacteria,nx,ny,'level0');
- bacteria.path=[];
-}
-function markusAttack(){
- markus.attackCd=1.3;markus.swingT=0.35;markus.retreatT=0.5;
- const dmg=bacteria.state==='stunned'?40:26;
- bacteria.hp=Math.max(0,bacteria.hp-dmg);bacteria.hurtT=0.3;
- if(bacteria.state!=='stunned'){bacteria.state='stunned';bacteria.stunTimer=0.6;}
- bacteria.despawnTimer=Math.max(bacteria.despawnTimer,10);
- pushBacteria(markus.x,markus.y,0.5);
- playSfx('zap');
- if(bacteria.hp<=0){defeatBacteria();return;}
- if(hyp(markus.x-player.x,markus.y-player.y)<10)
-  msg.textContent='Markus trifft die Bacteria mit seinem Schockstab! ('+
-   Math.round(bacteria.hp)+' / '+bacteria.maxHp+')';
-}
-function defeatBacteria(){
- bacteria.state='defeated';bacteria.defeatT=1.4;bacteria.targetKind=null;bacteria.path=[];bacteria.moving=false;
- bacteria.spawnCooldown=60+simRand()*30;
- stats.enemiesDefeated++;
- leonMemoryFlags.bacteriaWin=true;
- msg.textContent='Markus hat die Bacteria zur\u00fcckgeschlagen! Sie zerf\u00e4llt in den Schatten \u2013 f\u00fcr eine Weile ist es ruhig.';
- playSfx('bacteriaDefeat');
- addMessage('Markus','Bacteria zur\u00fcckgeschlagen',
-  'Feldbericht: Die Bacteria wurde zur\u00fcckgeschlagen. Erfahrungsgem\u00e4\u00df taucht sie nach ein bis zwei Minuten wieder auf. Bleib wachsam.',
-  true);
- save();
-}
-
-/* NPCS IN LEVEL FUN UND IM POOLROOMS-AUSSENPOSTEN */
-const funGuideNPC={
- id:'pip_fun',name:'Pip',x:35.5,y:7.5,color:'#e6b45f',
- role:'M.E.G.-Scout \u00b7 Level-Fun-Kontakt',
- text:'Pip: Willkommen in Level Fun. Ich habe hier einen kleinen Au\u00dfenposten eingerichtet. Die Partydekoration war schon da, als ich ankam.'
-};
-const poolOutpostNPC={
- id:'mia_beta',name:'Mia',x:48.5,y:7.5,color:'#6d8d91',
- role:'Leiterin von Outpost Beta \u00b7 Poolrooms-Forschung',
- text:'Mia: Willkommen in Outpost Beta. Wir sichern diesen trockenen Raum als Zwischenstation. Hier kannst du dich orientieren, Funkkontakt halten und deine n\u00e4chste Erkundung vorbereiten.',
- path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false
-};
 
 /* LEVEL FUN: PARTYGOER */
 const FUN_PARTYGOER_START={x:25.5,y:8.5,dir:'down',walkT:0,targetX:25.5,targetY:8.5,alertT:0,scaredT:0,wanderT:0};
