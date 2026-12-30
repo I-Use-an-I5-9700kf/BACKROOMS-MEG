@@ -91,7 +91,7 @@ if(medWakeT===0)msg.textContent='Dr. Weber nimmt dir die Infusion ab. Du kannst 
 
 /* ZIEL IN DER NAEHE: PERSON, TUER, FELDTEAM, BETT & MOEBEL */
 function nearest(){
-// Namen sind seit Start und Laden bereinigt; die Suche schreibt nichts, weil auch die Darstellung sie aufruft.
+// Die Suche schreibt nichts: auch die Darstellung ruft sie auf.
 if(worldZone==='level0'){const m=nearestMarkus();return m?m.npc:null;}
 if(worldZone==='poolrooms')return hyp(poolOutpostNPC.x-player.x,poolOutpostNPC.y-player.y)<1.55?poolOutpostNPC:null;
 if(worldZone==='fun')return hyp(funGuideNPC.x-player.x,funGuideNPC.y-player.y)<1.55?funGuideNPC:null;
