@@ -275,7 +275,6 @@ if(Array.isArray(s.invSlots)){
  invSlots=r.slots;
  r.lost.forEach(([id,n])=>dropItem(id,n,SPAWN.x,SPAWN.y,'base'));
 }
-rebuildInventory();
 if(Array.isArray(s.hotbar))hotbar=s.hotbar.map(id=>id&&ITEM_DEFS[id]?id:null).slice(0,3);
 while(hotbar.length<3)hotbar.push(null);
 if(typeof s.hotbarSel==='number')hotbarSel=Math.max(0,Math.min(2,s.hotbarSel));
@@ -679,7 +678,7 @@ health=100;stamina=100;hunger=85;thirst=85;reputation=0;rank='Recruit';worldMinu
  roomRationDay=1;roomRationPending=0;roomWaterPending=0;
  leonBond=85;leonMemoryFlags={firstMeeting:true,mapTraining:false};restockCanteen(1);
 equipment=defaultEquipment();
-invSlots=slotsFromList(['taschenlampe','funkgeraet'],MAX_INV);rebuildInventory();
+invSlots=slotsFromList(['taschenlampe','funkgeraet'],MAX_INV);
 droppedItems=[];storageContents=defaultStorageContents();torchCharge=100;
 injuries=[];fitness=0;dailyFlags={};sideQuests={};defaultMessages();
 stats=defaultStats();

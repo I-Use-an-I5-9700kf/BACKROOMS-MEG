@@ -44,7 +44,7 @@ function handleInventoryKey(e,k){
  if(k==='m'){
   if(inEq)return true;
   if(invGrab<0){if(invSlots[invSel]){invGrab=invSel;playSfx('menu');}}
-  else{moveSlot(invSlots,invGrab,invSel);invGrab=-1;rebuildInventory();playSfx('menu');save();}
+  else{moveSlot(invSlots,invGrab,invSel);invGrab=-1;playSfx('menu');save();}
   return true;
  }
  return false;
@@ -283,7 +283,6 @@ function finishDrag(d,p){
    msg.textContent=storageDef(storageOpen.id).name+' ist voll.';
    playSfx('menu');return;
   }
-  if(id)clearHotbarIfGone(id);
  }
  else if(d.area==='store'&&hit.area==='inv'){
   if(!transferInto(storageSlots(),d.idx,invSlots,hit.idx)){
@@ -292,7 +291,7 @@ function finishDrag(d,p){
   }
  }
  else return;
- rebuildInventory();checkMissionProgress();playSfx('menu');save();
+ checkMissionProgress();playSfx('menu');save();
 }
 let suppressClick=false;
 // Ausschnitt und Massstab der Weltkarte (M), fuer das Zeichnen (drawWorldMap) und fuer Klicks (mapTileAt).

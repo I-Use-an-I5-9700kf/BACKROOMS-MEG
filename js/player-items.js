@@ -271,7 +271,7 @@ const STORAGE_DEFS=[
 let canteenDay=1;
 let canteenStock={};
 let roomRationDay=1,roomRationPending=0,roomWaterPending=0;
-let inventory=['taschenlampe','funkgeraet'],collected=new Set();
+let collected=new Set();
 let hotbar=['taschenlampe','wasserflasche',null]; // Schnellzugriff: Plaetze 1-3
 let hotbarSel=0;
 let invSlots=[];
@@ -296,11 +296,6 @@ function equipEffect(){
   sight:(equipment.head==='schutzbrille'?1:0)+(equipment.accessory==='taschenlampe'?2:0),
   radioWarn:equipment.accessory==='funkgeraet'
  };
-}
-function rebuildInventory(){
- const flat=[];
- invSlots.forEach(s=>{if(s)for(let i=0;i<s.n;i++)flat.push(s.id)});
- inventory=flat;
 }
 function addToSlots(slots,id,n){
  let left=n;const lim=stackLimit(id);
@@ -338,7 +333,6 @@ function canAddItem(id,n=1){return !!ITEM_DEFS[id]&&roomForItem(invSlots,id)>=n}
 function addItem(id,n=1){
  if(!ITEM_DEFS[id])return 0;
  const left=addToSlots(invSlots,id,n);
- rebuildInventory();
  return n-left;
 }
 function removeItem(id,n=1){
@@ -347,15 +341,13 @@ function removeItem(id,n=1){
   const s=invSlots[i];
   if(s&&s.id===id){const t=Math.min(s.n,left);s.n-=t;left-=t;if(s.n<=0)invSlots[i]=null;}
  }
- rebuildInventory();
  return n-left;
 }
 function usedSlots(){return invSlots.filter(Boolean).length}
-function hasItem(id){return inventory.includes(id)||isEquipped(id)}
+function hasItem(id){return invSlots.some(s=>s&&s.id===id)||isEquipped(id)}
 function clearHotbarIfGone(id){if(!hasItem(id))hotbar=hotbar.map(h=>h===id?null:h);}
-function countItem(id){return inventory.filter(x=>x===id).length}
-invSlots=slotsFromList(inventory,MAX_INV);
-rebuildInventory();
+function countItem(id){return invSlots.reduce((n,s)=>n+(s&&s.id===id?s.n:0),0)}
+invSlots=slotsFromList(['taschenlampe','funkgeraet'],MAX_INV);
 
 function defaultStorageContents(){
  const out={};
@@ -631,7 +623,7 @@ return;
 }
 if(res.consume){
  if(slotIdx>=0&&invSlots[slotIdx]&&invSlots[slotIdx].id===id){
-  invSlots[slotIdx].n--;if(invSlots[slotIdx].n<=0)invSlots[slotIdx]=null;rebuildInventory();
+  invSlots[slotIdx].n--;if(invSlots[slotIdx].n<=0)invSlots[slotIdx]=null;
  }else removeItem(id,1);
  if(expStats.active)expStats.suppliesUsed++;
 }
@@ -830,7 +822,7 @@ function sortSlots(slots){
  ids.forEach(id=>addToSlots(slots,id,totals[id]));
 }
 function sortInventory(){
- sortSlots(invSlots);rebuildInventory();invSel=0;invGrab=-1;
+ sortSlots(invSlots);invSel=0;invGrab=-1;
  msg.textContent='Inventar sortiert und Stapel zusammengefasst.';playSfx('menu');save();
 }
 function dropFromSlot(idx,all){
@@ -838,7 +830,6 @@ function dropFromSlot(idx,all){
  if(!s)return;
  const n=all?s.n:1,id=s.id;
  s.n-=n;if(s.n<=0)invSlots[idx]=null;
- rebuildInventory();
  const spot=dropSpot();
  const near=droppedItems.find(d=>d.zone===worldZone&&d.itemId===id&&hyp(d.x-spot.x,d.y-spot.y)<0.45&&
   d.n+n<=stackLimit(id));
@@ -874,7 +865,6 @@ function toggleEquip(id,slotIdx=-1){
  equipment[def.slot]=id;
  if(prev){if(prev==='rucksack')shrinkBackpack();addToSlots(invSlots,prev,1);}
  if(id==='rucksack')while(invSlots.length<invCapacity())invSlots.push(null);
- rebuildInventory();
  msg.textContent=def.name+' ausger\u00fcstet ('+slotName+').'+(prev?
   ' '+ITEM_DEFS[prev].name+' zur\u00fcck ins Inventar.':'');
  playSfx('interact');save();
@@ -901,7 +891,7 @@ function unequipSlot(slot){
   }
   equipment[slot]=null;
  }
- addToSlots(invSlots,id,1);rebuildInventory();
+ addToSlots(invSlots,id,1);
  msg.textContent=ITEM_DEFS[id].name+' abgelegt und ins Inventar gepackt.';
  playSfx('menu');save();return true;
 }
@@ -947,7 +937,6 @@ function storageTransfer(all){
   playSfx('menu');return;
  }
  const n=transferItem(src,storageOpen.sel,dst,all);
- rebuildInventory();
  if(!n){msg.textContent=(fromInv?def.name:'Dein Inventar')+' ist voll.';playSfx('menu');return;}
  if(fromInv)clearHotbarIfGone(id);
  msg.textContent=ITEM_DEFS[id].name+(n>1?' \u00d7'+n:'')+(fromInv?
