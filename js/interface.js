@@ -17,68 +17,6 @@ const canteenModal=document.getElementById('canteenModal');
 const repVal=document.getElementById('repVal'),rankVal=document.getElementById('rankVal'),
  rankHint=document.getElementById('rankHint');
 
-/* FUNK-BANNER */
-// Schmale Leiste am oberen Rand, so breit wie der Text, links von der Minikarte.
-// Zu lange Texte werden gekuerzt; der volle Text steht in der Meldung und im Funklog.
-const RADIO_BANNER_FONT='bold 10px system-ui',RADIO_BANNER_MAX_TEXT=380;
-let radioBannerFit={src:null,text:''};
-function radioBannerText(src){
- if(radioBannerFit.src===src)return radioBannerFit.text;
- let text=src;
- if(ctx.measureText(text).width>RADIO_BANNER_MAX_TEXT){
-  while(text.length>1&&ctx.measureText(text+'\u2026').width>RADIO_BANNER_MAX_TEXT)text=text.slice(0,-1);
-  text=text.trimEnd()+'\u2026';
- }
- radioBannerFit={src,text};
- return text;
-}
-function drawRadioBanner(){
-if(!radioBanner)return;
-const alpha=Math.min(1,radioBanner.timer*2.2,Math.min(1,(radioBanner.maxTimer-radioBanner.timer+0.25)*3));
-ctx.save();
-ctx.globalAlpha=Math.max(0,alpha);
-ctx.font=RADIO_BANNER_FONT;
-const text=radioBannerText(radioBanner.text);
-const bw=Math.ceil(ctx.measureText(text).width)+30,bh=20,bx=Math.round((800-bw)/2),by=8;
-ctx.fillStyle='#ebe7d2';
-ctx.fillRect(bx,by,bw,bh);
-ctx.strokeStyle='#232a22';
-ctx.lineWidth=1.5;
-ctx.strokeRect(bx,by,bw,bh);
-// 16-Bit Pixel-Funkgeraete-Symbol
-ctx.fillStyle='#2a3329';
-ctx.fillRect(bx+7,by+5,6,11);
-ctx.fillRect(bx+11,by+2,1.5,4);
-ctx.fillStyle='#a8c68d';
-ctx.fillRect(bx+8.5,by+7,3,3);
-ctx.fillStyle='#111511';
-ctx.textBaseline='middle';
-ctx.fillText(text,bx+20,by+bh/2+0.5);
-ctx.restore();
-}
-
-/* KANTINE: DOM-FENSTER */
-function renderCanteen(){
- const list=document.getElementById('canteenList');
- const day=dayNumber();
- document.getElementById('canteenDayLabel').textContent='Lieferung \u00b7 Tag '+pad2(day);
- list.innerHTML='';
- const entries=Object.entries(canteenStock).filter(([,qty])=>qty>0);
- if(!entries.length){list.innerHTML='<p>Die heutige Lieferung ist bereits vollst\u00e4ndig ausgegeben.</p>';return;}
- entries.forEach(([id,qty])=>{
-  const def=ITEM_DEFS[id];if(!def)return;
-  const row=document.createElement('div');row.className='canteen-item';
-  const info=document.createElement('div');
-  const name=document.createElement('b');name.textContent=def.name+' \u00b7 '+qty+' \u00fcbrig';
-  const desc=document.createElement('small');desc.textContent=def.desc;
-  info.append(name,desc);
-  const btn=document.createElement('button');btn.textContent='Nehmen';
-  btn.disabled=!canAddItem(id);
-  btn.addEventListener('click',()=>queueCommand({t:'canteen',id}));
-  row.append(info,btn);list.append(row);
- });
-}
-
 /* HUD-ABGLEICH: WERTE, RANG, UHRZEIT & ZIEL */
 // Nur schreiben, was sich geaendert hat: jede Schreibung loest im Browser Layout und Neuzeichnen aus.
 function pad2(n){return String(n).padStart(2,'0');}
@@ -153,6 +91,63 @@ const nextStep=m.steps.find(st=>!st.done(mState));
 setObj('<b>'+m.title+'</b><br>'+(nextStep?nextStep.label:'Bereit zum Abschluss'));
 }
 
+/* SEITENLEISTEN-LAYOUT */
+// Die Seitenkonsolen passen nur in die freien Raender neben dem Bild; sonst bleiben sie aus.
+function layoutSidePanels(){
+ const r=c.getBoundingClientRect(),s=Math.min(r.width/800,r.height/520),room=(r.width-800*s)/2-16;
+ c.parentElement.classList.toggle('no-sidepanels',room<160);
+ document.querySelectorAll('.meg-sidepanel').forEach(el=>{el.style.width=Math.min(270,Math.max(0,room))+'px';});
+}
+window.addEventListener('resize',layoutSidePanels);
+document.addEventListener('fullscreenchange',layoutSidePanels);
+layoutSidePanels();
+
+/* MELDUNGS-EINBLENDUNG */
+// Funk-/Logbuchzeilen erscheinen kurz als Einblendung ueber dem Spielbild.
+const msgToast=document.getElementById('msgToast');let msgToastTimer=0;
+new MutationObserver(()=>{
+ if(!started||dlg)return;
+ msgToast.textContent=msg.textContent;msgToast.classList.add('show');
+ clearTimeout(msgToastTimer);msgToastTimer=setTimeout(()=>msgToast.classList.remove('show'),5000);
+}).observe(msg,{childList:true,characterData:true,subtree:true});
+
+/* KANTINE: DOM-FENSTER */
+function renderCanteen(){
+ const list=document.getElementById('canteenList');
+ const day=dayNumber();
+ document.getElementById('canteenDayLabel').textContent='Lieferung \u00b7 Tag '+pad2(day);
+ list.innerHTML='';
+ const entries=Object.entries(canteenStock).filter(([,qty])=>qty>0);
+ if(!entries.length){list.innerHTML='<p>Die heutige Lieferung ist bereits vollst\u00e4ndig ausgegeben.</p>';return;}
+ entries.forEach(([id,qty])=>{
+  const def=ITEM_DEFS[id];if(!def)return;
+  const row=document.createElement('div');row.className='canteen-item';
+  const info=document.createElement('div');
+  const name=document.createElement('b');name.textContent=def.name+' \u00b7 '+qty+' \u00fcbrig';
+  const desc=document.createElement('small');desc.textContent=def.desc;
+  info.append(name,desc);
+  const btn=document.createElement('button');btn.textContent='Nehmen';
+  btn.disabled=!canAddItem(id);
+  btn.addEventListener('click',()=>queueCommand({t:'canteen',id}));
+  row.append(info,btn);list.append(row);
+ });
+}
+
+/* UI-ZEICHNUNG: REIHENFOLGE ALLER ANZEIGEN UEBER DEM SPIELBILD */
+function drawUI(){
+drawLevel0Compass();
+drawMini();drawRadioBanner();drawDialog();drawInventory();drawMissionLog();drawExpeditionReport();drawHotbar();
+drawHudExtras();drawStorage();drawTerminal();drawStatsPage();drawReader();
+drawMedicalWakeOverlay();drawGarageBlinkOverlay();drawFpsCounter();
+if(hornEffectTimer>0&&kartMode){
+ const p=1-hornEffectTimer/0.85;
+ ctx.save();
+ ctx.strokeStyle='rgba(245,220,115,'+(1-p)*0.85+')';ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(400,260,28+p*170,0,Math.PI*2);ctx.stroke();
+ ctx.restore();
+}
+}
+
 /* UEBERBLENDUNGEN: GARAGENFAHRT & AUFWACHEN */
 function drawGarageBlinkOverlay(){
 if(!garageReturnPending)return;
@@ -177,6 +172,231 @@ else if(t<1.52)alpha=0.72*(1-(t-1.34)/0.18);
 else if(t<1.70)alpha=0.72*(1-(t-1.52)/0.18);
 else if(t<2.0)alpha=0.12*(1-(t-1.70)/0.30);
 if(alpha>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+alpha+')';ctx.fillRect(0,0,800,520);ctx.restore();}
+}
+
+/* FUNK-BANNER */
+// Schmale Leiste am oberen Rand, so breit wie der Text, links von der Minikarte.
+// Zu lange Texte werden gekuerzt; der volle Text steht in der Meldung und im Funklog.
+const RADIO_BANNER_FONT='bold 10px system-ui',RADIO_BANNER_MAX_TEXT=380;
+let radioBannerFit={src:null,text:''};
+function radioBannerText(src){
+ if(radioBannerFit.src===src)return radioBannerFit.text;
+ let text=src;
+ if(ctx.measureText(text).width>RADIO_BANNER_MAX_TEXT){
+  while(text.length>1&&ctx.measureText(text+'\u2026').width>RADIO_BANNER_MAX_TEXT)text=text.slice(0,-1);
+  text=text.trimEnd()+'\u2026';
+ }
+ radioBannerFit={src,text};
+ return text;
+}
+function drawRadioBanner(){
+if(!radioBanner)return;
+const alpha=Math.min(1,radioBanner.timer*2.2,Math.min(1,(radioBanner.maxTimer-radioBanner.timer+0.25)*3));
+ctx.save();
+ctx.globalAlpha=Math.max(0,alpha);
+ctx.font=RADIO_BANNER_FONT;
+const text=radioBannerText(radioBanner.text);
+const bw=Math.ceil(ctx.measureText(text).width)+30,bh=20,bx=Math.round((800-bw)/2),by=8;
+ctx.fillStyle='#ebe7d2';
+ctx.fillRect(bx,by,bw,bh);
+ctx.strokeStyle='#232a22';
+ctx.lineWidth=1.5;
+ctx.strokeRect(bx,by,bw,bh);
+// 16-Bit Pixel-Funkgeraete-Symbol
+ctx.fillStyle='#2a3329';
+ctx.fillRect(bx+7,by+5,6,11);
+ctx.fillRect(bx+11,by+2,1.5,4);
+ctx.fillStyle='#a8c68d';
+ctx.fillRect(bx+8.5,by+7,3,3);
+ctx.fillStyle='#111511';
+ctx.textBaseline='middle';
+ctx.fillText(text,bx+20,by+bh/2+0.5);
+ctx.restore();
+}
+
+/* HUD-ERGAENZUNGEN & KOMPASS */
+function hudPill(x,y,text,bg,fg){
+ ctx.font='bold 11px system-ui';
+ const w=ctx.measureText(text).width+16;
+ ctx.fillStyle=bg;ctx.fillRect(x,y,w,20);
+ ctx.fillStyle=fg;ctx.fillText(text,x+8,y+14);
+}
+function drawHudExtras(){
+ if(!started||!mainMenu.classList.contains('hidden')||uiOpen())return;
+ let y=402;
+ const unread=unreadCount();
+ if(unread){
+  hudPill(12,y,'\u2709 '+unread+' neue Nachricht'+(unread>1?'en':'')+(hasItem('funkgeraet')?' (N)':''),
+   'rgba(20,50,28,.88)','#bff5c4');
+  y-=24;
+ }
+ if(injuries.length){
+  hudPill(12,y,'\u271a '+injuries.map(j=>INJURY_TYPES[j.type].label).join(', '),'rgba(80,24,24,.88)','#ffd6d0');
+  y-=24;
+ }
+ if((worldZone==='level0'||worldZone==='poolrooms')&&hasItem('taschenlampe')){
+  hudPill(12,y,'Lampe '+Math.round(torchCharge)+' %',torchCharge<20?'rgba(90,60,10,.9)':'rgba(30,30,20,.85)',
+   torchCharge<20?'#ffd27a':'#f0e9b2');
+ }
+}
+function drawLevel0Compass(){
+ if(worldZone!=='level0'||!started||uiOpen())return;
+ const ex=level0Exit();
+ if(!ex)return;
+ const dx=ex.x+.5-player.x,dy=ex.y+.5-player.y,ang=Math.atan2(dy,dx),dist=Math.round(hyp(dx,dy)*2);
+ const cx=560,cy=488;
+ ctx.fillStyle='rgba(14,16,10,.82)';ctx.beginPath();ctx.arc(cx,cy,17,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#b8d49b';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
+ ctx.fillStyle='#b8d49b';
+ ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-6);ctx.lineTo(-3,0);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();
+ ctx.restore();
+ ctx.fillStyle='#d8e6c4';ctx.font='bold 10px system-ui';ctx.fillText('GARAGE '+dist+' m',cx+22,cy+4);
+ ctx.lineWidth=1;
+}
+
+/* SCHNELLZUGRIFF (HOTBAR) */
+function drawHotbar(){
+if(!started||!mainMenu.classList.contains('hidden')||uiOpen())return;
+const slot=48,gap=8,total=3*slot+2*gap;
+const bx=(800-total)/2,by=520-slot-14;
+ctx.save();
+ctx.fillStyle='rgba(10,16,12,0.82)';
+ctx.fillRect(bx-10,by-10,total+20,slot+20);
+ctx.strokeStyle='#3b5242';ctx.lineWidth=1.5;
+ctx.strokeRect(bx-10,by-10,total+20,slot+20);
+for(let i=0;i<3;i++){
+ const sx=bx+i*(slot+gap),sy=by;
+ const sel=i===hotbarSel;
+ ctx.fillStyle=sel?'#2d4232':'#17221b';
+ ctx.fillRect(sx,sy,slot,slot);
+ ctx.strokeStyle=sel?'#f0e9b2':'#3b5242';
+ ctx.lineWidth=sel?2.5:1.5;
+ ctx.strokeRect(sx,sy,slot,slot);
+ // Platznummer
+ ctx.fillStyle=sel?'#f0e9b2':'#9eafa1';
+ ctx.font='bold 11px system-ui';ctx.textAlign='left';
+ ctx.fillText(String(i+1),sx+4,sy+13);
+ const id=hotbar[i];
+ if(id&&ITEM_DEFS[id]){
+  drawItemIcon(ITEM_DEFS[id].icon,sx+slot/2,sy+slot/2+2,1.35);
+  const cnt=countItem(id);
+  if(cnt>1){
+   ctx.fillStyle='#0f1712';ctx.fillRect(sx+slot-18,sy+slot-14,15,11);
+   ctx.fillStyle='#f0e9b2';ctx.font='bold 10px system-ui';ctx.textAlign='right';
+   ctx.fillText('x'+cnt,sx+slot-4,sy+slot-5);
+  }
+ }else{
+  ctx.fillStyle='rgba(158,175,161,0.25)';
+  ctx.font='11px system-ui';ctx.textAlign='center';
+  ctx.fillText('\u2014',sx+slot/2,sy+slot/2+4);
+ }
+}
+ctx.textAlign='left';ctx.lineWidth=1;
+ctx.restore();
+}
+
+/* MINIKARTE (BACTERIA BLEIBT VERBORGEN) */
+// Malt ein Kartenbild mit einem Bildpunkt je Feld. colorAt(x,y) liefert die Farbe als 0xRRGGBB.
+function paintTiles(cv,w,h,colorAt){
+ cv.width=w;cv.height=h;
+ const g=cv.getContext('2d'),img=g.createImageData(w,h),d=img.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const c=colorAt(x,y),i=(y*w+x)*4;
+  d[i]=c>>16&255;d[i+1]=c>>8&255;d[i+2]=c&255;d[i+3]=255;
+ }
+ g.putImageData(img,0,0);
+}
+// Neue Erkundung wird gesammelt in die Minimap uebernommen, statt sie pro Tile neu zu rendern.
+// Die sichtbare Spielwelt bleibt fluessig: das Kartenbild entsteht hoechstens alle MINI_REBUILD_MS neu.
+const MINI_REBUILD_MS=500;
+let miniMapDirty=true,miniMapLastBuild=0;
+const miniCache={key:'',cv:document.createElement('canvas')};
+function miniLayer(w,h,key,colorAt){
+ const now=performance.now();
+ if(miniCache.key!==key||(miniMapDirty&&now-miniMapLastBuild>MINI_REBUILD_MS)){
+  paintTiles(miniCache.cv,w,h,colorAt);
+  miniCache.key=key;miniMapDirty=false;miniMapLastBuild=now;
+ }
+ return miniCache.cv;
+}
+// Mit den endlosen Sektoren waechst die Karte;
+// die Minikarte zeigt hoechstens die Startgroesse als Fenster um den Spieler.
+function miniView(w,h,vw,vh){
+ const cw=Math.min(w,vw),ch=Math.min(h,vh);
+ return {
+  ox:Math.max(0,Math.min(w-cw,Math.floor(player.x-cw/2))),
+  oy:Math.max(0,Math.min(h-ch,Math.floor(player.y-ch/2))),
+  cw,ch
+ };
+}
+function inMiniView(v,x,y){return x>=v.ox&&y>=v.oy&&x<v.ox+v.cw&&y<v.oy+v.ch;}
+// Zeichnet Hintergrund und Kartenausschnitt oben rechts, m Bildpunkte je Feld.
+// Liefert den Ausschnitt v und den Bildpunkt ox,oy, an dem Feld 0,0 liegt.
+function drawMiniMap(layer,vw,vh,m,bg){
+ const v=miniView(layer.width,layer.height,vw,vh),mx=800-v.cw*m-10,my=10;
+ ctx.fillStyle=bg;ctx.fillRect(mx-4,my-4,v.cw*m+8,v.ch*m+8);
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(layer,v.ox,v.oy,v.cw,v.ch,mx,my,v.cw*m,v.ch*m);
+ ctx.imageSmoothingEnabled=true;
+ return {v,ox:mx-v.ox*m,oy:my-v.oy*m};
+}
+function miniPlayer(ox,oy,m){
+ ctx.fillStyle='#fff';ctx.fillRect(ox+Math.floor(player.x)*m-1,oy+Math.floor(player.y)*m-1,m+2,m+2);
+}
+// Rahmen um den Teil der Karte, den das Spielbild gerade zeigt.
+function miniCamFrame(ox,oy,m,color,w,h){
+ ctx.strokeStyle=color;ctx.lineWidth=1;
+ ctx.strokeRect(ox+camX/tile*m,oy+camY/tile*m,Math.min(w,20)*m,Math.min(h,13)*m);
+}
+function drawMini(){
+ if(worldZone==='fun'){
+  const m=3,layer=miniLayer(WF,HF,'fun|'+WF+'x'+HF+'|'+funExpansions,(x,y)=>!exploredFunTiles.has(x+','+y)?0x1a111c:
+   (MAP_FUN[y][x]==='#'?0x49354e:0xd9a5d5));
+  const {ox,oy}=drawMiniMap(layer,44,30,m,'rgba(25,12,28,.88)');
+  miniPlayer(ox,oy,m);
+ }else if(worldZone==='poolrooms'){
+  const m=2.8,layer=miniLayer(WP,HP,'pool|'+WP+'x'+HP+'|'+poolExpansions+'|'+poolShiftCount+'|'+worldSeed,(x,y)=>{
+   if(!exploredPoolTiles.has(x+','+y))return 0x102226;
+   const ch=MAP_POOL[y][x],d=poolDepth[y]?poolDepth[y][x]:0;
+   return ch==='#'?0x668990:(ch==='L'?0xf0e9b2:(d===2?0x1d8ca6:(d===1?0x4ac2d6:0xcde8eb)));
+  });
+  const {ox,oy}=drawMiniMap(layer,56,36,m,'rgba(10,24,28,.86)');
+  miniPlayer(ox,oy,m);
+  miniCamFrame(ox,oy,m,'#9cf6ff',WP,HP);
+ }else if(worldZone==='level0'){
+  const m=2.3,layer=miniLayer(W0,H0,'l0|'+W0+'x'+H0+'|'+level0Expansions+'|'+worldSeed,(x,y)=>{
+   if(!exploredTiles.has(x+','+y))return 0x1b1d14;
+   const ch=MAP0[y][x];
+   return ch==='#'?0x6b6236:
+    (ch==='R'?0x7ec487:
+    (ch==='P'?0x58d5e5:
+    (ch==='D'?0x9a8250:
+    (isDarkTile(x,y)?0x736c44:0xc9be7d))));
+  });
+  const {v,ox,oy}=drawMiniMap(layer,72,46,m,'rgba(14,16,10,.86)');
+  const mark=(x,y,color)=>{
+   if(inMiniView(v,x,y)&&exploredTiles.has(x+','+y)){ctx.fillStyle=color;ctx.fillRect(ox+x*m,oy+y*m,m,m);}
+  };
+  pitfalls.forEach(p=>mark(p.x,p.y,'#d96848'));
+  activePickups().forEach(p=>mark(Math.floor(p.x),Math.floor(p.y),'#fff3a8'));
+  const kx=Math.floor(markus.x),ky=Math.floor(markus.y);
+  if(!markusAtBase&&inMiniView(v,kx,ky)&&(markusPing>0||exploredTiles.has(kx+','+ky))){
+   const big=markusPing>0&&Math.floor(performance.now()/300)%2===0;
+   ctx.fillStyle='#6be0b4';
+   ctx.fillRect(ox+kx*m-(big?2:0),oy+ky*m-(big?2:0),m+1+(big?4:0),m+1+(big?4:0));
+  }
+  // Bacteria wird bewusst NICHT auf der Minimap/Erkundungskarte eingezeichnet
+  miniPlayer(ox,oy,m);
+  miniCamFrame(ox,oy,m,'#f0e9b2',W0,H0);
+ }else{
+  const m=3,layer=miniLayer(W,H,'base',(x,y)=>map[y][x]==='#'?(doorAt(x,y)?0x9a6a35:0x4a5143):0x8d9279);
+  const {ox,oy}=drawMiniMap(layer,W,H,m,'rgba(10,16,12,.78)');
+  activePickups().forEach(p=>{ctx.fillStyle='#f0e9b2';ctx.fillRect(ox+Math.floor(p.x)*m,oy+Math.floor(p.y)*m,m,m)});
+  people.forEach(p=>{ctx.fillStyle=p.color;ctx.fillRect(ox+Math.floor(p.x)*m,oy+Math.floor(p.y)*m,m,m)});
+  miniPlayer(ox,oy,m);
+  miniCamFrame(ox,oy,m,'#f0e9b2',W,H);
+ }
 }
 
 /* WELTKARTE (M) */
@@ -233,21 +453,6 @@ function drawWorldMap(){
  ctx.fillStyle='#dce8dc';ctx.font='11px system-ui';
  ctx.fillText('Orange = eigene Marker \u00b7 T\u00fcrkis = du \u00b7 Dunkel = unerforscht',24,490);
  ctx.restore();
-}
-
-/* UI-ZEICHNUNG: REIHENFOLGE ALLER ANZEIGEN UEBER DEM SPIELBILD */
-function drawUI(){
-drawLevel0Compass();
-drawMini();drawRadioBanner();drawDialog();drawInventory();drawMissionLog();drawExpeditionReport();drawHotbar();
-drawHudExtras();drawStorage();drawTerminal();drawStatsPage();drawReader();
-drawMedicalWakeOverlay();drawGarageBlinkOverlay();drawFpsCounter();
-if(hornEffectTimer>0&&kartMode){
- const p=1-hornEffectTimer/0.85;
- ctx.save();
- ctx.strokeStyle='rgba(245,220,115,'+(1-p)*0.85+')';ctx.lineWidth=3;
- ctx.beginPath();ctx.arc(400,260,28+p*170,0,Math.PI*2);ctx.stroke();
- ctx.restore();
-}
 }
 
 /* DIALOGFENSTER & PORTRAET */
@@ -329,46 +534,6 @@ ctx.font=(isSel?'bold ':'')+'13px system-ui';
 ctx.fillText((isSel?'\u25ba ':'  ')+opt.label,bx+32,oy+2);
 });
 ctx.lineWidth=1;
-}
-/* SCHNELLZUGRIFF (HOTBAR) */
-function drawHotbar(){
-if(!started||!mainMenu.classList.contains('hidden')||uiOpen())return;
-const slot=48,gap=8,total=3*slot+2*gap;
-const bx=(800-total)/2,by=520-slot-14;
-ctx.save();
-ctx.fillStyle='rgba(10,16,12,0.82)';
-ctx.fillRect(bx-10,by-10,total+20,slot+20);
-ctx.strokeStyle='#3b5242';ctx.lineWidth=1.5;
-ctx.strokeRect(bx-10,by-10,total+20,slot+20);
-for(let i=0;i<3;i++){
- const sx=bx+i*(slot+gap),sy=by;
- const sel=i===hotbarSel;
- ctx.fillStyle=sel?'#2d4232':'#17221b';
- ctx.fillRect(sx,sy,slot,slot);
- ctx.strokeStyle=sel?'#f0e9b2':'#3b5242';
- ctx.lineWidth=sel?2.5:1.5;
- ctx.strokeRect(sx,sy,slot,slot);
- // Platznummer
- ctx.fillStyle=sel?'#f0e9b2':'#9eafa1';
- ctx.font='bold 11px system-ui';ctx.textAlign='left';
- ctx.fillText(String(i+1),sx+4,sy+13);
- const id=hotbar[i];
- if(id&&ITEM_DEFS[id]){
-  drawItemIcon(ITEM_DEFS[id].icon,sx+slot/2,sy+slot/2+2,1.35);
-  const cnt=countItem(id);
-  if(cnt>1){
-   ctx.fillStyle='#0f1712';ctx.fillRect(sx+slot-18,sy+slot-14,15,11);
-   ctx.fillStyle='#f0e9b2';ctx.font='bold 10px system-ui';ctx.textAlign='right';
-   ctx.fillText('x'+cnt,sx+slot-4,sy+slot-5);
-  }
- }else{
-  ctx.fillStyle='rgba(158,175,161,0.25)';
-  ctx.font='11px system-ui';ctx.textAlign='center';
-  ctx.fillText('\u2014',sx+slot/2,sy+slot/2+4);
- }
-}
-ctx.textAlign='left';ctx.lineWidth=1;
-ctx.restore();
 }
 
 /* INVENTARFENSTER: STAPEL, AUSRUESTUNG, UNTERSUCHEN & DRAG-AND-DROP */
@@ -694,47 +859,6 @@ function drawReader(){
   ' \u00b7 \u2190/\u2192 bl\u00e4ttern \u00b7 E / Esc schlie\u00dfen',px+28,py+ph-16);
 }
 
-/* HUD-ERGAENZUNGEN & KOMPASS */
-function hudPill(x,y,text,bg,fg){
- ctx.font='bold 11px system-ui';
- const w=ctx.measureText(text).width+16;
- ctx.fillStyle=bg;ctx.fillRect(x,y,w,20);
- ctx.fillStyle=fg;ctx.fillText(text,x+8,y+14);
-}
-function drawHudExtras(){
- if(!started||!mainMenu.classList.contains('hidden')||uiOpen())return;
- let y=402;
- const unread=unreadCount();
- if(unread){
-  hudPill(12,y,'\u2709 '+unread+' neue Nachricht'+(unread>1?'en':'')+(hasItem('funkgeraet')?' (N)':''),
-   'rgba(20,50,28,.88)','#bff5c4');
-  y-=24;
- }
- if(injuries.length){
-  hudPill(12,y,'\u271a '+injuries.map(j=>INJURY_TYPES[j.type].label).join(', '),'rgba(80,24,24,.88)','#ffd6d0');
-  y-=24;
- }
- if((worldZone==='level0'||worldZone==='poolrooms')&&hasItem('taschenlampe')){
-  hudPill(12,y,'Lampe '+Math.round(torchCharge)+' %',torchCharge<20?'rgba(90,60,10,.9)':'rgba(30,30,20,.85)',
-   torchCharge<20?'#ffd27a':'#f0e9b2');
- }
-}
-function drawLevel0Compass(){
- if(worldZone!=='level0'||!started||uiOpen())return;
- const ex=level0Exit();
- if(!ex)return;
- const dx=ex.x+.5-player.x,dy=ex.y+.5-player.y,ang=Math.atan2(dy,dx),dist=Math.round(hyp(dx,dy)*2);
- const cx=560,cy=488;
- ctx.fillStyle='rgba(14,16,10,.82)';ctx.beginPath();ctx.arc(cx,cy,17,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#b8d49b';ctx.lineWidth=1.5;ctx.stroke();
- ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
- ctx.fillStyle='#b8d49b';
- ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-6);ctx.lineTo(-3,0);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();
- ctx.restore();
- ctx.fillStyle='#d8e6c4';ctx.font='bold 10px system-ui';ctx.fillText('GARAGE '+dist+' m',cx+22,cy+4);
- ctx.lineWidth=1;
-}
-
 /* MISSIONSLOGBUCH (J) MIT REITER FUER NEBENAUFGABEN */
 // Liste links (lx), Detailspalte rechts (rx). Beide beginnen bei ly und sind listH hoch.
 const LOG_UI={px:64,py:46,pw:672,ph:428,lx:78,ly:92,lw:248,listH:362,rows:8,rowH:45,rx:340,rw:382};
@@ -837,6 +961,7 @@ function drawMissionLog(){
  });
  drawLogReward(m.rewardText);
 }
+
 /* EXPEDITIONS-AUSWERTUNGSBERICHT */
 function drawExpeditionReport(){
 if(!reportModalData)return;
@@ -873,120 +998,6 @@ ctx.fillStyle='#9eafa1';ctx.font='11.5px system-ui';ctx.textAlign='right';
 ctx.fillText('[E / Enter / Esc: Bericht schlie\u00dfen]',px+pw-20,py+ph-10);
 ctx.textAlign='left';ctx.lineWidth=1;
 }
-
-/* MINIKARTE (BACTERIA BLEIBT VERBORGEN) */
-// Malt ein Kartenbild mit einem Bildpunkt je Feld. colorAt(x,y) liefert die Farbe als 0xRRGGBB.
-function paintTiles(cv,w,h,colorAt){
- cv.width=w;cv.height=h;
- const g=cv.getContext('2d'),img=g.createImageData(w,h),d=img.data;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const c=colorAt(x,y),i=(y*w+x)*4;
-  d[i]=c>>16&255;d[i+1]=c>>8&255;d[i+2]=c&255;d[i+3]=255;
- }
- g.putImageData(img,0,0);
-}
-// Neue Erkundung wird gesammelt in die Minimap uebernommen, statt sie pro Tile neu zu rendern.
-// Die sichtbare Spielwelt bleibt fluessig: das Kartenbild entsteht hoechstens alle MINI_REBUILD_MS neu.
-const MINI_REBUILD_MS=500;
-let miniMapDirty=true,miniMapLastBuild=0;
-const miniCache={key:'',cv:document.createElement('canvas')};
-function miniLayer(w,h,key,colorAt){
- const now=performance.now();
- if(miniCache.key!==key||(miniMapDirty&&now-miniMapLastBuild>MINI_REBUILD_MS)){
-  paintTiles(miniCache.cv,w,h,colorAt);
-  miniCache.key=key;miniMapDirty=false;miniMapLastBuild=now;
- }
- return miniCache.cv;
-}
-// Mit den endlosen Sektoren waechst die Karte;
-// die Minikarte zeigt hoechstens die Startgroesse als Fenster um den Spieler.
-function miniView(w,h,vw,vh){
- const cw=Math.min(w,vw),ch=Math.min(h,vh);
- return {
-  ox:Math.max(0,Math.min(w-cw,Math.floor(player.x-cw/2))),
-  oy:Math.max(0,Math.min(h-ch,Math.floor(player.y-ch/2))),
-  cw,ch
- };
-}
-function inMiniView(v,x,y){return x>=v.ox&&y>=v.oy&&x<v.ox+v.cw&&y<v.oy+v.ch;}
-// Zeichnet Hintergrund und Kartenausschnitt oben rechts, m Bildpunkte je Feld.
-// Liefert den Ausschnitt v und den Bildpunkt ox,oy, an dem Feld 0,0 liegt.
-function drawMiniMap(layer,vw,vh,m,bg){
- const v=miniView(layer.width,layer.height,vw,vh),mx=800-v.cw*m-10,my=10;
- ctx.fillStyle=bg;ctx.fillRect(mx-4,my-4,v.cw*m+8,v.ch*m+8);
- ctx.imageSmoothingEnabled=false;
- ctx.drawImage(layer,v.ox,v.oy,v.cw,v.ch,mx,my,v.cw*m,v.ch*m);
- ctx.imageSmoothingEnabled=true;
- return {v,ox:mx-v.ox*m,oy:my-v.oy*m};
-}
-function miniPlayer(ox,oy,m){
- ctx.fillStyle='#fff';ctx.fillRect(ox+Math.floor(player.x)*m-1,oy+Math.floor(player.y)*m-1,m+2,m+2);
-}
-// Rahmen um den Teil der Karte, den das Spielbild gerade zeigt.
-function miniCamFrame(ox,oy,m,color,w,h){
- ctx.strokeStyle=color;ctx.lineWidth=1;
- ctx.strokeRect(ox+camX/tile*m,oy+camY/tile*m,Math.min(w,20)*m,Math.min(h,13)*m);
-}
-function drawMini(){
- if(worldZone==='fun'){
-  const m=3,layer=miniLayer(WF,HF,'fun|'+WF+'x'+HF+'|'+funExpansions,(x,y)=>!exploredFunTiles.has(x+','+y)?0x1a111c:
-   (MAP_FUN[y][x]==='#'?0x49354e:0xd9a5d5));
-  const {ox,oy}=drawMiniMap(layer,44,30,m,'rgba(25,12,28,.88)');
-  miniPlayer(ox,oy,m);
- }else if(worldZone==='poolrooms'){
-  const m=2.8,layer=miniLayer(WP,HP,'pool|'+WP+'x'+HP+'|'+poolExpansions+'|'+poolShiftCount+'|'+worldSeed,(x,y)=>{
-   if(!exploredPoolTiles.has(x+','+y))return 0x102226;
-   const ch=MAP_POOL[y][x],d=poolDepth[y]?poolDepth[y][x]:0;
-   return ch==='#'?0x668990:(ch==='L'?0xf0e9b2:(d===2?0x1d8ca6:(d===1?0x4ac2d6:0xcde8eb)));
-  });
-  const {ox,oy}=drawMiniMap(layer,56,36,m,'rgba(10,24,28,.86)');
-  miniPlayer(ox,oy,m);
-  miniCamFrame(ox,oy,m,'#9cf6ff',WP,HP);
- }else if(worldZone==='level0'){
-  const m=2.3,layer=miniLayer(W0,H0,'l0|'+W0+'x'+H0+'|'+level0Expansions+'|'+worldSeed,(x,y)=>{
-   if(!exploredTiles.has(x+','+y))return 0x1b1d14;
-   const ch=MAP0[y][x];
-   return ch==='#'?0x6b6236:
-    (ch==='R'?0x7ec487:
-    (ch==='P'?0x58d5e5:
-    (ch==='D'?0x9a8250:
-    (isDarkTile(x,y)?0x736c44:0xc9be7d))));
-  });
-  const {v,ox,oy}=drawMiniMap(layer,72,46,m,'rgba(14,16,10,.86)');
-  const mark=(x,y,color)=>{
-   if(inMiniView(v,x,y)&&exploredTiles.has(x+','+y)){ctx.fillStyle=color;ctx.fillRect(ox+x*m,oy+y*m,m,m);}
-  };
-  pitfalls.forEach(p=>mark(p.x,p.y,'#d96848'));
-  activePickups().forEach(p=>mark(Math.floor(p.x),Math.floor(p.y),'#fff3a8'));
-  const kx=Math.floor(markus.x),ky=Math.floor(markus.y);
-  if(!markusAtBase&&inMiniView(v,kx,ky)&&(markusPing>0||exploredTiles.has(kx+','+ky))){
-   const big=markusPing>0&&Math.floor(performance.now()/300)%2===0;
-   ctx.fillStyle='#6be0b4';
-   ctx.fillRect(ox+kx*m-(big?2:0),oy+ky*m-(big?2:0),m+1+(big?4:0),m+1+(big?4:0));
-  }
-  // Bacteria wird bewusst NICHT auf der Minimap/Erkundungskarte eingezeichnet
-  miniPlayer(ox,oy,m);
-  miniCamFrame(ox,oy,m,'#f0e9b2',W0,H0);
- }else{
-  const m=3,layer=miniLayer(W,H,'base',(x,y)=>map[y][x]==='#'?(doorAt(x,y)?0x9a6a35:0x4a5143):0x8d9279);
-  const {ox,oy}=drawMiniMap(layer,W,H,m,'rgba(10,16,12,.78)');
-  activePickups().forEach(p=>{ctx.fillStyle='#f0e9b2';ctx.fillRect(ox+Math.floor(p.x)*m,oy+Math.floor(p.y)*m,m,m)});
-  people.forEach(p=>{ctx.fillStyle=p.color;ctx.fillRect(ox+Math.floor(p.x)*m,oy+Math.floor(p.y)*m,m,m)});
-  miniPlayer(ox,oy,m);
-  miniCamFrame(ox,oy,m,'#f0e9b2',W,H);
- }
-}
-
-/* SEITENLEISTEN-LAYOUT */
-// Die Seitenkonsolen passen nur in die freien Raender neben dem Bild; sonst bleiben sie aus.
-function layoutSidePanels(){
- const r=c.getBoundingClientRect(),s=Math.min(r.width/800,r.height/520),room=(r.width-800*s)/2-16;
- c.parentElement.classList.toggle('no-sidepanels',room<160);
- document.querySelectorAll('.meg-sidepanel').forEach(el=>{el.style.width=Math.min(270,Math.max(0,room))+'px';});
-}
-window.addEventListener('resize',layoutSidePanels);
-document.addEventListener('fullscreenchange',layoutSidePanels);
-layoutSidePanels();
 
 /* SPIELSTART: SPIELSTAND LADEN, NPC-POSITIONEN, NEBEL & ANZEIGEN */
 captureEntityBase();
@@ -1216,15 +1227,6 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>queueCommand({t:'ku',key:e.key}));
 window.addEventListener('blur',()=>queueCommand({t:'blur'}));
 
-/* MELDUNGS-EINBLENDUNG */
-// Funk-/Logbuchzeilen erscheinen kurz als Einblendung ueber dem Spielbild.
-const msgToast=document.getElementById('msgToast');let msgToastTimer=0;
-new MutationObserver(()=>{
- if(!started||dlg)return;
- msgToast.textContent=msg.textContent;msgToast.classList.add('show');
- clearTimeout(msgToastTimer);msgToastTimer=setTimeout(()=>msgToast.classList.remove('show'),5000);
-}).observe(msg,{childList:true,characterData:true,subtree:true});
-
 /* MAUS: KLICKS UND ZIEHEN WERDEN ZU BEFEHLEN */
 // Das Bild wird per object-fit:contain eingepasst; Klicks rechnen auf die sichtbare Bildflaeche um.
 function canvasPos(ev){
@@ -1271,7 +1273,6 @@ const releaseTouchKey=ev=>{
  window.dispatchEvent(new KeyboardEvent('keyup',{key}));
 };
 ['pointerup','pointercancel','pointerleave'].forEach(t=>touchControls.addEventListener(t,releaseTouchKey));
-
 
 /* START: ERSTES BILD ANFORDERN */
 requestAnimationFrame(loop);
