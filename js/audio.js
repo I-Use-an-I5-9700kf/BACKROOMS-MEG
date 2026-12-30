@@ -217,27 +217,36 @@ function playBacteriaSound(kind='growl'){
  noise.connect(nf);nf.connect(ng);ng.connect(master);noise.start(now);noise.stop(now+Math.min(duration,0.24));
 }
 
-/* TUERGERAEUSCHE: LABORTUER IN DER BASIS, KNARRENDE TUER IN DEN BACKROOMS */
-function playDoorSound(spooky){
- const ac=ensureAudio();if(!ac)return;
- const t=ac.currentTime+0.01,out=ac.destination;
+/* TUER- UND TORGERAEUSCHE */
+// Rauschen und Toene mit Huellkurve. sweep benennt die Rampe, mit der ein Rauschfilter zu seiner Endfrequenz laeuft.
+function sfxKit(ac,noiseAttack,toneAttack,sweep){
+ const out=ac.destination;
  const env=(g,at,vol,attack,dur)=>{
   g.gain.setValueAtTime(0.0001,at);
   g.gain.linearRampToValueAtTime(vol,at+attack);
   g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
  };
- const noise=(at,dur,type,freq,q,vol)=>{
-  const n=Math.max(1,Math.floor(ac.sampleRate*dur)),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
-  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
-  src.buffer=buf;f.type=type;f.frequency.value=freq;f.Q.value=q;env(g,at,vol,Math.min(0.02,dur/4),dur);
-  src.connect(f);f.connect(g);g.connect(out);src.start(at);src.stop(at+dur);
+ return {
+  noise(at,dur,type,freq,q,vol,endFreq){
+   const n=Math.max(1,Math.floor(ac.sampleRate*dur)),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+   for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+   src.buffer=buf;f.type=type;f.frequency.setValueAtTime(freq,at);
+   if(endFreq)f.frequency[sweep](endFreq,at+dur);
+   f.Q.value=q;env(g,at,vol,Math.min(noiseAttack,dur/4),dur);
+   src.connect(f);f.connect(g);g.connect(out);src.start(at);src.stop(at+dur);
+  },
+  tone(at,dur,type,f0,f1,vol){
+   const o=ac.createOscillator(),g=ac.createGain();o.type=type;
+   o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+dur);env(g,at,vol,toneAttack,dur);
+   o.connect(g);g.connect(out);o.start(at);o.stop(at+dur);
+  }
  };
- const tone=(at,dur,type,f0,f1,vol)=>{
-  const o=ac.createOscillator(),g=ac.createGain();o.type=type;
-  o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+dur);env(g,at,vol,0.008,dur);
-  o.connect(g);g.connect(out);o.start(at);o.stop(at+dur);
- };
+}
+// Labortuer in der Basis, knarrende Tuer in den Backrooms.
+function playDoorSound(spooky){
+ const ac=ensureAudio();if(!ac)return;
+ const t=ac.currentTime+0.01,{noise,tone}=sfxKit(ac,0.02,0.008);
  // Klinke und Schloss: zwei kurze Klicks
  noise(t,0.025,'bandpass',2600,4,0.16);
  noise(t+0.07,0.04,'bandpass',1500,3,0.13);
@@ -258,7 +267,7 @@ function playDoorSound(spooky){
  f1.type='bandpass';f1.frequency.value=780;f1.Q.value=9;f2.type='bandpass';f2.frequency.value=1620;f2.Q.value=12;
  g.gain.setValueAtTime(0.0001,t+0.12);g.gain.linearRampToValueAtTime(0.2,t+0.3);
  g.gain.linearRampToValueAtTime(0.13,t+0.7);g.gain.exponentialRampToValueAtTime(0.0001,t+0.12+dur);
- o.connect(f1);o.connect(f2);f1.connect(g);f2.connect(g);g.connect(out);o.start(t+0.12);o.stop(t+0.12+dur);
+ o.connect(f1);o.connect(f2);f1.connect(g);f2.connect(g);g.connect(ac.destination);o.start(t+0.12);o.stop(t+0.12+dur);
  // Fernes, dumpfes Nachhallen
  tone(t+0.25,1.1,'sine',58,44,0.04);
  noise(t+0.15,0.9,'lowpass',380,0.7,0.03);
@@ -266,26 +275,7 @@ function playDoorSound(spooky){
 // Zuknallende Tuer in den Backrooms: kurzer Luftzug, dumpfer Holzschlag mit Schlossklick, hohler Nachhall im Gang.
 function playDoorSlam(){
  const ac=ensureAudio();if(!ac)return;
- const t=ac.currentTime+0.01,out=ac.destination;
- const env=(g,at,vol,attack,dur)=>{
-  g.gain.setValueAtTime(0.0001,at);
-  g.gain.linearRampToValueAtTime(vol,at+attack);
-  g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
- };
- const noise=(at,dur,type,freq,q,vol,f1)=>{
-  const n=Math.max(1,Math.floor(ac.sampleRate*dur)),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
-  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
-  src.buffer=buf;f.type=type;f.frequency.setValueAtTime(freq,at);
-  if(f1)f.frequency.exponentialRampToValueAtTime(f1,at+dur);
-  f.Q.value=q;env(g,at,vol,Math.min(0.01,dur/4),dur);
-  src.connect(f);f.connect(g);g.connect(out);src.start(at);src.stop(at+dur);
- };
- const tone=(at,dur,type,f0,f1,vol)=>{
-  const o=ac.createOscillator(),g=ac.createGain();o.type=type;
-  o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+dur);env(g,at,vol,0.004,dur);
-  o.connect(g);g.connect(out);o.start(at);o.stop(at+dur);
- };
+ const t=ac.currentTime+0.01,{noise,tone}=sfxKit(ac,0.01,0.004,'exponentialRampToValueAtTime');
  noise(t,0.28,'bandpass',300,0.9,0.05,1100);
  const hit=t+0.28;
  noise(hit,0.09,'lowpass',900,0.7,0.25);
@@ -298,26 +288,7 @@ function playDoorSlam(){
 // Nordtor: Riegel schnappt, die Stahlhaelften rollen schleifend auf Fuehrungsschienen, dann ein metallischer Anschlag.
 function playGateSound(){
  const ac=ensureAudio();if(!ac)return;
- const t=ac.currentTime+0.01,out=ac.destination;
- const env=(g,at,vol,attack,dur)=>{
-  g.gain.setValueAtTime(0.0001,at);
-  g.gain.linearRampToValueAtTime(vol,at+attack);
-  g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
- };
- const noise=(at,dur,type,freq,q,vol,f1)=>{
-  const n=Math.max(1,Math.floor(ac.sampleRate*dur)),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
-  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
-  src.buffer=buf;f.type=type;f.frequency.setValueAtTime(freq,at);
-  if(f1)f.frequency.linearRampToValueAtTime(f1,at+dur);
-  f.Q.value=q;env(g,at,vol,Math.min(0.04,dur/4),dur);
-  src.connect(f);f.connect(g);g.connect(out);src.start(at);src.stop(at+dur);
- };
- const tone=(at,dur,type,f0,f1,vol)=>{
-  const o=ac.createOscillator(),g=ac.createGain();o.type=type;
-  o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+dur);env(g,at,vol,0.005,dur);
-  o.connect(g);g.connect(out);o.start(at);o.stop(at+dur);
- };
+ const t=ac.currentTime+0.01,{noise,tone}=sfxKit(ac,0.04,0.005,'linearRampToValueAtTime');
  noise(t,0.05,'bandpass',900,2,0.2);tone(t,0.12,'sine',95,55,0.12);
  noise(t+0.06,0.42,'bandpass',1700,3,0.07,2300);noise(t+0.06,0.42,'lowpass',220,0.8,0.08);
  tone(t+0.08,0.38,'sine',1320,1290,0.012);tone(t+0.08,0.38,'sine',2170,2120,0.008);
