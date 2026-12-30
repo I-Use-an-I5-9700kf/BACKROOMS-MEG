@@ -88,10 +88,10 @@ function applyCommands(){
  while(commandQueue.length&&commandQueue[0].tick<=simTick)runCommand(commandQueue.shift().cmd);
 }
 
-/* SPEICHERSYSTEM (KOMPATIBEL MIT 1.5 / 1.6 / 1.2 / 0.9 / 0.7 / 0.1)
-   Sicherer Wrapper: funktioniert auch in Sandbox / file:// ohne localStorage */
+/* SPEICHERSYSTEM */
+// Sicherer Wrapper: funktioniert auch in Sandbox / file:// ohne localStorage.
 const SAVE_KEY='meg_proto_20';
-const LEGACY_KEYS=['meg_proto_16','meg_proto_15','meg_proto_12','meg_proto_09','meg_proto_07','meg_proto_01'];
+const SAVE_V='2.6'; // Spielstaende mit anderem v oder anderem mapV (MAP_V) werden nicht geladen
 const memoryStore={};
 let storageWarned=false;
 function safeGetItem(key){
@@ -111,19 +111,15 @@ function persistedItem(key){try{return localStorage.getItem(key);}catch(e){retur
 function isTileKey(k){return typeof k==='string'&&/^-?\d+,-?\d+$/.test(k);}
 
 function loadSave(){
-const raw=storedSave();
+const raw=safeGetItem(SAVE_KEY);
 if(!raw)return false;
 try{
 const s=JSON.parse(raw);
+if(s.v!==SAVE_V||s.mapV!==MAP_V)throw new Error('Format '+s.v+', Karte '+s.mapV);
 loadSaveWorldBasics(s);
 loadSaveMaps(s);
 loadSavePlayer(s);
 loadSaveProgress(s);
-if(s.mapV!==MAP_V){ // Karten-Migration: alte Layouts -> neuer Grundriss, Fortschritt bleibt erhalten
- doors.forEach(d=>{d.open=false;d.t=0});
- if(worldZone==='base')player={x:SPAWN.x,y:SPAWN.y};
- msg.textContent='Die M.E.G.-Basis wurde umgebaut. Dein Fortschritt, Inventar und Missionen sind erhalten geblieben \u2013 du stehst im Hauptkorridor.';
-}
 loadUpdate1State(s);
 loadSimState(s);
 loadFovSetting(s);
@@ -134,8 +130,6 @@ if(worldZone!=='base'&&isTileBlocked(Math.floor(player.x),Math.floor(player.y),w
  if(f)player=f;
 }
 if(kartMode&&worldZone!=='base'&&worldZone!=='level0')kartMode=false;
-people.forEach(sanitizeNpcIdentity);
-sanitizeNpcIdentity(markus);
 return true;
 }catch(err){
  try{safeSetItem(SAVE_KEY+'_load_error_backup',raw);}catch(e){}
@@ -166,23 +160,23 @@ boatMX=Number.isFinite(s.boatMX)?s.boatMX:0;
 boatMY=Number.isFinite(s.boatMY)?s.boatMY:0;
 radioPlaying=Boolean(s.radioPlaying);
 radioNoteIndex=Number.isFinite(s.radioNoteIndex)?s.radioNoteIndex:0;
-parkedGolfKart=s.parkedGolfKart&&Number.isFinite(s.parkedGolfKart.x)&&Number.isFinite(s.parkedGolfKart.y)?{
+parkedGolfKart=s.parkedGolfKart&&Number.isFinite(s.parkedGolfKart.x)&&Number.isFinite(s.parkedGolfKart.y)&&
+ Number.isFinite(s.parkedGolfKart.heading)?{
  x:s.parkedGolfKart.x,y:s.parkedGolfKart.y,
  dir:['up','down','left','right'].includes(s.parkedGolfKart.dir)?s.parkedGolfKart.dir:'up',
- ...(Number.isFinite(s.parkedGolfKart.heading)?{heading:s.parkedGolfKart.heading}:{})
+ heading:s.parkedGolfKart.heading
 }:null;
 }
 function loadSaveMaps(s){
 MAP0=buildLevel0Map(worldSeed);
 MAP_POOL=buildPoolroomsMap(worldSeed,poolShiftCount);
 resetMapSizes();
-if(s.mapV===MAP_V&&Array.isArray(s.level0Map)&&s.level0Map.length>=46&&s.level0Map.length<=5000&&
+if(Array.isArray(s.level0Map)&&s.level0Map.length>=46&&s.level0Map.length<=5000&&
   s.level0Map.every(r=>typeof r==='string'&&r.length===s.level0Map[0].length&&/^[A-Z.#]+$/.test(r))){
  MAP0=s.level0Map.slice();H0=MAP0.length;W0=MAP0[0].length;
 }
 level0Expansions=Number.isFinite(s.level0Expansions)?Math.max(0,Math.floor(s.level0Expansions)):0;
-addDarkRoomsToOldLevel0();MAP0=sealLevel0(MAP0);
-if(s.mapV===MAP_V&&Array.isArray(s.poolMap)&&s.poolMap.length===HP&&
+if(Array.isArray(s.poolMap)&&s.poolMap.length===HP&&
   s.poolMap.every(r=>typeof r==='string'&&r.length===s.poolMap[0].length&&/^[A-Z.#]+$/.test(r))){
  MAP_POOL=s.poolMap.slice();WP=MAP_POOL[0].length;
  if(Array.isArray(s.poolDepthMap)&&s.poolDepthMap.length===HP&&
@@ -191,7 +185,7 @@ if(s.mapV===MAP_V&&Array.isArray(s.poolMap)&&s.poolMap.length===HP&&
  }
 }
 poolExpansions=Number.isFinite(s.poolExpansions)?Math.max(0,Math.floor(s.poolExpansions)):0;
-if(s.mapV===MAP_V&&Array.isArray(s.funMap)&&s.funMap.length===HF&&
+if(Array.isArray(s.funMap)&&s.funMap.length===HF&&
   s.funMap.every(r=>typeof r==='string'&&r.length===s.funMap[0].length&&/^[.#]+$/.test(r))){
  MAP_FUN=s.funMap.slice();WF=MAP_FUN[0].length;
 }
@@ -216,8 +210,6 @@ if(Array.isArray(s.invSlots)){
  const r=sanitizeSlots(s.invSlots,invCapacity());
  invSlots=r.slots;
  r.lost.forEach(([id,n])=>dropItem(id,n,SPAWN.x,SPAWN.y,'base'));
-}else if(Array.isArray(s.inventory)){
- invSlots=slotsFromList(s.inventory.filter(id=>ITEM_DEFS[id]),invCapacity());
 }
 rebuildInventory();
 if(Array.isArray(s.hotbar))hotbar=s.hotbar.map(id=>id&&ITEM_DEFS[id]?id:null).slice(0,3);
@@ -237,16 +229,13 @@ if(typeof s.leonBond==='number')leonBond=Math.max(0,Math.min(100,s.leonBond));
 if(s.leonMemoryFlags&&typeof s.leonMemoryFlags==='object')leonMemoryFlags={...leonMemoryFlags,...s.leonMemoryFlags};
 if(s.canteenStock&&typeof s.canteenStock==='object')
  canteenStock=Object.fromEntries(Object.entries(s.canteenStock).filter(([id,q])=>
-  ITEM_DEFS[id]&&id!=='wasserflasche'&&Number.isFinite(q)&&q>=0));
+  ITEM_DEFS[id]&&Number.isFinite(q)&&q>=0));
 if(typeof s.canteenDay==='number')canteenDay=s.canteenDay;
 }
 function loadSaveProgress(s){
 if(typeof s.worldZone==='string'&&['base','level0','poolrooms','fun'].includes(s.worldZone)){
 worldZone=s.worldZone;
-}else if(typeof s.level0==='boolean'){
-worldZone=s.level0?'level0':'base';
 }
-level0=worldZone==='level0';
 if(typeof s.reputation==='number')reputation=s.reputation;
 if(typeof s.rank==='string'&&RANKS.some(r=>r.id===s.rank))rank=s.rank;
 if(typeof s.worldMinutes==='number')worldMinutes=s.worldMinutes;
@@ -262,7 +251,7 @@ if(typeof s.fatigue==='number')fatigue=Math.max(0,Math.min(100,s.fatigue));
 if(typeof s.musicVol==='number')musicVol=Math.max(0,Math.min(1,s.musicVol));
 if(s.expeditionConfig)expeditionConfig={...expeditionConfig,...s.expeditionConfig};
 if(Array.isArray(s.completedMissions)){
-completedMissions=new Set(s.completedMissions.map(id=>id==='m5_expedition'?'m5_expedition_prep':id));
+completedMissions=new Set(s.completedMissions);
 }
 chapter2SurveyMissionId=typeof s.chapter2SurveyMissionId==='string'?s.chapter2SurveyMissionId:null;
 chapter2SurveyStartCount=Number.isFinite(s.chapter2SurveyStartCount)?s.chapter2SurveyStartCount:0;
@@ -275,7 +264,6 @@ chapter4FunStartCount=Number.isFinite(s.chapter4FunStartCount)?s.chapter4FunStar
 if(typeof s.activeMissionIdx==='number')activeMissionIdx=Math.max(0,Math.min(MISSIONS.length,s.activeMissionIdx));
 if(s.mState&&typeof s.mState==='object'){
 mState={...mState,...s.mState,visited:{...mState.visited,...(s.mState.visited||{})}};
-if(s.mState.enteredLevel0M5){mState.expeditionBriefed=true;mState.expStarted=true;}
 }
 if(s.expStats)expStats={...expStats,...s.expStats};
 if(s.lastExpeditionReport)lastExpeditionReport=s.lastExpeditionReport;
@@ -330,11 +318,11 @@ function loadPart(fn){try{fn();}catch(e){console.warn('Teil des Spielstands \u00
 // (Name, Rolle, Tagesablauf, Wegpunkte), damit spaetere Aenderungen daran wirken.
 // Spielstaende aus der Simulation entstehen darum nur am Ende eines Schritts ohne offenes Fenster,
 // Dialog oder Garagenfahrt (simStep). Nur Verlassen oder Verbergen der Seite und das Hauptmenue speichern sofort.
-const ENTITY_FIELDS=['x','y','dir','lastDir','frame','walkT','moving','path','repathTimer','noPath','blockedT','stuckT',
+const ENTITY_FIELDS=['x','y','dir','lastDir','walkT','moving','path','repathTimer','noPath','blockedT','stuckT',
  'farSimTimer','socialHold','actKind','currentAct','currentLoc','writing','writeTimer','alertedTimer','fleeingBacteria',
  'tranqAmmo','tranqCooldown','hp','attackCd','swingT','retreatT','wpIdx','active','spawnCooldown','despawnTimer',
  'soundCooldown','state','targetKind','hurtT','defeatT','lashCd','lashT','detectTimer','searchTimer','stunTimer',
- 'dartStun','lastKnownX','lastKnownY','scareTimer','pulseT','alertT','targetX','targetY','wanderT','open','t',
+ 'dartStun','lastKnownX','lastKnownY','scareTimer','alertT','targetX','targetY','wanderT','open','t',
  'autoOpen','idle','mealGot','mealT','passer','scaredT'];
 let npcStateLoaded=false;
 function entityState(e){const o={};for(const k of ENTITY_FIELDS)if(k in e)o[k]=e[k];return o;}
@@ -388,20 +376,19 @@ function simStateForSave(){
   seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY],invSel,sleepAnim
  };
 }
-// Spielstaende von vor dem Sichtfeld-Nebel: aus, er schaltet sich nach der naechsten Mission in der Basis ein.
 function loadFovSetting(s){
  loadPart(()=>{
   if(typeof s.fovFog==='boolean'){
    fovFog=s.fovFog;
    fovFogPending=typeof s.fovFogPending==='boolean'?s.fovFogPending:null;
    fovFogMissions=Number.isFinite(s.fovFogMissions)?s.fovFogMissions:completedMissions.size;
-  }else{fovFog=false;fovFogPending=true;fovFogMissions=completedMissions.size;}
+  }
   fovKey='';fovVisible=new Set();
  });
 }
 function loadSimState(s){
  const st=s.simState;
- if(!st||typeof st!=='object'||s.mapV!==MAP_V)return;
+ if(!st||typeof st!=='object')return;
  loadPart(()=>{
   if(!Array.isArray(st.people))return;
   for(const ps of st.people)restoreEntity(people.find(p=>p.id===ps.id),ps);
@@ -547,10 +534,6 @@ function loadUpdate1State(s){
    if(Array.isArray(o.roomsVisited))stats.roomsVisited=o.roomsVisited.filter(x=>typeof x==='string').slice(0,80);
    if(Array.isArray(o.levelsVisited))
     stats.levelsVisited=o.levelsVisited.filter(x=>['base','level0','poolrooms','fun'].includes(x));
-  }else{
-   if(mState.expStarted&&!stats.levelsVisited.includes('level0'))stats.levelsVisited.push('level0');
-   if(mState.visitedPoolrooms&&!stats.levelsVisited.includes('poolrooms'))stats.levelsVisited.push('poolrooms');
-   stats.itemsFound=collected.size;
   }
  });
  loadPart(()=>{
@@ -568,22 +551,17 @@ function loadUpdate1State(s){
 function save(){
 if(simInTick){saveWanted=true;return;}
 saveWanted=false;
-try{
- const prev=safeGetItem(SAVE_KEY);
- if(prev&&prev.indexOf('"v":"2.6"')<0)safeSetItem(SAVE_KEY+'_v25_backup',prev);
-}catch(e){}
 safeSetItem(SAVE_KEY,JSON.stringify({
-v:'2.6',
+v:SAVE_V,
 simTick,simRngState,
 mapV:MAP_V,
 worldSeed,
 poolShiftCount,
-level0Map:MAP0,level0Width:W0,level0Height:H0,level0Expansions,
-poolMap:MAP_POOL,poolDepthMap:poolDepth.map(r=>Array.from(r)),poolWidth:WP,poolHeight:HP,poolExpansions,
-funMap:MAP_FUN,funWidth:WF,funHeight:HF,funExpansions,
+level0Map:MAP0,level0Expansions,
+poolMap:MAP_POOL,poolDepthMap:poolDepth.map(r=>Array.from(r)),poolExpansions,
+funMap:MAP_FUN,funExpansions,
 mapMarkers,
 worldZone,
-level0:worldZone==='level0',
 player,
 health,stamina,hunger,thirst,
 leonBond,leonMemoryFlags,fatigue,canteenDay,canteenStock,roomRationDay,roomRationPending,roomWaterPending,
@@ -597,7 +575,6 @@ radioPlaying,radioNoteIndex,
 libraryBookEntries:libraryBookEntries.slice(-40),
 mealTray,
 doors:doors.filter(d=>d.open).map(d=>d.id),
-inventory:[...inventory,...Object.values(equipment).filter(Boolean)],
 invSlots:invSlots.map(s=>s?{id:s.id,n:s.n}:null),
 equipment:{...equipment},
 droppedItems,storageContents,torchCharge,injuries,fitness,dailyFlags,sideQuests,megMessages,
@@ -659,16 +636,15 @@ try{
  return true;
 }
 }
-function storedSave(){return safeGetItem(SAVE_KEY)||LEGACY_KEYS.map(k=>safeGetItem(k)).find(Boolean);}
 // Vor jedem absichtlichen Neustart den letzten Spielstand sichern. Ein Lauf ohne Fortschritt
 // ersetzt keine vorhandene Sicherung. Scheitert die Sicherung, Rueckgabe false: dann kein Neustart.
 function backupBeforeReset(){
 if(started)flushPendingSave();
 const backupKey=SAVE_KEY+'_last_run_backup';
-const previous=storedSave();
+const previous=safeGetItem(SAVE_KEY);
 if(previous&&(saveHasProgress(previous)||!safeGetItem(backupKey))){
  safeSetItem(backupKey,previous);
- if((backupKey in memoryStore)&&(persistedItem(SAVE_KEY)!==null||LEGACY_KEYS.some(k=>persistedItem(k)!==null))){
+ if((backupKey in memoryStore)&&persistedItem(SAVE_KEY)!==null){
   delete memoryStore[backupKey];
   return false;
  }
@@ -677,8 +653,8 @@ return true;
 }
 // Neuer Lauf, als Befehl im Simulationsschritt. Weltseed und Zufallsstart kommen aus dem Befehl.
 // Noch wartende Befehle behalten ihren Abstand zum neuen Schritt 0.
-function resetGameState(keepMenu=false,newSeed=null,rngSeed=null){
-safeRemoveItem(SAVE_KEY);LEGACY_KEYS.forEach(k=>safeRemoveItem(k));
+function resetGameState(newSeed=null,rngSeed=null){
+safeRemoveItem(SAVE_KEY);
 restoreEntityBase();face='down';moving=false;walkT=0;
 kartMode=false;parkedGolfKart=null;kartHeading=0;kartDistance=0;kartV=0;kartMX=0;kartMY=0;
 poolBoat=defaultPoolBoat();poolBoatMode=false;boatV=0;boatMX=0;boatMY=0;
@@ -733,14 +709,13 @@ markus.tranqAmmo=2;markus.tranqCooldown=0;markus.alertedTimer=0;markus.fleeingBa
 bacteria.active=false;bacteria.state='patrol';bacteria.targetKind=null;bacteria.spawnCooldown=12;
 smiler.active=false;smiler.scareTimer=0;smiler.spawnCooldown=10;
 poolEntity.active=false;poolEntity.spawnCooldown=11;
-doors.forEach(d=>{d.open=false;d.t=0});level0DoorStates={};dlg=null;worldZone='base';level0=false;camSnap=true;
-people.forEach(sanitizeNpcIdentity);sanitizeNpcIdentity(markus);
+doors.forEach(d=>{d.open=false;d.t=0});level0DoorStates={};dlg=null;worldZone='base';camSnap=true;
 syncProfileUI();updateObjectivePanel();
 people.forEach(p=>{const g=p.schedule.morning;p.x=g.x;p.y=g.y;p.path=[];});
 area.textContent='M.E.G. BASIS \u00b7 HAUPTKORRIDOR';
 msg.textContent='Neuer Einsatz gestartet (Seed '+worldSeed+
  '). Leon erwartet dich im Quartier. Die Kantine hat eine frische Tagesration.';
-if(!keepMenu)save();
+save();
 }
 // Spielbeginn oder Fortsetzen, als Befehl im Simulationsschritt.
 // Gehaltene Tasten aus dem Spielstand oder von vor der Pause gelten nicht mehr:

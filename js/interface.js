@@ -253,7 +253,7 @@ function drawWorldMap(){
  ctx.fillText('Orange = eigene Marker \u00b7 T\u00fcrkis = du \u00b7 Dunkel = unerforscht',24,490);
  ctx.restore();
 }
-function drawUI(now){
+function drawUI(){
 drawLevel0Compass();
 drawMini();drawRadioBanner();drawDialog();drawInventory();drawMissionLog();drawExpeditionReport();drawHotbar();
 drawHudExtras();drawStorage();drawTerminal();drawStatsPage();drawReader();
@@ -1027,8 +1027,7 @@ let musicNodes=null,musicZone=null,musicGain=null;
 function ensureAudio(){
 if(!soundEnabled&&!musicEnabled)return null;
 if(!audioCtx){
-const AC=window.AudioContext||window.webkitAudioContext;
-if(AC)audioCtx=new AC();
+if(window.AudioContext)audioCtx=new AudioContext();
 }
 if(audioCtx&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
 return audioCtx;
@@ -1436,16 +1435,13 @@ function refreshMenuButtons(){
 const restoreBtn=document.getElementById('btnRestoreBackup');
 if(restoreBtn)restoreBtn.classList.toggle('hidden',!safeGetItem(SAVE_KEY+'_last_run_backup'));
 const raw=safeGetItem(SAVE_KEY);
-// Ein beim Start geladener Spielstand kann auch unter einem alten Schluessel (LEGACY_KEYS) liegen.
-if(raw||(hasExistingSave&&!started)){
+// simTick>0: in dieser Sitzung laeuft ein Spiel. Sonst zaehlt nur ein geladener Spielstand.
+if(raw&&(hasExistingSave||simTick>0)){
 btnContinue.disabled=false;
 continueSub.textContent='Rang: '+rank+' \u00b7 '+reputation+' Pkt. \u00b7 Seed '+worldSeed;
-}else if(hasExistingSave&&started){
-btnContinue.disabled=false;
-continueSub.textContent='Aktuelle Sitzung fortsetzen';
 }else{
 btnContinue.disabled=true;
-continueSub.textContent='Kein Spielstand vorhanden';
+continueSub.textContent=raw?'Spielstand nicht lesbar oder zu alt':'Kein Spielstand vorhanden';
 }
 document.getElementById('btnToggleSound').textContent=soundEnabled?'AN':'AUS';
 document.getElementById('btnToggleEvents').textContent=(eventsChoice===null?eventsEnabled:eventsChoice)?'AN':'AUS';

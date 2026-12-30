@@ -13,12 +13,12 @@ if(radioBanner.timer<=0)radioBanner=null;
 
 /* RANGSYSTEM (LANGSAM & VERDIENT, KEINE DIREKTEN BEFOERDERUNGEN DURCH BLOSSES EINSAMMELN) */
 const RANKS=[
-{id:'Recruit',minRep:0,reqDesc:'Start-Rang'},
-{id:'Junior Recruit',minRep:45,reqDesc:'Mission 1 & 2 + Freigabe'},
-{id:'Junior Explorer',minRep:110,reqDesc:'Mission 3 & 4 + Freigabe'},
-{id:'Explorer',minRep:200,reqDesc:'Erste Expedition (Mission 6) + Abschlussbericht'},
-{id:'Senior Explorer',minRep:310,reqDesc:'Expeditions-Bericht & Fundst\u00fccke + Freigabe'},
-{id:'Field Specialist',minRep:430,reqDesc:'Alle Missionen & Forschung'}
+{id:'Recruit',minRep:0},
+{id:'Junior Recruit',minRep:45},
+{id:'Junior Explorer',minRep:110},
+{id:'Explorer',minRep:200},
+{id:'Senior Explorer',minRep:310},
+{id:'Field Specialist',minRep:430}
 ];
 
 function evaluateRankPromotion(announce=true){
@@ -730,7 +730,6 @@ updateObjectivePanel();
 let dlg=null;
 
 function buildDialogOptions(npc){
-sanitizeNpcIdentity(npc);
 const m=MISSIONS[activeMissionIdx];
 const phase=getDayPhase().label;
 const opts=[];
@@ -1078,8 +1077,7 @@ function runDialogAction(a){
 }
 
 function startDialog(p){
-const rawNpc=worldZone==='level0'?markus:(p===poolOutpostNPC||p===funGuideNPC?p:people.find(q=>q.name===p.name));
-const npc=sanitizeNpcIdentity(rawNpc);
+const npc=worldZone==='level0'?markus:(p===poolOutpostNPC||p===funGuideNPC?p:people.find(q=>q.name===p.name));
 if(!npc)return;
 const options=buildDialogOptions(npc);
 const firstReply=options[0]&&options[0].reply?options[0].reply:npc.text;

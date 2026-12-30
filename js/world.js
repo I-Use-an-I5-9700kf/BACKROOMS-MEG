@@ -28,7 +28,6 @@ function defaultPoolBoat(){return {x:18.5,y:7.5,heading:-Math.PI/2};}
 let poolBoat=defaultPoolBoat();
 let poolBoatMode=false,boatV=0,boatMX=0,boatMY=0;
 let kartHeading=0,kartDistance=0,kartV=0,kartMX=0,kartMY=0;
-let level0=false; // Kompatibilitaets-Flag fuer Level 0
 let generatedChunks=new Set();
 let level0Expansions=0,poolExpansions=0,funExpansions=0,mapOpen=false,mapMarkers=[];
 let exploredTiles=new Set();
@@ -43,7 +42,7 @@ let poolShiftCount=0;
 /* DUNKELHEIT IN LEVEL 0: ZONEN ENTLANG DER GAENGE, DUNKLE RAEUME HINTER TUEREN */
 // Jedes Feld hat eine Dunkelheit: 0 hell, 1 Dunkelzone (weicher Rand), 2 dunkler Raum hinter einer Tuer (harter Rand).
 // Sie folgt allein aus MAP0, worldSeed und level0Expansions und wird neu berechnet, sobald MAP0 ersetzt wird.
-// Darum steht sie nicht im Spielstand und gilt auch fuer aeltere Spielstaende.
+// Darum steht sie nicht im Spielstand.
 // Dunkelzonen wachsen von ihrem Kern aus Schritt fuer Schritt durch Gaenge und Raeume, bis sie DARK_ZONE_TILES
 // Felder umfassen. Ein dunkler Raum ist ein abgeschlossener Raum hinter genau einer Tuer ('D').
 const DARK_ZONE_CORES=[
@@ -353,14 +352,6 @@ for(const [x0,y0,rw,rh] of cand){
 return r.map(a=>a.join(''));
 }
 function level0SectorRoomRng(k,seed=worldSeed){return createRng((seed^Math.imul(0x2545f491,k+1))>>>0);}
-// Aeltere Karten ohne Tueren bekommen dieselben dunklen Raeume wie eine neu erzeugte Karte.
-function addDarkRoomsToOldLevel0(){
-if(MAP0.some(row=>row.indexOf('D')>=0))return;
-let rows=placeDarkRooms(MAP0,level0SectorRoomRng(0),1,71,DARK_ROOMS_BASE);
-for(let k=1;k<=level0Expansions;k++)
- rows=placeDarkRooms(rows,level0SectorRoomRng(k),72+32*(k-1)+1,72+32*k-1,DARK_ROOMS_SECTOR);
-MAP0=rows;
-}
 // Tueren zu dunklen Raeumen ('D' in MAP0): zu, bis jemand sie mit E oeffnet oder eine Figur hindurchgeht.
 // Zustand je Tuer {x,y,name,open,t,autoOpen,idle,pIn,pSide,slamIn}, angelegt erst beim ersten Oeffnen;
 // fehlt er, ist die Tuer zu.
@@ -727,7 +718,7 @@ function ensureFunExpansion(){if(worldZone==='fun'&&player.x>WF-12)expandFunWorl
 
 /* M.E.G.-BASIS (58x25): Ringkorridor (Nord, Sued, West, Ost) und drei Raumbaender.
    Jeder Raum hat genau eine Tuer; nur die Bibliothek hat einen offenen Eingang. */
-const MAP_V=5;                 // Kartenversion fuer die Spielstand-Migration
+const MAP_V=5;                 // Kartenversion im Spielstand
 const SPAWN={x:4.5,y:7.5};     // Standard-Startpunkt (Flur vor dem Quartier)
 const FLOORS=Array.from({length:H},()=>Array(W).fill('corr'));
 const rooms=[];
@@ -1173,9 +1164,6 @@ if(g.rows[ty][tx]!=='#')return zone==='base'&&PROP_GRID[ty][tx]!==0;
 const d=doorAt(tx,ty);
 return !(d&&((d.open&&d.t>.4)||npcIgnoreDoors));
 }
-function wall(x,y){
-return isTileBlocked(Math.floor(x),Math.floor(y),worldZone);
-}
 // Fuer den Spieler blockiert eine Pflanze nur um den Topf, Rand und Ecken ihres Feldes sind begehbar.
 // Ein Bett ohne Truhe (PROP_GRID 3) laesst am Fussende BED_GAP Felder frei, dort kommt der Spieler vorbei.
 // NPCs und Wegsuche sperren das ganze Feld.
@@ -1514,7 +1502,7 @@ function nearParkedKart(){
 }
 function nearNorthGate(){return worldZone==='base'&&player.y<1.2&&player.x>9&&player.x<11;}
 function enterFunFromLevel0(){
-worldZone='fun';level0=false;camSnap=true;player={x:3.5,y:3.5};
+worldZone='fun';camSnap=true;player={x:3.5,y:3.5};
 revealFogAroundPlayer();
 mState.visitedFun=true;
 area.textContent='LEVEL FUN \u00b7 EINGANG';
@@ -1530,7 +1518,7 @@ save();
 function exitFunToLevel0(){
 if(MISSIONS[activeMissionIdx]?.id==='m28_ch5_fun_distraction'&&mState.chapter5PipDebrief)
  mState.chapter5FunReturned=true;
-worldZone='level0';level0=true;camSnap=true;
+worldZone='level0';camSnap=true;
 player=freeSpotNear(funPortal.x+.5,funPortal.y+1.5,'level0')||{x:funPortal.x+.5,y:funPortal.y+.5};
 revealFogAroundPlayer();
 area.textContent='LEVEL 0 \u00b7 FUN-\u00dcBERGANG';
@@ -1542,7 +1530,7 @@ save();
 }
 
 function startLevel0Expedition(){
-worldZone='level0';level0=true;camSnap=true;player={x:9.5,y:11.5};
+worldZone='level0';camSnap=true;player={x:9.5,y:11.5};
 if(leonFollowing){
  const leon=leonNpc();
  if(leon){leon.x=10.5;leon.y=12.5;leon.path=[];leon.repathTimer=0;}
@@ -1563,7 +1551,7 @@ save();
 }
 
 function enterPoolroomsFromLevel0(){
-worldZone='poolrooms';level0=false;camSnap=true;
+worldZone='poolrooms';camSnap=true;
 player={x:poolExit.x+1.5,y:poolExit.y+0.5};
 poolEntity.active=false;poolEntity.spawnCooldown=9;
 freePoolBoat();
@@ -1583,7 +1571,7 @@ save();
 
 function exitPoolroomsToLevel0(){
 if(MISSIONS[activeMissionIdx]?.id==='m27_ch5_pool_signal'&&mState.chapter5MiaReport)mState.chapter5PoolReturned=true;
-worldZone='level0';level0=true;camSnap=true;
+worldZone='level0';camSnap=true;
 player={x:poolPortal.x-1.2,y:poolPortal.y+0.5};
 revealFogAroundPlayer();
 area.textContent='LEVEL 0 \u00b7 SCHLEUSEN-SEKTOR';
@@ -1604,7 +1592,7 @@ if(parkedInGarage){
 }
 kartMode=false;
 sendLeonHome();
-worldZone='base';level0=false;
+worldZone='base';
 bacteria.active=false;bacteria.state='patrol';smiler.active=false;poolEntity.active=false;
 camSnap=true;player=parkedInGarage?{x:51.5,y:21.5}:{x:10.0,y:1.5};
 area.textContent=parkedInGarage?'M.E.G. BASIS \u00b7 FAHRZEUGGARAGE':'M.E.G. BASIS \u00b7 WOHNBEREICH';

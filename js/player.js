@@ -293,8 +293,8 @@ function terminalRepair(){
 }
 
 /* MEDIZINSTATION, FALLGRUBEN & INTERAKTION (E) */
-function recoverAtMedicalStation(pitDamage){
-worldZone='base';level0=false;player={x:35.75,y:11.5};camSnap=true;moving=false;keys={};
+function recoverAtMedicalStation(){
+worldZone='base';player={x:35.75,y:11.5};camSnap=true;moving=false;keys={};
 // Das Golfkart wird von der Bergung in die Garage zurueckgebracht.
 kartMode=false;parkedGolfKart=null;garageReturnPending=false;garageBlinkStarted=0;
 sendLeonHome();
@@ -316,7 +316,7 @@ stamina=Math.min(stamina,Math.max(10,stamina-pitSta));
 const pitInj=simRand()<(ef.pit<1?0.2:0.5)?injure('prellung'):'';
 hunger=Math.max(0,hunger-4);
 thirst=Math.max(0,thirst-5);
-if(health<=0){recoverAtMedicalStation(pitDmg);return;}
+if(health<=0){recoverAtMedicalStation();return;}
 let safePos=null;
 const candidates=[[2,0],[-2,0],[0,2],[0,-2],[3,0],[-3,0],[0,3],[0,-3],[1,1],[-1,-1]];
 for(const [ox,oy] of candidates){
@@ -364,7 +364,6 @@ if(t&&t.kind==='rest'){if(t.obj.kind==='sofa')startNap(t.obj,60);else startSleep
 if(t&&t.kind==='prop'){usePropAction(t.obj);return;}
 let p=t&&t.kind==='person'?(worldZone==='poolrooms'?t.obj:nearest()):null;
 if(p){
-sanitizeNpcIdentity(p);
 talked.add(p.name);
 markTalkProgress(p);
 startDialog(p);
@@ -406,8 +405,7 @@ if(worldZone==='poolrooms'&&nearPoolExit()){exitPoolroomsToLevel0();return true;
 if(worldZone==='fun'&&nearFunExit()){exitFunToLevel0();return true;}
 if(nearParkedKart()){
  player={x:parkedGolfKart.x,y:parkedGolfKart.y};face=parkedGolfKart.dir;
- kartHeading=typeof parkedGolfKart.heading==='number'?
-  parkedGolfKart.heading:headingOfFace(face);
+ kartHeading=parkedGolfKart.heading;
  parkedGolfKart=null;kartMode=true;
  msg.textContent='Du steigst wieder in den Golfkart. '+(leonFollowing?
   'Leon nimmt erneut auf dem Beifahrersitz Platz.':
@@ -1006,7 +1004,7 @@ function readerPagesFor(lines){
  return pages.length?pages:[['']];
 }
 function openReader(title,lines){
- readerOpen={title,lines,page:0,pages:readerPagesFor(lines)};
+ readerOpen={title,page:0,pages:readerPagesFor(lines)};
  keys={};moving=false;walkT=0;playSfx('menu');
 }
 function journalLines(){

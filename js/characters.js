@@ -1,21 +1,4 @@
 /* NPC-DATEN MIT VERBINDLICHEN NAMEN & TAGESABLAUF */
-const DEFAULT_NPC_NAMES={
- leon:'Leon',
- elena:'Elena',
- miller:'Miller',
- darwin:'Darwin',
- david:'David',
- weber:'Dr. Weber',
- thomas:'Thomas',
- markus:'Markus',
- sara:'Sara Khan',
- noah:'Noah Berger',
- lena:'Lena Vogt',
- hayes:'Hayes',
- robert:'Robert',
- maartje:'Maartje'
-};
-
 const people=[
 {id:'leon',name:"Leon",x:4.5,y:3.5,color:"#4b7892",role:"Dein Partner und Mitbewohner.",
  text:"Leon: Da bist du ja. Ich habe unsere Ausr\u00fcstung \u00fcberpr\u00fcft. Wenn du m\u00fcde bist, kannst du dich jederzeit auf unser Bett im Quartier legen.",
@@ -136,21 +119,10 @@ const people=[
  path:[],repathTimer:0,lastDir:'down',walkT:0,moving:false}
 ];
 
-const SNAPPED=[];
-function snapPoint(o,label){const tx=Math.floor(o.x),ty=Math.floor(o.y);
+function snapPoint(o){const tx=Math.floor(o.x),ty=Math.floor(o.y);
 if(tx>=0&&ty>=0&&tx<W&&ty<H&&map[ty][tx]==='.'&&!PROP_GRID[ty][tx])return;
-const f=nearestFreeTile(o.x,o.y);SNAPPED.push(label+' '+o.x+','+o.y+' \u2192 '+f.x+','+f.y);o.x=f.x;o.y=f.y}
-people.forEach(p=>{snapPoint(p,p.name);Object.keys(p.schedule).forEach(k=>snapPoint(p.schedule[k],p.name+':'+k))});
-function sanitizeNpcIdentity(npc){
-if(!npc)return null;
-const fallback=DEFAULT_NPC_NAMES[npc.id]
- ||(npc.name&&npc.name!=='undefined'?npc.name:null)
- ||'M.E.G.-Mitglied';
-npc.name=String(fallback);
-if(!npc.role)npc.role='M.E.G.-Personal';
-return npc;
-}
-people.forEach(sanitizeNpcIdentity);
+const f=nearestFreeTile(o.x,o.y);o.x=f.x;o.y=f.y}
+people.forEach(p=>{snapPoint(p);Object.keys(p.schedule).forEach(k=>snapPoint(p.schedule[k]))});
 
 /* NPC-TAGESAKTIVITAETEN: Pro Phase rotiert jede Person zwischen ihrem Tagesablauf (schedule)
    und bis zu zwei Zusatzaktivitaeten. Alle wechseln gemeinsam alle 100 Spielminuten,
@@ -243,9 +215,9 @@ function actKindOf(act){
  return /Gespr\u00e4ch|Lagebesprechung/.test(act)?'talk':'';
 }
 Object.values(NPC_ROUTINES).forEach(r=>Object.values(r).forEach(list=>list.forEach(a=>{
- if(!a.walk)snapPoint(a,'routine');
+ if(!a.walk)snapPoint(a);
 })));
-RING.forEach(pt=>snapPoint(pt,'ring'));
+RING.forEach(pt=>snapPoint(pt));
 // Jede Person bekommt ein eigenes Zielfeld. Ist das Feld schon vergeben, nimmt sie das naechste freie
 // Bodenfeld daneben (keine Tuer, keine Moebel). claimed wird je Schritt neu in fester Reihenfolge gefuellt.
 function claimNpcGoal(goal,claimed){
@@ -300,7 +272,6 @@ const markus={
  color:"#5d8776",
  x:11.5,y:6.5,
  dir:"down",
- frame:0,
  walkT:0,
  writing:false,
  writeTimer:2.5,
@@ -326,7 +297,6 @@ const markus={
   {x:9.5,y:19.5}
  ]
 };
-sanitizeNpcIdentity(markus);
 
 /* BACTERIA-KI MIT PATROUILLE, ENTDECKUNG (!), VERFOLGUNG, SUCHE & BETAEUBUNG */
 // Hoechsttempo der Verfolgung in m/s (Spieler rennt 4 m/s).
@@ -372,8 +342,7 @@ const smiler={
  spawnCooldown:10,
  scareTimer:0,
  x:32.5,
- y:18.5,
- pulseT:0
+ y:18.5
 };
 
 /* POOLROOMS-ENTITY (HYDRO-WAECHTER / STROEMUNGS-SCHATTEN) */
@@ -458,7 +427,7 @@ if(worldZone!=='base')return;
 // Schliessen jeden Tick, damit es genau an der Tuer passiert; Oeffnen reicht alle 0,25 s.
 for(const d of doors)if(!d.kind)closeDoorBehind(d,doorCX(d),d.y+.5);
 npcDoorScanElapsed+=dt/1000;npcDoorScanTimer-=dt/1000;if(npcDoorScanTimer>0)return;npcDoorScanTimer=0.25;
-const sec=npcDoorScanElapsed,ph=getDayPhase().key;npcDoorScanElapsed=0;
+const sec=npcDoorScanElapsed;npcDoorScanElapsed=0;
 for(const d of doors){
  const cx=doorCX(d),cy=d.y+.5,through=throughDoor(d,cx,cy);
  const pl=hyp(player.x-cx,player.y-cy)<1.7;
@@ -760,7 +729,6 @@ function updateLeonGreeting(sec){
 function updateMarkusField(dt){
  if(markusAtBase||!levelEntitiesActive('level0'))return;
  const sec=dt/1000;
- sanitizeNpcIdentity(markus);
  markus.alertedTimer=Math.max(0,markus.alertedTimer-sec);
  markus.tranqCooldown=Math.max(0,markus.tranqCooldown-sec);
  markus.attackCd=Math.max(0,markus.attackCd-sec);

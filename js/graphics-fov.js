@@ -473,7 +473,7 @@ if(worldZone==='level0'){
  for(const f of pitfalls){const p=pathAt(f.x,f.y);if(p)p.rect(f.x*tile+4,f.y*tile+4,32,32);}
  const k=parkedGolfKart,p=k&&!kartMode?pathAt(Math.floor(k.x),Math.floor(k.y)):null;
  if(p){
-  const a=kartAngle(k),cs=Math.cos(a),sn=Math.sin(a),cx=k.x*tile,cy=k.y*tile;
+  const a=k.heading,cs=Math.cos(a),sn=Math.sin(a),cx=k.x*tile,cy=k.y*tile;
   [[-17,-32],[17,-32],[17,26],[-17,26]].forEach(([u,v],i)=>{
    const x=cx+u*cs-v*sn,y=cy+u*sn+v*cs;
    if(i)p.lineTo(x,y);else p.moveTo(x,y);

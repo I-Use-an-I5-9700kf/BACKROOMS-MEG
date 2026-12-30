@@ -35,8 +35,7 @@ The mode follows where Jonas stands, not where he looks.
 - A closed door blocks the view. It opens while Jonas stands on it or right next to it.
 - Stepping into a dark zone turns everything dark over about half a second.
   At doors and in dark rooms the switch takes about 0.1 s.
-- The darkness follows from the map alone, so older saves get it too.
-  Old maps without doors get the same rooms on load.
+- The darkness follows from the map alone.
 
 ## Game logic
 

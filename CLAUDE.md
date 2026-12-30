@@ -155,21 +155,20 @@ When unsure, choose restraint. The goal is not to decorate every empty tile; the
 
 ## Save system
 
-Highest priority. Old saves must always keep loading.
+Highest priority. Saves of the current format must always keep loading.
+There is no migration code for older formats.
 
 - Storage goes through `safeGetItem`, `safeSetItem`, `safeRemoveItem`.
   They fall back to memory where `localStorage` is blocked.
-- Current key: `SAVE_KEY`. Older keys in `LEGACY_KEYS` are read as fallback.
-- `save()` writes the save format version `v` and the map version `mapV` (`MAP_V`).
+- Current key: `SAVE_KEY`.
+- `save()` writes the save format version `v` (`SAVE_V`) and the map version `mapV` (`MAP_V`).
+  `loadSave()` rejects any other version. The raw data goes to a backup key and the game starts fresh.
 - A new field goes into `save()` and into `loadSave()`.
   In `loadSave()`, check its type and keep a default.
   Follow the existing `typeof s.x==='number'` checks.
-- Old save structures must stay migratable.
 - Update 1 state loads in `loadUpdate1State()`. Each part runs in `loadPart()`,
   so one bad field cannot break the whole load.
-- Changing `SAVE_KEY`: add the old key to `LEGACY_KEYS`.
-- Bumping `v`: update the version check in `save()`.
-  Give the backup a new key, so older backups stay.
+- Changing `SAVE_KEY`, `SAVE_V` or `MAP_V` drops every existing save. Ask the owner first.
 - Never overwrite old saves automatically. Keep a backup.
 - A load error must never delete or overwrite data.
 

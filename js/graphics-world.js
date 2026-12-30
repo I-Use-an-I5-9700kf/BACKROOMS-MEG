@@ -151,12 +151,8 @@ if(st==='wood'){
  if(h%7===0)F('rgba(0,0,0,.05)',0,0,40,40);
  F('#c1c1a3',3,3,12,2);
 }}
-function kartDirAngle(dir){return dir==='right'?Math.PI/2:(dir==='down'?Math.PI:(dir==='left'?-Math.PI/2:0))}
-// Drehwinkel des geparkten Karts: freier heading, sonst die Blickrichtung dir.
-function kartAngle(k){return typeof k.heading==='number'?k.heading:kartDirAngle(k.dir)}
 // Offenes M.E.G.-Golfkart von oben, Front nach -y: 32 x 60 Punkte (0,8 x 1,5 m). empty: geparkt, ohne Fahrer.
-function drawGolfKartWorld(x,y,dir,passenger,now,empty){
- const a=typeof dir==='number'?dir:kartDirAngle(dir);
+function drawGolfKartWorld(x,y,a,passenger,empty){
  ctx.save();ctx.translate(x,y);ctx.rotate(a);
  const F=(c,x0,y0,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x0,y0,w,h)};
  // Der Schatten faellt immer nach rechts unten, egal wohin das Kart zeigt.
@@ -217,7 +213,7 @@ function drawBookcase(p,pw,ph,F){
  for(let i=40;i<Math.max(pw,ph);i+=40)if(pw>=ph)F('#3f372f',i-1,2,2,ph-4);else F('#3f372f',2,i-1,pw-4,2);
 }
 // Lesetisch mit gruener Lederauflage, Bankerlampen und offenen Buechern.
-function drawReadTable(p,pw,ph,F){
+function drawReadTable(pw,ph,F){
  F('#3a2516',0,3,pw,ph-4);F('#6e4a2e',1,2,pw-2,ph-6);F('#8a6640',2,3,pw-4,1);
  F('#34503a',5,7,pw-10,ph-16);F('#41604a',5,7,pw-10,1);
  const n=Math.max(1,Math.round(pw/80));
@@ -229,7 +225,7 @@ function drawReadTable(p,pw,ph,F){
  }
 }
 // Empfangspult aus Holz mit dem Bibliotheksbuch, Klingel und Buecherstapel.
-function drawLibDesk(p,pw,ph,F){
+function drawLibDesk(pw,ph,F){
  const top=Math.round(ph*.55);
  F('#3a2516',0,1,pw,ph-1);F('#8a6640',0,1,pw,top);F('#a07a4c',0,1,pw,2);F('#6e4a2e',0,top-1,pw,2);
  F('#4e3622',0,top+1,pw,ph-top-2);for(let x=4;x<pw-8;x+=18)F('#5e4329',x,top+4,14,ph-top-8);
@@ -238,7 +234,7 @@ function drawLibDesk(p,pw,ph,F){
  F('#c9a44a',pw-14,8,7,4);F('#e8cc6a',pw-12,6,3,2);
  F('#2f5a7a',5,10,12,3);F('#8e2f35',6,7,11,3);F('#b0893a',5,4,12,3);
 }
-function drawCatalog(p,pw,ph,F){
+function drawCatalog(pw,ph,F){
  F('#3a2516',3,1,pw-6,ph-2);F('#6e4a2e',4,2,pw-8,ph-4);
  for(let r=0;r<5;r++)for(let c=0;c<3;c++){
   const x=6+c*10,y=4+r*7;
@@ -279,7 +275,7 @@ for(const p of list){
  const k=p.kind,F=(c,a,b,w,hh)=>{ctx.fillStyle=c;ctx.fillRect(px+a,py+b,w,hh)};
  // Das fahrbare Kart steht nur in der Garage, wenn niemand faehrt und es nicht in Level 0 geparkt ist.
  if(k==='golfcart'){
-  if(!(p.drivable&&(kartMode||parkedGolfKart)))drawGolfKartWorld(p.x*tile,p.y*tile,'right',false,now,true);
+  if(!(p.drivable&&(kartMode||parkedGolfKart)))drawGolfKartWorld(p.x*tile,p.y*tile,Math.PI/2,false,true);
   continue;
  }
  if(p.solid){
@@ -292,7 +288,7 @@ for(const p of list){
    ['#8a5a4a','#a96f5a','#d3b88a'];
   F(c[0],2,2,pw-4,ph-4);F(c[1],5,5,pw-10,ph-10);F(c[2],9,9,pw-18,ph-18);F(c[0],12,12,pw-24,ph-24)
  }
- else if(k==='clutter')drawClutter(p,px,py,F);
+ else if(k==='clutter')drawClutter(p,F);
  else if(k==='mat'){F('#3f5f80',2,2,pw-4,ph-4);F('#4f7396',5,5,pw-10,ph-10);F('#d8d8c0',2,ph/2,pw-4,1)}
  else if(k==='chair'){F('#5a4129',9,9,22,22);F('#7a5b3a',11,11,18,16);F('#4a3320',11,6,18,4)}
  else if(k==='bed'){const med=/Kranken|OP/.test(p.name||''),bx=pw-BED_LEN;
@@ -317,9 +313,9 @@ for(const p of list){
   }}
  else if(k==='table'){F('#5a432c',0,3,pw,ph-3);F('#7a5f43',1,2,pw-2,ph-6);F('#8a6e50',3,4,pw-6,2)}
  else if(k==='bookcase')drawBookcase(p,pw,ph,F);
- else if(k==='readtable')drawReadTable(p,pw,ph,F);
- else if(k==='libdesk')drawLibDesk(p,pw,ph,F);
- else if(k==='catalog')drawCatalog(p,pw,ph,F);
+ else if(k==='readtable')drawReadTable(pw,ph,F);
+ else if(k==='libdesk')drawLibDesk(pw,ph,F);
+ else if(k==='catalog')drawCatalog(pw,ph,F);
  else if(k==='trashbin'){
   F('#4a5256',8,6,24,6);F('#5d666a',10,11,20,25);F('#7d878b',11,12,18,22);
   F('#6a7478',14,14,2,18);F('#6a7478',19,14,2,18);F('#6a7478',24,14,2,18);
@@ -422,7 +418,7 @@ function drawBench(p,pw,ph,F){
  }
 }
 // Herumliegender Kram (Kleidung, Socken, Papier, Dosen, Pizzakarton, Hantel), je Feld fest aus hashTile gewaehlt.
-function drawClutter(p,px,py,F){
+function drawClutter(p,F){
  for(let ty=0;ty<p.th;ty++)for(let tx=0;tx<p.tw;tx++){
   const h=hashTile(p.tx+tx,p.ty+ty);
   for(let n=0;n<2;n++){
@@ -519,7 +515,6 @@ if(worldZone==='poolrooms'){
    k.fillStyle='rgba(82,61,24,.10)';k.fillRect(tx+5+(h%21),ty+12+(h%13),3,2);
    k.fillStyle='rgba(255,235,166,.18)';k.fillRect(tx+26,ty+29,5,2);
   }
-  return;
  }
 }
 }
@@ -614,7 +609,7 @@ ctx.imageSmoothingEnabled=true;
 }
 
 /* SCHREI-EFFEKT & LAMPENLICHT IN LEVEL 0 */
-function drawShoutEffect(now){
+function drawShoutEffect(){
 if(shoutEffectTimer<=0)return;
 const p=1-shoutEffectTimer/1.1;
 const px=player.x*tile,py=player.y*tile;
@@ -768,10 +763,10 @@ drawSmilerSprite(now);
 drawSoftDarkZones();
 
 drawLevel0Light(now);
-drawShoutEffect(now);
+drawShoutEffect();
 }
 /* POOLROOMS-SZENE ZEICHNEN (TUERKISFARBENES WASSER, TIEFE & TREPPEN) */
-function drawPoolBoatWorld(now){
+function drawPoolBoatWorld(){
  if(worldZone!=='poolrooms'||!poolBoat)return;
  const al=poolBoatMode?1:seenAlpha(poolBoat.x,poolBoat.y);
  if(al<=0.01)return;
@@ -810,7 +805,7 @@ if(ch==='.'){
 }
 }
 drawPoolCaustics(now);
-drawPoolBoatWorld(now);
+drawPoolBoatWorld();
 drawPoolEntitySprite(now);
 ctx.fillStyle='#d8f8ff';ctx.font='18px system-ui';
 ctx.fillText('LEVEL 37 \u00b7 POOLROOMS (SEED '+worldSeed+')',20,30);
@@ -820,7 +815,7 @@ ctx.fillText('Geflieste Becken \u00b7 Wasserreflexionen \u00b7 Tiefes Wasser kos
 
 /* BASIS: BIBLIOTHEKSEINGANG, OELWECHSEL & HD-FARBTON */
 // Schriftzug auf der Eingangsmatte.
-function drawLibraryEntrance(now){
+function drawLibraryEntrance(){
  ctx.fillStyle='#e8cf8a';ctx.font='bold 9px system-ui';ctx.textAlign='center';
  ctx.fillText('BIBLIOTHEK',50.5*tile,14.5*tile+3);ctx.textAlign='left';
 }
@@ -1143,7 +1138,7 @@ function drawLevel0Detail(x,y,isWall,k=ctx){
   k.fillStyle='rgba(255,255,240,.18)';k.fillRect(px+8,py+29,4,1);
  }
 }
-function drawOutpostBeta(now){
+function drawOutpostBeta(){
 if(worldZone!=='poolrooms'||!exploredPoolTiles.has('48,6'))return;
 const x=46*tile,y=5*tile;
 ctx.save();

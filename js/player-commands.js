@@ -107,7 +107,7 @@ function openMessages(){
 function runCommand(cmd){
  const ev={
   key:cmd.key||'',repeat:!!cmd.repeat,shiftKey:!!cmd.shift,button:cmd.button|0,deltaY:cmd.dy||0,
-  canvasX:cmd.x,canvasY:cmd.y,preventDefault(){}
+  canvasX:cmd.x,canvasY:cmd.y
  };
  cmdText=typeof cmd.text==='string'?cmd.text:null;
  if(cmd.t==='kd')handleKeyDown(ev);
@@ -125,7 +125,7 @@ function runCommand(cmd){
  else if(cmd.t==='pause')started=false;
  else if(cmd.t==='fov')chooseFovFog(!!cmd.v);
  else if(cmd.t==='reset'){
-  resetGameState(false,cmd.seed,cmd.rng);
+  resetGameState(cmd.seed,cmd.rng);
   if(typeof cmd.note==='string')msg.textContent=cmd.note;
  }
  cmdText=null;

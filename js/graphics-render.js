@@ -66,7 +66,7 @@ else{
   worldSnapCtx.clearRect(0,0,worldSnap.width,worldSnap.height);worldSnapCtx.drawImage(c,0,0);worldSnapAge=0;
  }else worldSnapAge=99;
 }
-drawUI(now);
+drawUI();
 drawHDAtmosphere();
 }
 
@@ -113,13 +113,13 @@ function drawZoneDecor(now){
 if(worldZone==='level0'){
 drawLevel0Extras(now);
 if(parkedGolfKart&&!kartMode)drawSeen(parkedGolfKart.x,parkedGolfKart.y,()=>drawGolfKartWorld(
- parkedGolfKart.x*tile,parkedGolfKart.y*tile,kartAngle(parkedGolfKart),false,now,true
+ parkedGolfKart.x*tile,parkedGolfKart.y*tile,parkedGolfKart.heading,false,true
 ));
 ctx.fillStyle='#d8d0a0';ctx.font='18px system-ui';ctx.fillText('LEVEL 0 \u00b7 SEED '+worldSeed,20,30);
 ctx.font='12px system-ui';
 ctx.fillText('Gemusterte Tapeten \u00b7 abgenutzter Teppich \u00b7 flackerndes Neonlicht.',20,48);
 }else if(worldZone==='poolrooms'){
-drawPoolroomsExtras(now);drawOutpostBeta(now);
+drawPoolroomsExtras(now);drawOutpostBeta();
 }else if(worldZone==='fun'){
 drawFunDecor(now);
 ctx.fillStyle='#f8d7f0';ctx.font='bold 18px system-ui';ctx.fillText('LEVEL FUN \u00b7 PARTY ZONE',20,30);
@@ -133,7 +133,7 @@ rooms.forEach(r=>{
 ctx.fillStyle='#596f59';ctx.fillRect(9*tile,0,2*tile,7);
 ctx.fillStyle='#d4d6b7';ctx.font='11px system-ui';ctx.fillText('M.E.G. BASIS \u00b7 NORDTOR',10,18);
 drawBaseProps(now);
-drawLibraryEntrance(now);
+drawLibraryEntrance();
 drawCanteenSign(now);
 drawRobertOilChange(now);
 doors.forEach(d=>{
@@ -205,7 +205,7 @@ if(worldZone==='level0'&&!markusAtBase&&seenNow(markus.x,markus.y)){
 }
 if(worldZone==='poolrooms')ents.push({
  n:poolOutpostNPC.name,x:poolOutpostNPC.x,y:poolOutpostNPC.y,shirt:poolOutpostNPC.color,i:14,
- isPoolOutpostNPC:true,moving:false,dir:'down'
+ moving:false,dir:'down'
 });
 if(worldZone==='fun'){
  ents.push({
@@ -252,7 +252,7 @@ if(e.seated){dir=e.seatDir||dir;frame=0;bob=0;}
 if(e.isPartygoer)drawPartygoerSprite(now);
 else if(e.isMarkusBase)drawSleepingMarkus(e.x*tile,e.y*tile,e.shirt,e.bed,e.off);
 else if(e.lying)drawLyingFigure(e.x*tile,e.y*tile,PAL[e.n]||PAL.Leon,e.shirt,e.bed,e.off);
-else if(e.me&&kartMode)drawGolfKartWorld(e.x*tile,e.y*tile,kartHeading,Boolean(leonFollowing),now);
+else if(e.me&&kartMode)drawGolfKartWorld(e.x*tile,e.y*tile,kartHeading,Boolean(leonFollowing));
 else if(e.isLeonFollower&&kartMode&&worldZone==='level0'){}
 else if(e.seated)drawSeatedFigure(e.x*tile,e.y*tile,dir,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt);
 else sprite(e.x*tile,e.y*tile,dir,frame,PAL[e.me?'Jonas':e.n]||PAL.Leon,e.shirt,bob,writing);

@@ -231,7 +231,7 @@ const WORLD_PICKUPS=[
 {uid:'ration_fun_a',itemId:'muesliriegel',count:2,crate:true,x:25.5,y:20.5,zone:'fun'}
 ];
 
-WORLD_PICKUPS.filter(p=>p.zone==='base').forEach(p=>snapPoint(p,p.uid));
+WORLD_PICKUPS.filter(p=>p.zone==='base').forEach(p=>snapPoint(p));
 
 /* ZUSTAND: INVENTAR, HOTBAR, LAGER, AUSRUESTUNG & KANTINE */
 let canteenDay=1;
