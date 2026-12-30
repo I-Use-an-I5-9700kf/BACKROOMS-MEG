@@ -1511,7 +1511,7 @@ function nearNorthGate(){return worldZone==='base'&&player.y<1.2&&player.x>9&&pl
 function arriveIn(zone,pos,areaText,music=zone){
  worldZone=zone;camSnap=true;player=pos;
  updateFov();
- area.textContent=areaText;
+ setAreaText(areaText);
  startMusicForZone(music);
 }
 function enterFunFromLevel0(){
@@ -1563,7 +1563,7 @@ mState.visitedPoolrooms=true;
 expeditionConfig.targetLevel='poolrooms';
 if(!expStats.active)expStats={active:true,startMinutes:worldMinutes,itemsFound:[],suppliesUsed:0};
 updateFov();
-area.textContent='LEVEL 37 \u00b7 POOLROOMS \u00b7 EINGANGSDECK';
+setAreaText('LEVEL 37 \u00b7 POOLROOMS \u00b7 EINGANGSDECK');
 startMusicForZone('poolrooms');
 triggerRadioMessage(
  'M.E.G. Funk: Signal in Level 37 stabil. Weite Becken, geflieste G\u00e4nge und ein M.E.G.-Schlauchboot am ersten Becken gemeldet.'
@@ -1595,7 +1595,7 @@ sendLeonHome();
 worldZone='base';
 bacteria.active=false;bacteria.state='patrol';smiler.active=false;poolEntity.active=false;
 camSnap=true;player=parkedInGarage?{x:51.5,y:21.5}:{x:10.0,y:1.5};
-area.textContent=parkedInGarage?'M.E.G. BASIS \u00b7 FAHRZEUGGARAGE':'M.E.G. BASIS \u00b7 WOHNBEREICH';
+setAreaText(parkedInGarage?'M.E.G. BASIS \u00b7 FAHRZEUGGARAGE':'M.E.G. BASIS \u00b7 WOHNBEREICH');
 startMusicForZone('base');
 playSfx('door');
 if(expStats.active){

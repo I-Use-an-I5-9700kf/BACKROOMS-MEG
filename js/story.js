@@ -943,7 +943,7 @@ function thomasOptions(npc){
  });
  opts.push({
   label:'Tipps zu Schlaf & Wasser',
-  reply:'Thomas: Auf einem Bett schl\u00e4fst du 4 Stunden und f\u00fcllst Ausdauer auf. In tiefem Poolrooms-Wasser kostet Bewegung zus\u00e4tzlich Ausdauer.'
+  reply:'Thomas: Auf einem Bett schl\u00e4fst du 6 Stunden und f\u00fcllst Ausdauer auf. In tiefem Poolrooms-Wasser kostet Bewegung zus\u00e4tzlich Ausdauer.'
  });
  return opts;
 }

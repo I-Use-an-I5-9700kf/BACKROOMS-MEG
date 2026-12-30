@@ -243,7 +243,7 @@ function drawLevel0Compass(){
  if(worldZone!=='level0'||!started||uiOpen())return;
  const ex=level0Exit();
  if(!ex)return;
- const dx=ex.x+.5-player.x,dy=ex.y+.5-player.y,ang=Math.atan2(dy,dx),dist=Math.round(hyp(dx,dy)*2);
+ const dx=ex.x+.5-player.x,dy=ex.y+.5-player.y,ang=Math.atan2(dy,dx),dist=Math.round(hyp(dx,dy)*M_PER_TILE);
  const cx=560,cy=488;
  ctx.fillStyle='rgba(14,16,10,.82)';ctx.beginPath();ctx.arc(cx,cy,17,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle='#b8d49b';ctx.lineWidth=1.5;ctx.stroke();
@@ -493,7 +493,7 @@ if(pal.beard){
 }
 
 // optY: Abstand des Antwortfelds vom oberen Fensterrand.
-const DLG_UI={bx:32,by:50,bw:736,bh:420,optY:184};
+const DLG_UI={bx:32,by:50,bw:736,bh:420,optY:184,rowY:38,rowH:25};
 function drawDialog(){
 if(!dlg)return;
 const n=dlg.npc;
@@ -522,7 +522,7 @@ ctx.fillText('ANTWORT W\u00c4HLEN (W/S oder \u2191/\u2193 \u00b7 ENTER best\u00e
  bx+28,optBoxY+17);
 
 dlg.options.forEach((opt,idx)=>{
-const oy=optBoxY+38+idx*25;
+const oy=optBoxY+DLG_UI.rowY+idx*DLG_UI.rowH;
 const isSel=idx===dlg.sel;
 if(isSel){
 ctx.fillStyle='#2a4030';ctx.fillRect(bx+24,oy-14,bw-48,23);

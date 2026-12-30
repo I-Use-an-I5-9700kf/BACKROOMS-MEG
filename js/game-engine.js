@@ -79,10 +79,11 @@ function queueCommand(cmd){
  if(cmd.t==='pm'&&last&&last.cmd.t==='pm'&&last.tick===tick){last.cmd=cmd;return;}
  commandQueue.push({tick,cmd});
 }
-// Oeffnet sich das Hauptmenue, verfallen noch wartende Druecke; Loslassen bleibt, damit keine Taste haengt.
+// Oeffnet sich das Hauptmenue, verfallen noch wartende Druecke. Loslassen bleibt, damit keine Taste haengt;
+// Menuebefehle wie reset und start bleiben auch.
 function dropPendingPresses(){
  for(let i=commandQueue.length-1;i>=0;i--)
-  if(!['ku','blur','pu'].includes(commandQueue[i].cmd.t))commandQueue.splice(i,1);
+  if(['kd','pd','pm','click','wheel'].includes(commandQueue[i].cmd.t))commandQueue.splice(i,1);
 }
 function applyCommands(){
  while(commandQueue.length&&commandQueue[0].tick<=simTick)runCommand(commandQueue.shift().cmd);
@@ -672,7 +673,7 @@ function resetGameState(newSeed,rngSeed){
  resetWorldState();resetPlayerState();resetNpcState();resetItemState();resetStoryState();
  suppressClick=false;miniMapDirty=true;camSnap=true;
  syncProfileUI();updateObjectivePanel();
-area.textContent='M.E.G. BASIS \u00b7 HAUPTKORRIDOR';
+setAreaText('M.E.G. BASIS \u00b7 HAUPTKORRIDOR');
 msg.textContent='Neuer Einsatz gestartet (Seed '+worldSeed+
  '). Leon erwartet dich im Quartier. Die Kantine hat eine frische Tagesration.';
 save();

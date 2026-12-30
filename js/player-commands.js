@@ -279,6 +279,7 @@ function finishDrag(d,p){
    msg.textContent=storageDef(storageOpen.id).name+' ist voll.';
    playSfx('menu');return;
   }
+  if(id)clearHotbarIfGone(id);
  }
  else if(d.area==='store'&&hit.area==='inv'){
   if(!transferInto(storageSlots(),d.idx,invSlots,hit.idx)){
@@ -356,7 +357,7 @@ const {x:sx,y:sy}=ev;
 if(dlg){
 const {bx,bw}=DLG_UI,optBoxY=DLG_UI.by+DLG_UI.optY;
 for(let i=0;i<dlg.options.length;i++){
-const oy=optBoxY+28+i*26;
+const oy=optBoxY+DLG_UI.rowY+i*DLG_UI.rowH;
 if(sx>=bx+24&&sx<=bx+bw-24&&sy>=oy-14&&sy<=oy+9){
 dlg.sel=i;selectDialogOption(i);break;
 }

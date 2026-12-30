@@ -247,7 +247,7 @@ let label=e.n;
 if(e.isMarkusBase)label='Markus (schl\u00e4ft)';
 else if(e.isMarkus&&markus.fleeingBacteria)label='Markus (flieht!)';
 else if(e.isMarkus&&markus.writing)label='Markus (notiert\u2026)';
-if(!leonInKart)ctx.fillText(label,e.x*tile,e.y*tile+(e.lying?31:-29));
+if(!leonInKart&&!e.isPartygoer)ctx.fillText(label,e.x*tile,e.y*tile+(e.lying?31:-29));
 drawNpcBubble(e,now);
 if(fa<1)ctx.restore();
 }

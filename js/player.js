@@ -40,7 +40,7 @@ function resetPlayerState(){
  storageOpen=null;termOpen=null;statsOpen=false;readerOpen=null;npcBubbles={};
  sleepAnim=null;medWakeT=0;shoutCooldown=0;shoutEffectTimer=0;
  saveTimer=0;warnCooldown=0;drinkCooldown=0;
- libraryBookEntries=[];radioPlaying=false;radioNoteIndex=0;
+ libraryBookEntries=[];radioPlaying=false;radioTimer=0;radioNoteIndex=0;
 }
 function faceDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
 function faceTo(fx,fy,tx,ty){return faceDir(tx-fx,ty-fy);}
@@ -327,13 +327,7 @@ if(t&&t.kind==='person'){
  save();
  return;
 }
-if(worldZone==='base'&&player.x>=35&&player.x<=42&&player.y>=1&&player.y<=5.7){
-openCanteen();
-}else if(nearNorthGate()){
-startLevel0Expedition();
-}else{
-msg.textContent='Hier gibt es gerade nichts zu benutzen. Suche nach Personen, T\u00fcren, Vorr\u00e4ten, Betten oder \u00dcberg\u00e4ngen.';
-}
+if(nearNorthGate())startLevel0Expedition();
 }
 // Teile von interact. Liefern interactBoat oder interactKartOrPassage true, ist die Aktion erledigt.
 function interactBoat(){
@@ -736,7 +730,7 @@ sendLeonHome();
 health=45;stamina=40;medWakeT=MED_WAKE_S;deathBlinkStarted=simNow();
 bacteria.active=false;bacteria.state='patrol';bacteria.spawnCooldown=18;smiler.active=false;poolEntity.active=false;
 expStats.active=false;
-area.textContent='M.E.G. BASIS \u00b7 MEDIZINSTATION';
+setAreaText('M.E.G. BASIS \u00b7 MEDIZINSTATION');
 startMusicForZone('base');syncProfileUI();
 msg.textContent='MEDIZINSTATION: Du bist nach dem Pitfall-Sturz am Tropf wieder zu dir gekommen. Dr. Weber hat dich versorgt.';
 triggerRadioMessage('M.E.G. Medizinstation: Jonas ist nach einem schweren Pitfall-Sturz stabil.');
