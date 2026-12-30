@@ -32,8 +32,8 @@ Milliseconds per frame, software raster, forced finish:
 | Level Fun | 1.1      | 0.9   |
 
 - Tile textures are pre-scaled once per variant (`tileSprite`).
-- Flashlight and haze draw into a quarter-size light buffer (`drawLevel0Light`).
-- The HD tint is a CSS layer (`#hdTint`). The HUD has no backdrop blur.
+- Flashlight and haze draw into a quarter-size light buffer (`drawTorchAndHaze`).
+- The HUD has no backdrop blur.
 - The world is reused for 4 of 5 frames under covering panels (`worldSnap`).
 - The map redraws only when its content changes. Menu and intro draw once.
 - Drawing no longer writes NPC names.

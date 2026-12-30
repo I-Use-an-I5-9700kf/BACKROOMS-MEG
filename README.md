@@ -52,7 +52,7 @@ A change takes effect after your next finished mission, back in the base.
 ### Game code
 
 The first seven files hold the game logic.
-The last five draw the game and run the page.
+The last six draw the game, play its sounds and run the page.
 
 - `game-engine.js`: fixed time steps, random numbers, commands, save and load, new game
 - `world.js`: maps and level generation, base layout, darkness, fog, collision, paths, level changes
@@ -65,7 +65,8 @@ The last five draw the game and run the page.
 - `graphics-figures.js`: people, creatures and item icons
 - `graphics-world.js`: floors, walls, doors, furniture and the look of each level
 - `graphics-fov.js`: field of view, fog and sound marks
-- `interface.js`: HUD, windows, map, menus, sound and music, touch controls
+- `audio.js`: music and sounds
+- `interface.js`: HUD, windows, map, menus, touch controls
 
 ## Saves
 

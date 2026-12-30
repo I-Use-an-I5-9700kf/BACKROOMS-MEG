@@ -7,7 +7,7 @@ Game text and code comments are German.
 ## Layout
 
 - `BACKROOMS_MEG.html`: markup. It loads the game scripts in order.
-- `js/`: the game script, in 12 files (see below).
+- `js/`: the game script, in 13 files (see below).
 - `index.html`: redirect to the game, for web hosting. Nothing else goes in it.
 - `style.css`: the only stylesheet.
 - `assets/`: music (`.mp3`) and textures (`.webp`).
@@ -15,22 +15,24 @@ Game text and code comments are German.
 
 ## Game script files
 
-Load order, as in the HTML. The first seven run in ticks, the last five in frames.
+Load order, as in the HTML. The first seven run in ticks, the last six in frames.
 Each file has sections; grep the `/* UPPERCASE TITLE */` headers.
 
 - `game-engine.js`: tick clock, sim random numbers, math, `simStep()`, `advanceSim()`,
-  command queue, save and load, new game.
+  command queue, save and load, `bootGame()`, new game.
 - `world.js`: maps and their generation, base layout, furniture, darkness (`darkKindAt()`), fog and field-of-view fog
-  (`updateFov()`, `fovVisible`), collision, pathfinding, level changes, area names.
+  (`updateFov()`, `fovVisible`), collision, pathfinding, vent hatches, field team spots,
+  level changes, area names.
   Scale: one tile is 1 m (`M_PER_TILE`).
-- `characters.js`: NPC data, routines and AI, Markus, Bacteria, Smiler, Poolrooms entity, NPC talk.
+- `characters.js`: NPC data, routines and AI, Markus, Bacteria, Smiler, Poolrooms entity, Partygoer, NPC talk.
 - `player.js`: player state, `move()` and speeds, survival, sleep, shout and horn, interactions,
-  doors, terminal, pitfalls, furniture use, reading.
+  doors, terminal, pitfalls, furniture use (`PROP_ACTIONS`), room radio, reading.
 - `player-items.js`: item definitions, inventory, hotbar, equipment, storage, canteen, meals,
-  pickups, item use.
+  pickups, item use, radio call.
 - `player-commands.js`: command handlers (`runCommand()`), keyboard and mouse, drag and drop,
   world map clicks.
-- `story.js`: missions, ranks, side quests, messages, dialog logic, random events.
+- `story.js`: missions, ranks, side quests, messages, field team reports, dialog logic (`DIALOGS`),
+  random events.
 - `graphics-render.js`: canvas, textures, `draw()` and `drawWorld()`, speech bubbles, prompts,
   camera, frame loop `loop()` and FPS display. First of the drawing files: the others use its canvas.
 - `graphics-figures.js`: people and creature sprites, palette, lying and sleeping figures,
@@ -38,9 +40,11 @@ Each file has sections; grep the `/* UPPERCASE TITLE */` headers.
 - `graphics-world.js`: doors, floors, furniture, tile layers, Level 0, Poolrooms and Level Fun
   scenery, neon, darkness, vents, atmosphere.
 - `graphics-fov.js`: field-of-view light and shade, sound marks, simple fog.
+- `audio.js`: audio context, music, Comfort Chain, sound effects (`playSfx()`), ambient sounds.
+  Loads before `interface.js`: the save loads there and sets the sound settings.
 - `interface.js`: DOM HUD, canvas windows (inventory, storage, terminal, stats, mission log,
-  dialog, report, world map), minimap, overlays, sound and music, the game start
-  (the save loads there), main menu, settings, DOM listeners that queue commands, touch.
+  dialog, report, world map), minimap, overlays, the game start
+  (calls `bootGame()`), main menu, settings, DOM listeners that queue commands, touch.
   It requests the first frame.
 
 ## Working on the code
@@ -48,6 +52,7 @@ Each file has sections; grep the `/* UPPERCASE TITLE */` headers.
 - The files are classic scripts. They share one global scope.
   Read large files with offset and limit.
 - Ticks and frames stay apart. Sim code goes to the tick files, drawing to the `graphics-*.js` files or `interface.js`.
+  Sim code calls `playSfx()` and `startMusicForZone()`; `audio.js` never changes game state.
   Drawing never changes game state. Sim code never draws to the canvas.
   Known debt: sim code still writes HUD text to the DOM (`msg`, `area`, `syncProfileUI()`).
 - No ES modules and no wrapper function: `type="module"` fails on `file://`.
@@ -75,7 +80,7 @@ New code must keep it that way:
   Replaying a save with the same commands must give the same state, variable by variable.
 - Text input (`prompt`) happens in the DOM handler. The text travels in the command.
 - Random numbers in game logic: `simRand()`. `Math.random()` only for sound and visuals.
-- Time in game logic: `TICK_MS`, `dtNow`, `simTick`, `simNow()`.
+- Time in game logic: `TICK_MS`, `simTick`, `simNow()`.
   Never `performance.now()` or `Date.now()`.
 - Distances: `hyp(x,y)`, never `Math.hypot`.
   No `Math.sin`, `cos`, `atan2`, `exp` or `pow` in game logic. Browsers round them differently.
@@ -107,7 +112,7 @@ Only the owner's plan files in `.claude/plans/` keep their original text.
 
 ## Markup
 
-- HTML and CSS stay valid and indented by 2 spaces.
+- HTML, CSS and JS are indented by 2 spaces. HTML and CSS stay valid.
 - No `style` attributes in the markup. Styles go to `style.css`.
 - Element ids use only letters, digits, `-` and `_`.
   NPC location ids are `loc_` plus the NPC name.
@@ -163,10 +168,12 @@ There is no migration code for older formats.
 - Current key: `SAVE_KEY`.
 - `save()` writes the save format version `v` (`SAVE_V`) and the map version `mapV` (`MAP_V`).
   `loadSave()` rejects any other version. The raw data goes to a backup key and the game starts fresh.
-- A new field goes into `save()` and into `loadSave()`.
+- A new field goes into `save()` and into `loadSave()`,
+  and into the reset function next to its declaration (`resetWorldState()`, `resetPlayerState()`,
+  `resetNpcState()`, `resetItemState()`, `resetStoryState()`). A new game must not keep old state.
   In `loadSave()`, check its type and keep a default.
   Follow the existing `typeof s.x==='number'` checks.
-- Update 1 state loads in `loadUpdate1State()`. Each part runs in `loadPart()`,
+- Item and quest state loads in `loadSaveItemsAndQuests()`. Each part runs in `loadPart()`,
   so one bad field cannot break the whole load.
 - Changing `SAVE_KEY`, `SAVE_V` or `MAP_V` drops every existing save. Ask the owner first.
 - Never overwrite old saves automatically. Keep a backup.
