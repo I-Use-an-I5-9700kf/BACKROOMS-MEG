@@ -5,6 +5,8 @@ let health=100,stamina=100,hunger=85,thirst=85;
 let fatigue=0,fatigueLvl=0; // Muedigkeit 0-100
 let reputation=0,rank='Recruit',worldMinutes=8*60;
 const WORLD_MIN_PER_SEC=0.45;
+// Hunger und Durst sinken je Sekunde um diese Werte.
+const HUNGER_PER_S=0.05,THIRST_PER_S=0.0725;
 let leonBond=85;
 let leonMemoryFlags={firstMeeting:true,mapTraining:false};
 let invOpen=false,invSel=0,missionOpen=false,missionSel=0,missionScroll=0,reportModalData=null;
@@ -33,66 +35,50 @@ function headingOfFace(f){return ({up:0,right:Math.PI/2,down:Math.PI,left:-Math.
 
 /* SCHLAF, NICKERCHEN & KRANKENBETT */
 let sleepAnim=null;
+// Schlaf und Nickerchen: eine Einblendung von seconds Sekunden, die Uhr laeuft um minutes vor.
+function beginSleep(spot,minutes,seconds,nap){
+ sleepAnim={
+  timer:seconds,duration:seconds,minutes,nap,targetMinutes:worldMinutes+minutes,
+  bedName:spot.name,bedX:spot.x,bedY:spot.y
+ };
+ stopPlayer();playSfx('interact');
+}
 function startSleepAtBed(spot){
-if(sleepAnim)return;
-sleepAnim={
- timer:2.4,
- duration:2.4,
- minutes:360,
- targetMinutes:worldMinutes+360,
- bedName:spot.name,
- bedX:spot.x,
- bedY:spot.y
-};
-stopPlayer();
-playSfx('interact');
-msg.textContent='Jonas legt sich auf \u201e'+spot.name+'\u201c und schl\u00e4ft (+6 Stunden)\u2026';
+ if(sleepAnim)return;
+ beginSleep(spot,360,2.4);
+ msg.textContent='Jonas legt sich auf \u201e'+spot.name+'\u201c und schl\u00e4ft (+6 Stunden)\u2026';
 }
 function startNap(spot,minutes){
-if(sleepAnim)return;
-sleepAnim={
- timer:1.4,duration:1.4,minutes,nap:true,targetMinutes:worldMinutes+minutes,
- bedName:spot.name,bedX:spot.x,bedY:spot.y
-};
-stopPlayer();
-playSfx('interact');
-msg.textContent='Jonas macht auf \u201e'+spot.name+'\u201c einen Power-Nap (+'+minutes+' Minuten)\u2026';
+ if(sleepAnim)return;
+ beginSleep(spot,minutes,1.4,true);
+ msg.textContent='Jonas macht auf \u201e'+spot.name+'\u201c einen Power-Nap (+'+minutes+' Minuten)\u2026';
 }
+
 function updateSleepAnim(dt){
-if(!sleepAnim)return;
-sleepAnim.timer-=dt/1000;
-const progress=1-Math.max(0,sleepAnim.timer/sleepAnim.duration);
-worldMinutes=sleepAnim.targetMinutes-(1-progress)*sleepAnim.minutes;
-if(sleepAnim.timer<=0&&sleepAnim.nap){
-worldMinutes=sleepAnim.targetMinutes;
-ensureCanteenRestock();
-stamina=Math.min(100,stamina+40);fatigue=Math.max(0,fatigue-25);
-const napSec=sleepAnim.minutes/WORLD_MIN_PER_SEC;
-hunger=Math.max(0,hunger-napSec*0.05);thirst=Math.max(0,thirst-napSec*0.0725);
-const finishedName=sleepAnim.bedName;
-sleepAnim=null;
-syncProfileUI();updateObjectivePanel();playSfx('pickup');
-msg.textContent='Jonas steht von \u201e'+finishedName+'\u201c auf. Ausdauer +40, M\u00fcdigkeit -25.';
-save();
-return;
-}
-if(sleepAnim.timer<=0){
-worldMinutes=sleepAnim.targetMinutes;
-ensureCanteenRestock();
-stamina=100;fatigue=0;fatigueLvl=0;
-hunger=Math.max(0,hunger-5.25);
-thirst=Math.max(0,thirst-6.75);
-ensureCanteenRestock();
-if(hunger>=40&&thirst>=40)health=Math.min(100,health+20);
-const finishedName=sleepAnim.bedName;
-sleepAnim=null;
-syncProfileUI();
-updateObjectivePanel();
-playSfx('pickup');
-msg.textContent='Jonas steht nach 6 Stunden Schlaf von \u201e'+finishedName+
- '\u201c auf. Ausdauer und M\u00fcdigkeit erholt.';
-save();
-}
+ if(!sleepAnim)return;
+ sleepAnim.timer-=dt/1000;
+ const progress=1-Math.max(0,sleepAnim.timer/sleepAnim.duration);
+ worldMinutes=sleepAnim.targetMinutes-(1-progress)*sleepAnim.minutes;
+ if(sleepAnim.timer>0)return;
+ const {nap,minutes,bedName}=sleepAnim;
+ worldMinutes=sleepAnim.targetMinutes;
+ ensureCanteenRestock();
+ if(nap){
+  stamina=Math.min(100,stamina+40);fatigue=Math.max(0,fatigue-25);
+  const napSec=minutes/WORLD_MIN_PER_SEC;
+  hunger=Math.max(0,hunger-napSec*HUNGER_PER_S);thirst=Math.max(0,thirst-napSec*THIRST_PER_S);
+ }else{
+  stamina=100;fatigue=0;fatigueLvl=0;
+  hunger=Math.max(0,hunger-5.25);thirst=Math.max(0,thirst-6.75);
+  if(hunger>=40&&thirst>=40)health=Math.min(100,health+20);
+ }
+ sleepAnim=null;
+ syncProfileUI();updateObjectivePanel();playSfx('pickup');
+ msg.textContent=nap?
+  'Jonas steht von \u201e'+bedName+'\u201c auf. Ausdauer +40, M\u00fcdigkeit -25.':
+  'Jonas steht nach 6 Stunden Schlaf von \u201e'+bedName+
+   '\u201c auf. Ausdauer und M\u00fcdigkeit erholt.';
+ save();
 }
 // Nach der Bergung liegt Jonas erst MED_WAKE_S Sekunden am Tropf im Krankenbett und kann sich nicht bewegen.
 const MED_WAKE_S=10,MED_WAKE_BED={x:36,y:10.5};
@@ -403,8 +389,8 @@ shoutCooldown=Math.max(0,shoutCooldown-sec);
 shoutEffectTimer=Math.max(0,shoutEffectTimer-sec);
 hornCooldown=Math.max(0,hornCooldown-sec);hornEffectTimer=Math.max(0,hornEffectTimer-sec);
 worldMinutes+=sec*WORLD_MIN_PER_SEC;
-hunger=Math.max(0,hunger-sec*0.05);
-thirst=Math.max(0,thirst-sec*0.0725);
+hunger=Math.max(0,hunger-sec*HUNGER_PER_S);
+thirst=Math.max(0,thirst-sec*THIRST_PER_S);
 stats.playSeconds+=sec;
 const shock=injuries.some(j=>j.type==='schock');
 fatigue=Math.min(100,fatigue+sec*(moving?0.05:0.03)*(thirst<25?1.3:1)*(shock?1.3:1));

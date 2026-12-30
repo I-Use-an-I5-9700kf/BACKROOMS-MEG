@@ -448,19 +448,16 @@ function currentMeal(){const h=Math.floor(worldMinutes%1440/60);return MEALS.fin
 function mealReady(){const m=currentMeal();return m&&!dailyCount('meal_'+m.key)?m:null}
 function serveMeal(){
  const m=currentMeal();
- if(mealTray){
+ // Kein neues Essen: Die Kantine oeffnet mit einem Hinweis.
+ let hint='';
+ if(mealTray)hint='Dein Tablett steht bereit: Setz dich an einen Tisch (E), um zu essen. Das Kantinenangebot ist offen.';
+ else if(!m||dailyCount('meal_'+m.key)||hunger>=90)hint='Essensausgabe: '+(!m?
+  'Warmes Essen gibt es 6-10 Uhr (Fr\u00fchst\u00fcck), 11-14 Uhr (Mittagessen) und 17-21 Uhr (Abendessen).':
+  (hunger>=90?'Du bist noch satt.':'Dein '+m.name+' hattest du heute schon.'))+' Das Kantinenangebot ist offen.';
+ if(hint){
   const restocked=ensureCanteenRestock();
   openCanteen();
-  if(!restocked)
-   msg.textContent='Dein Tablett steht bereit: Setz dich an einen Tisch (E), um zu essen. Das Kantinenangebot ist offen.';
-  return;
- }
- if(!m||dailyCount('meal_'+m.key)||hunger>=90){
-  const restocked=ensureCanteenRestock();
-  openCanteen();
-  if(!restocked)msg.textContent='Essensausgabe: '+(!m?
-   'Warmes Essen gibt es 6-10 Uhr (Fr\u00fchst\u00fcck), 11-14 Uhr (Mittagessen) und 17-21 Uhr (Abendessen).':
-   (hunger>=90?'Du bist noch satt.':'Dein '+m.name+' hattest du heute schon.'))+' Das Kantinenangebot ist offen.';
+  if(!restocked)msg.textContent=hint;
   return;
  }
  takeDaily('meal_'+m.key);mealTray=m.key;
