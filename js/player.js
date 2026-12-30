@@ -29,15 +29,18 @@ function uiOpen(){
   readerOpen||mapOpen)
 }
 function stopPlayer(){keys={};moving=false;walkT=0;}
+function closeWindows(){
+  invOpen=false;invDrag=null;invGrab=-1;invInspect=false;
+  missionOpen=false;reportModalData=null;storageOpen=null;termOpen=null;statsOpen=false;readerOpen=null;
+  mapOpen=false;dlg=null;if(canteenOpen)closeCanteen();
+}
 // Jonas und seine Fenster in einem neuen Lauf.
 function resetPlayerState(){
   player={x:SPAWN.x,y:SPAWN.y};face='down';stopPlayer();talked.clear();
   health=100;stamina=100;hunger=85;thirst=85;fatigue=0;fatigueLvl=0;injuries=[];fitness=0;
   reputation=0;rank='Recruit';worldMinutes=8*60;stats=defaultStats();
   leonBond=85;leonMemoryFlags={firstMeeting:true,mapTraining:false};
-  invOpen=false;invSel=0;invDrag=null;invGrab=-1;invInspect=false;
-  missionOpen=false;missionSel=0;missionScroll=0;reportModalData=null;
-  storageOpen=null;termOpen=null;statsOpen=false;readerOpen=null;npcBubbles={};
+  closeWindows();invSel=0;missionTab=0;missionSel=0;missionScroll=0;npcBubbles={};
   sleepAnim=null;medWakeT=0;shoutCooldown=0;shoutEffectTimer=0;
   saveTimer=0;warnCooldown=0;drinkCooldown=0;
   libraryBookEntries=[];radioPlaying=false;radioTimer=0;radioNoteIndex=0;

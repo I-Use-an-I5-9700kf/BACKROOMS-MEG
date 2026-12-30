@@ -1012,6 +1012,7 @@ const btnContinue=document.getElementById('btnContinue'),continueSub=document.ge
 let eventsChoice=null;
 // Gewaehlter Wert fuer den Sichtfeld-Nebel, bis der Befehl greift. Danach zeigt fovFogPending die Vormerkung.
 let fovChoice=null;
+function eventsShown(){return eventsChoice===null?eventsEnabled:eventsChoice;}
 function fovShown(){return fovChoice!==null?fovChoice:(fovFogPending!==null?fovFogPending:fovFog);}
 function setOnOff(id,on){document.getElementById(id).textContent=on?'AN':'AUS';}
 function refreshMenuButtons(){
@@ -1029,7 +1030,7 @@ function refreshMenuButtons(){
   setOnOff('btnToggleSound',soundEnabled);
   setOnOff('btnToggleMusic',musicEnabled);
   document.getElementById('btnMusicVol').textContent=Math.round(musicVol*100)+'%';
-  setOnOff('btnToggleEvents',eventsChoice===null?eventsEnabled:eventsChoice);
+  setOnOff('btnToggleEvents',eventsShown());
   setOnOff('btnToggleFov',fv);
   document.getElementById('fovNote').textContent=fv!==fovFog?'(ab der n\u00e4chsten Mission, in der Basis)':'';
   setOnOff('btnToggleHD',hdGraphicsEnabled);
@@ -1087,7 +1088,9 @@ document.getElementById('confirmNewGameNo').onclick=()=>{
 };
 // Jeder neue Lauf bekommt eine eigene Welt. Seed und Zufallsstart entstehen hier und reisen im Befehl mit.
 function randomWorldSeed(){return Math.floor(100000+Math.random()*900000);}
-function newRunCommand(){return {t:'reset',seed:randomWorldSeed(),rng:Math.floor(Math.random()*0x7fffffff)};}
+function newRunCommand(){
+  return {t:'reset',seed:randomWorldSeed(),rng:Math.floor(Math.random()*0x7fffffff),events:eventsShown(),fov:fovShown()};
+}
 document.getElementById('confirmNewGameYes').onclick=()=>{
   ensureAudio();playSfx('interact');
   newGameConfirm.classList.add('hidden');
@@ -1144,7 +1147,7 @@ document.getElementById('btnCloseCanteen').onclick=()=>queueCommand({t:'canteenC
 document.getElementById('btnSettings').onclick=()=>{ensureAudio();playSfx('menu');showSettings(true);};
 document.getElementById('btnBackMenu').onclick=()=>{playSfx('menu');showSettings(false);};
 // Lokale Einstellungen gehoeren nicht zur Simulation: sie wirken sofort und stehen im Spielstand.
-function settingChanged(){refreshMenuButtons();if(started)save();}
+function settingChanged(){refreshMenuButtons();if(started)saveWhenClosed();}
 document.getElementById('btnToggleSound').onclick=()=>{
   soundEnabled=!soundEnabled;
   if(soundEnabled){ensureAudio();playSfx('menu');}
@@ -1163,7 +1166,7 @@ document.getElementById('btnMusicVol').onclick=()=>{
 // Zufallsereignisse und Sichtfeld-Nebel gehoeren zur Simulation: die Aenderung wirkt erst als Befehl im naechsten Schritt.
 // Bis dahin zeigt der Knopf den gewaehlten Wert.
 document.getElementById('btnToggleEvents').onclick=()=>{
-  eventsChoice=!(eventsChoice===null?eventsEnabled:eventsChoice);queueCommand({t:'events',v:eventsChoice});
+  eventsChoice=!eventsShown();queueCommand({t:'events',v:eventsChoice});
   playSfx('menu');refreshMenuButtons();
 };
 document.getElementById('btnToggleFov').onclick=()=>{

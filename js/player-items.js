@@ -680,10 +680,9 @@ function applyItemUse(id){
       openReader('FELDNOTIZEN \u00b7 JONAS',journalLines());
       return {consume:false,text:'Du bl\u00e4tterst durch deine Feldnotizen.',sfx:'menu'};
     case 'karte_level0':{
-      let n=0;
-      for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)if(MAP0[y][x]!=='#'&&!exploredTiles.has(x+','+y)){
-        exploredTiles.add(x+','+y);n++;
-      }
+      const fresh=[];
+      for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)if(MAP0[y][x]!=='#')markExplored(exploredTiles,x+','+y,'level0',fresh);
+      const n=fresh.length;fillWallPockets('level0',fresh);
       return {
         consume:false,
         text:n?

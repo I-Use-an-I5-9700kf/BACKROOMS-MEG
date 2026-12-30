@@ -553,7 +553,7 @@ function resetStoryState(){
   chapter4PoolStartCount=null;chapter4FunStartCount=null;
   mState=defaultMState();expStats=defaultExpStats();expeditionConfig.targetLevel='level0';lastExpeditionReport=null;
   resetMessages();megSurveyReports.clear();sideQuests={};
-  radioBanner=null;dlg=null;
+  radioBanner=null;
   eventCooldown=EVENT_MIN_GAP_S;baseEventCooldown=240;flickerBoost=0;robertOilChangeEventTimer=0;
 }
 

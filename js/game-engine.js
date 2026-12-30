@@ -38,7 +38,7 @@ function createRng(seed){
 /* SIMULATIONSSCHRITT: FESTER 60-HZ-TAKT, NACHHOLEN DER BILDZEIT */
 // Hinter Hauptmenue und Einfuehrung steht die Simulation still; die Schrittzahl laeuft dann nicht weiter.
 function simPaused(){return !mainMenu.classList.contains('hidden')||!introModal.classList.contains('hidden');}
-// Ein Spielstand zeigt immer das Ende eines Schritts ohne offenes Fenster und ohne Garagenfahrt:
+// Ein Spielstand zeigt immer das Ende eines Schritts ohne offenes Fenster:
 // save() im Schritt merkt nur vor, geschrieben wird am Ende des ersten passenden Schritts.
 let simInTick=false,saveWanted=false;
 function simStep(){
@@ -56,7 +56,7 @@ function simStep(){
     updateGarageParking();updateFovSetting();
     simTick++;
   }finally{simInTick=false;}
-  if(saveWanted&&!uiOpen()&&!garageReturnPending)save();
+  if(saveWanted&&!uiOpen())save();
 }
 let simAcc=0,prevPX=0,prevPY=0,prevZone='';
 // Holt die vergangene Bildzeit in festen Schritten nach.
@@ -451,8 +451,9 @@ function loadSaveHideouts(s){
 // Der Spielstand traegt den ganzen Simulationszustand: gleicher Stand plus gleiche Befehle ergibt
 // nach dem Laden denselben Ablauf. Gespeichert werden nur Laufzeitfelder, keine Stammdaten
 // (Name, Rolle, Tagesablauf, Wegpunkte), damit spaetere Aenderungen daran wirken.
-// Spielstaende aus der Simulation entstehen darum nur am Ende eines Schritts ohne offenes Fenster,
-// Dialog oder Garagenfahrt (simStep). Nur Verlassen oder Verbergen der Seite und das Hauptmenue speichern sofort.
+// Offene Fenster stehen nicht darin: Spielstaende aus der Simulation entstehen nur am Ende eines Schritts
+// ohne offenes Fenster (simStep). Nur das Hauptmenue und das Verlassen oder Verbergen der Seite speichern sofort;
+// der start-Befehl schliesst danach alle Fenster, auf jeder Maschine.
 const ENTITY_FIELDS=['x','y','dir','lastDir','walkT','moving','path','repathTimer','noPath','blockedT','stuckT',
   'farSimTimer','socialHold','actKind','currentAct','currentLoc','writing','writeTimer','alertedTimer','fleeingBacteria',
   'tranqAmmo','tranqCooldown','hp','attackCd','swingT','retreatT','wpIdx','active','spawnCooldown','despawnTimer',
@@ -508,7 +509,8 @@ function simStateForSave(){
     })),
     timers,npcSocialCooldowns:{...npcSocialCooldowns},npcBubbles,
     keys:{...keys},face,moving,suppressClick,radioBanner,fovDir:[fovDirX,fovDirY],
-    seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY],invSel,sleepAnim
+    seat:seat&&{x:seat.x,y:seat.y},eatT,kart:[kartV,kartMX,kartMY],
+    garageRide:garageReturnPending?garageBlinkStarted:null,invSel,missionTab,sleepAnim
   };
 }
 function loadSimState(s){
@@ -534,6 +536,7 @@ function loadSimState(s){
       kartV=clamp(k[0],0,KART_FAST_MPS);kartMX=k[1];kartMY=k[2];
     }
     else{kartV=0;kartMX=0;kartMY=0;}
+    if(kartMode&&worldZone==='level0'&&Number.isFinite(st.garageRide)){garageReturnPending=true;garageBlinkStarted=st.garageRide;}
   });
   loadPart(()=>{if(Array.isArray(st.doors))for(const ds of st.doors)restoreEntity(doors.find(d=>d.id===ds.id),ds);});
   loadPart(()=>{
@@ -565,6 +568,7 @@ function loadSimState(s){
     radioTimer=num('radioTimer',radioTimer);
   });
   loadPart(()=>{
+    if(st.missionTab===1)missionTab=1;
     const v=st.invSel;
     if(Number.isInteger(v)&&(v>=0&&v<invCapacity()||v>=100&&v<100+EQUIP_SLOTS.length))invSel=v;
   });
@@ -606,6 +610,8 @@ function loadSimState(s){
 }
 
 /* SPEICHERZEITPUNKTE: SEKTOR-ERWEITERUNG UND VERLASSEN DER SEITE */
+// Ausserhalb eines Schritts: sofort speichern, bei offenem Fenster erst nach dem Schliessen.
+function saveWhenClosed(){if(uiOpen())saveWanted=true;else save();}
 // Weltsektoren werden ausserhalb des kritischen Bewegungsframes gespeichert.
 let expansionSaveQueued=false;
 function scheduleExpansionSave(){
@@ -614,7 +620,7 @@ function scheduleExpansionSave(){
   const flush=()=>{
     if(!expansionSaveQueued)return;
     expansionSaveQueued=false;
-    if(uiOpen()||garageReturnPending)saveWanted=true;else save();
+    saveWhenClosed();
   };
   if(typeof requestIdleCallback==='function')requestIdleCallback(flush,{timeout:1800});
   else setTimeout(flush,500);
@@ -661,13 +667,15 @@ function backupBeforeReset(){
 }
 // Neuer Lauf, als Befehl im Simulationsschritt. Weltseed und Zufallsstart kommen aus dem Befehl.
 // Noch wartende Befehle behalten ihren Abstand zum neuen Schritt 0.
-function resetGameState(newSeed,rngSeed){
+function resetGameState(cmd){
   safeRemoveItem(SAVE_KEY);
-  // Die Seeds kommen mit dem reset-Befehl; ohne sie bleibt der Lauf deterministisch (alter Weltseed, Zufallsseed 0).
-  if(typeof newSeed==='number')worldSeed=newSeed;
+  // Seeds, Zufallsereignisse und Sichtfeld-Nebel kommen mit dem reset-Befehl, damit der neue Lauf ueberall gleich beginnt.
+  if(typeof cmd.seed==='number')worldSeed=cmd.seed;
+  if(typeof cmd.events==='boolean')eventsEnabled=cmd.events;
+  if(typeof cmd.fov==='boolean')fovFogPending=cmd.fov;
   for(const e of commandQueue)e.tick=Math.max(0,e.tick-simTick);
   // Jeder neue Lauf bekommt eigene Zufallsfolgen; der Zustand liegt im Spielstand, Mitspieler laden ihn von dort.
-  simTick=0;seedSimRng(worldSeed^(typeof rngSeed==='number'?rngSeed:0));
+  simTick=0;seedSimRng(worldSeed^(typeof cmd.rng==='number'?cmd.rng:0));
   // Jede Datei setzt ihren Zustand selbst zurueck. Vorrat und Nachrichten brauchen Weltseed und Spielzeit von davor.
   restoreEntityBase();
   resetWorldState();resetPlayerState();resetNpcState();resetItemState();resetStoryState();
@@ -675,14 +683,14 @@ function resetGameState(newSeed,rngSeed){
   syncProfileUI();updateObjectivePanel();
   setAreaText('M.E.G. BASIS \u00b7 HAUPTKORRIDOR');
   msg.textContent='Neuer Einsatz gestartet (Seed '+worldSeed+
- '). Leon erwartet dich im Quartier. Die Kantine hat eine frische Tagesration.';
+    '). Leon erwartet dich im Quartier. Die Kantine hat eine frische Tagesration.';
   save();
 }
 // Spielbeginn oder Fortsetzen, als Befehl im Simulationsschritt.
 // Gehaltene Tasten aus dem Spielstand oder von vor der Pause gelten nicht mehr:
 // sonst laeuft Jonas nach dem Laden weiter.
 function startSession(resume){
-  started=true;stopPlayer();
+  started=true;stopPlayer();closeWindows();
   if(resume){checkMissionProgress();if(worldZone==='level0'||worldZone==='poolrooms')updateFov();}
   save();
 }

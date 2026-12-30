@@ -125,7 +125,7 @@ function runCommand(cmd){
   else if(cmd.t==='pause')started=false;
   else if(cmd.t==='fov')chooseFovFog(!!cmd.v);
   else if(cmd.t==='reset'){
-    resetGameState(cmd.seed,cmd.rng);
+    resetGameState(cmd);
     if(typeof cmd.note==='string')msg.textContent=cmd.note;
   }
   cmdText=null;

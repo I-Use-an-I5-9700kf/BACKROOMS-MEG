@@ -73,7 +73,8 @@ New code must keep it that way:
 
 - Input reaches the game only as commands.
   DOM handlers call `queueCommand()`. `runCommand()` applies them at the start of a tick.
-  Menu buttons too: `start`, `pause`, `reset` (seeds travel in the command), `events`, `canteenClose`.
+  Menu buttons too: `start`, `pause`, `reset` (seeds, `events` and `fov` travel in the command), `events`, `fov`,
+  `canteen`, `canteenClose`. `start` closes all windows: open windows are not in the save.
 - The save holds the whole sim state (`simState`): runtime fields of characters and doors,
   timers, held keys. A new sim variable goes into `simStateForSave()` and `loadSimState()`,
   a new runtime field of a character into `ENTITY_FIELDS`. Static data (names, schedules) stays out.
@@ -85,7 +86,7 @@ New code must keep it that way:
 - Distances: `hyp(x,y)`, never `Math.hypot`.
   No `Math.sin`, `cos`, `atan2`, `exp` or `pow` in game logic. Browsers round them differently.
 - Game logic never reads the camera (`camX`, `camY`), the DOM or local settings.
-  `eventsEnabled` is the one setting that changes the game. It also travels as a command.
+  `eventsEnabled` and `fovFog` are the two settings that change the game. They also travel as commands.
 - The simulation pauses while the main menu or the intro is open.
 
 ## Keep it lean
