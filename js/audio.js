@@ -1,6 +1,8 @@
 /* WEB-AUDIO SOUND- & ATMOSPHAEREN-SYSTEM */
 let soundEnabled=true,musicEnabled=true,musicVol=0.7,audioCtx=null,ambTimer=0;
 let radioPlaying=false,radioTimer=0,radioNoteIndex=0;
+// Das Quartier-Radio ist bis RADIO_RANGE Felder weit zu hoeren.
+const RADIO_POS={x:4.5,y:4.5},RADIO_RANGE=9;
 let musicNodes=null,musicZone=null,musicGain=null;
 
 function ensureAudio(){
@@ -275,7 +277,7 @@ else if(kind==='drip')playTone(1250+Math.random()*500,0.09,'sine',0.018,-600);
 function updateAmbient(dt){
 if(!started)return;
 // Das Radio laeuft unabhaengig von den Ton-Einstellungen weiter; nur das Abspielen haengt an ihnen.
-if(radioPlaying&&worldZone==='base'&&hyp(player.x-4.5,player.y-4.5)<9){
+if(radioPlaying&&worldZone==='base'&&hyp(player.x-RADIO_POS.x,player.y-RADIO_POS.y)<RADIO_RANGE){
  radioTimer-=dt/1000;
  if(radioTimer<=0){
   const melody=[392,440,523.25,587.33,523.25,440,392,329.63,349.23,392,440,392,329.63,293.66,329.63,392];

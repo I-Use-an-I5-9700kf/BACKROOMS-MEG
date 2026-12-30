@@ -61,7 +61,7 @@ ctx.restore();
 function renderCanteen(){
  const list=document.getElementById('canteenList');
  const day=dayNumber();
- document.getElementById('canteenDayLabel').textContent='Lieferung \u00b7 Tag '+String(day).padStart(2,'0');
+ document.getElementById('canteenDayLabel').textContent='Lieferung \u00b7 Tag '+pad2(day);
  list.innerHTML='';
  const entries=Object.entries(canteenStock).filter(([,qty])=>qty>0);
  if(!entries.length){list.innerHTML='<p>Die heutige Lieferung ist bereits vollst\u00e4ndig ausgegeben.</p>';return;}
@@ -81,6 +81,10 @@ function renderCanteen(){
 
 /* HUD-ABGLEICH: WERTE, RANG, UHRZEIT & ZIEL */
 // Nur schreiben, was sich geaendert hat: jede Schreibung loest im Browser Layout und Neuzeichnen aus.
+function pad2(n){return String(n).padStart(2,'0');}
+// Zonennamen: lang fuer Seitenleiste und Kartenarchiv, kurz fuer Listen.
+const ZONE_TITLE={base:'M.E.G. BASIS',level0:'LEVEL 0',poolrooms:'LEVEL 37 \u00b7 POOLROOMS',fun:'LEVEL FUN'};
+const ZONE_SHORT={base:'M.E.G.-Basis',level0:'Level 0',poolrooms:'Level 37',fun:'Level Fun'};
 function setText(el,v){if(el&&el.textContent!==v)el.textContent=v;}
 function setStyle(el,prop,v){
  if(!el)return;
@@ -102,9 +106,8 @@ setStyle(hudFatigueBarEl,'width',Math.round(100-fatigue)+'%');
  hudStat(hudRefs.hunger,hu,hu<25?'#d97854':'#d6a868');
  hudStat(hudRefs.thirst,th,th<25?'#d96868':'#6ba8d6');
  setText(leonBondVal,Math.round(leonBond)+' / 100');
- setText(sideDay,'TAG '+String(dayNumber()).padStart(2,'0'));
- const zoneNames={base:'M.E.G. BASIS',level0:'LEVEL 0',poolrooms:'LEVEL 37 \u00b7 POOLROOMS',fun:'LEVEL FUN'};
- setText(sideZone,zoneNames[worldZone]||'UNBEKANNT');
+ setText(sideDay,'TAG '+pad2(dayNumber()));
+ setText(sideZone,ZONE_TITLE[worldZone]);
  const mapped=fogZone()?exploredSetOf(worldZone).size:0;
  setText(sideExplored,mapped.toLocaleString('de-DE')+' FELDER');
  const bond=Math.max(0,Math.min(100,Math.round(leonBond)));
@@ -127,9 +130,9 @@ const nextR=RANKS[curIdx+1];
 setText(rankHint,nextR?(nextR.id+' ('+nextR.minRep+' Pkt.)'):'H\u00f6chster Rang erreicht');
 
 const day=dayNumber();
-const hh=String(Math.floor((worldMinutes%1440)/60)).padStart(2,'0');
-const mm=String(Math.floor(worldMinutes%60)).padStart(2,'0');
-setText(clockEl,'TAG '+String(day).padStart(2,'0')+' \u00b7 '+hh+':'+mm+' ('+getDayPhase().label+')');
+const hh=pad2(Math.floor((worldMinutes%1440)/60));
+const mm=pad2(Math.floor(worldMinutes%60));
+setText(clockEl,'TAG '+pad2(day)+' \u00b7 '+hh+':'+mm+' ('+getDayPhase().label+')');
 }
 
 let lastObj='';
@@ -150,7 +153,7 @@ const nextStep=m.steps.find(st=>!st.done(mState));
 setObj('<b>'+m.title+'</b><br>'+(nextStep?nextStep.label:'Bereit zum Abschluss'));
 }
 
-/* UEBERBLENDUNGEN, WELTKARTE & UI-ZEICHNUNG */
+/* UEBERBLENDUNGEN: GARAGENFAHRT & AUFWACHEN */
 function drawGarageBlinkOverlay(){
 if(!garageReturnPending)return;
 const t=(simNow()-garageBlinkStarted)/1000;if(t>=0.72)return;
@@ -173,20 +176,16 @@ else if(t<1.34)alpha=0.82*(1-(t-1.18)/0.16);
 else if(t<1.52)alpha=0.72*(1-(t-1.34)/0.18);
 else if(t<1.70)alpha=0.72*(1-(t-1.52)/0.18);
 else if(t<2.0)alpha=0.12*(1-(t-1.70)/0.30);
-if(alpha>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+Math.max(0,alpha)+')';ctx.fillRect(0,0,800,520);ctx.restore();}
+if(alpha>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+alpha+')';ctx.fillRect(0,0,800,520);ctx.restore();}
 }
 
+/* WELTKARTE (M) */
 const worldMapCache={key:'',cv:document.createElement('canvas')};
 function worldMapLayer(g,set){
  const key=worldZone+'|'+g.w+'x'+g.h+'|'+set.size+'|'+poolShiftCount+'|'+worldSeed;
  if(worldMapCache.key!==key){
-  const cv=worldMapCache.cv;cv.width=g.w;cv.height=g.h;
-  const gg=cv.getContext('2d'),img=gg.createImageData(g.w,g.h),d=img.data;
-  for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++){
-   const c=!set.has(x+','+y)?0x101512:(g.rows[y][x]==='#'?0x77704b:0xc9be7d),i=(y*g.w+x)*4;
-   d[i]=c>>16&255;d[i+1]=c>>8&255;d[i+2]=c&255;d[i+3]=255;
-  }
-  gg.putImageData(img,0,0);worldMapCache.key=key;
+  paintTiles(worldMapCache.cv,g.w,g.h,(x,y)=>!set.has(x+','+y)?0x101512:(g.rows[y][x]==='#'?0x77704b:0xc9be7d));
+  worldMapCache.key=key;
  }
  return worldMapCache.cv;
 }
@@ -196,9 +195,7 @@ function drawWorldMap(){
  const {scale,ox,oy}=worldMapGeom(g);
  ctx.save();ctx.fillStyle='rgba(4,8,7,.98)';ctx.fillRect(0,0,800,520);
  ctx.fillStyle='#d9e7d5';ctx.font='bold 17px system-ui';
- ctx.fillText('M.E.G. KARTENARCHIV \u00b7 '+(worldZone==='level0'?'LEVEL 0':
-  worldZone==='poolrooms'?'LEVEL 37 \u00b7 POOLROOMS':
-  'LEVEL FUN'),24,30);
+ ctx.fillText('M.E.G. KARTENARCHIV \u00b7 '+ZONE_TITLE[worldZone],24,30);
  ctx.fillStyle='#9eafa1';ctx.font='11px system-ui';
  ctx.fillText('Klick: Marker setzen \u00b7 Shift + Klick: Marker entfernen \u00b7 M / Esc: schlie\u00dfen',24,46);
  ctx.fillStyle='#101710';ctx.fillRect(ox-2,oy-2,g.w*scale+4,g.h*scale+4);
@@ -237,6 +234,8 @@ function drawWorldMap(){
  ctx.fillText('Orange = eigene Marker \u00b7 T\u00fcrkis = du \u00b7 Dunkel = unerforscht',24,490);
  ctx.restore();
 }
+
+/* UI-ZEICHNUNG: REIHENFOLGE ALLER ANZEIGEN UEBER DEM SPIELBILD */
 function drawUI(){
 drawLevel0Compass();
 drawMini();drawRadioBanner();drawDialog();drawInventory();drawMissionLog();drawExpeditionReport();drawHotbar();
@@ -390,6 +389,7 @@ function drawPanel(px,py,pw,ph,title,hint,hintColor='#9eafa1'){
  ctx.fillStyle=hintColor;ctx.font='12px system-ui';
  ctx.textAlign='right';ctx.fillText(hint,px+pw-16,py+24);ctx.textAlign='left';
 }
+function isDragged(area,i){return invDrag&&invDrag.started&&invDrag.area===area&&invDrag.idx===i;}
 function drawSlotBox(r,s,sel,label,dim){
  ctx.fillStyle=sel?'#2d4232':'#17221b';ctx.fillRect(r.x,r.y,r.w,r.h);
  ctx.strokeStyle=sel?'#f0e9b2':'#3b5242';ctx.lineWidth=sel?2:1.5;ctx.strokeRect(r.x,r.y,r.w,r.h);
@@ -444,15 +444,13 @@ drawPanel(u.px,u.py,u.pw,u.ph,
 
 const cap=invCapacity();
 for(let i=0;i<cap;i++){
- const dragging=invDrag&&invDrag.started&&invDrag.area==='inv'&&invDrag.idx===i;
- drawSlotBox(invSlotRect(i),invSlots[i],i===invSel||i===invGrab,String(i+1),dragging||i===invGrab);
+ drawSlotBox(invSlotRect(i),invSlots[i],i===invSel||i===invGrab,String(i+1),isDragged('inv',i)||i===invGrab);
 }
 const eq0=eqSlotRect(0);
 ctx.fillStyle='#b8d49b';ctx.font='bold 11px system-ui';ctx.fillText('AUSR\u00dcSTUNG (F)',eq0.x,eq0.y-7);
 EQUIP_SLOTS.forEach((sl,i)=>{
  const r=eqSlotRect(i);
- drawSlotBox(r,equipment[sl.id]?{id:equipment[sl.id],n:1}:null,invSel===100+i,'',
-  invDrag&&invDrag.started&&invDrag.area==='eq'&&invDrag.idx===i);
+ drawSlotBox(r,equipment[sl.id]?{id:equipment[sl.id],n:1}:null,invSel===100+i,'',isDragged('eq',i));
  ctx.fillStyle='#9eafa1';ctx.font='9.5px system-ui';
  ctx.textAlign='center';ctx.fillText(sl.name,r.x+r.w/2,r.y+r.h+11);ctx.textAlign='left';
 });
@@ -502,12 +500,10 @@ function drawStorage(){
  ctx.fillStyle=storageOpen.side===1?'#f0e9b2':'#9eafa1';
  ctx.fillText(def.name.toUpperCase()+' ('+st.filter(Boolean).length+'/'+def.cap+')',u.px+u.pw/2+10,u.py+58);
  for(let i=0;i<invCapacity();i++){
-  const dragging=invDrag&&invDrag.started&&invDrag.area==='inv'&&invDrag.idx===i;
-  drawSlotBox(stSlotRect(0,i),invSlots[i],storageOpen.side===0&&storageOpen.sel===i,'',dragging);
+  drawSlotBox(stSlotRect(0,i),invSlots[i],storageOpen.side===0&&storageOpen.sel===i,'',isDragged('inv',i));
  }
  for(let i=0;i<def.cap;i++){
-  const dragging=invDrag&&invDrag.started&&invDrag.area==='store'&&invDrag.idx===i;
-  drawSlotBox(stSlotRect(1,i),st[i],storageOpen.side===1&&storageOpen.sel===i,'',dragging);
+  drawSlotBox(stSlotRect(1,i),st[i],storageOpen.side===1&&storageOpen.sel===i,'',isDragged('store',i));
  }
  const iy=u.py+u.ph-128;
  ctx.fillStyle='#141d17';ctx.fillRect(u.px+20,iy,u.pw-40,108);
@@ -529,7 +525,7 @@ function drawStorage(){
  ctx.lineWidth=1;
 }
 
-/* M.E.G.-TERMINAL: NACHRICHTEN, MISSIONEN, BASIS, PERSONAL, TECHNIK */
+/* M.E.G.-TERMINAL: NACHRICHTEN, MISSIONEN, BASIS, PERSONAL, TECHNIK, FELD OPS */
 const TERM_TABS=['NACHRICHTEN','MISSIONEN','BASIS','PERSONAL','TECHNIK','FELD OPS'];
 function termLines(tab){
  const L=[];
@@ -546,7 +542,7 @@ function termLines(tab){
   L.push('','Abgeschlossen: '+completedMissions.size+'/'+MISSIONS.length+' Hauptmissionen.');
  }else if(tab===2){
   const day=dayNumber();
-  L.push('BASISSTATUS \u00b7 TAG '+String(day).padStart(2,'0')+' \u00b7 '+getDayPhase().label,
+  L.push('BASISSTATUS \u00b7 TAG '+pad2(day)+' \u00b7 '+getDayPhase().label,
    'Energieversorgung: stabil \u00b7 Luftfilter: '+(dailyCount('filterWarn')?'Wartung empfohlen':'in Ordnung'));
   L.push('Kantine: '+Object.values(canteenStock).reduce((a,b)=>a+b,0)+' Rationen in der heutigen Lieferung.');
   L.push('','LAGERBEST\u00c4NDE:');
@@ -581,12 +577,11 @@ function termLines(tab){
    'FELDTEAM-BERICHTE:');
   const reports=megMessages.filter(m=>/Feldteam|Trupp 37|Trupp Fun/.test(m.from));
   if(!reports.length)L.push('Noch keine zus\u00e4tzlichen Feldberichte eingegangen.');
-  reports.slice(0,8).forEach(m=>L.push('T'+String(m.day).padStart(2,'0')+' \u00b7 '+m.from+': '+m.subject));
+  reports.slice(0,8).forEach(m=>L.push('T'+pad2(m.day)+' \u00b7 '+m.from+': '+m.subject));
   L.push('','BEKANNTE NOTRATIONS-PUNKTE:');
   WORLD_PICKUPS.filter(p=>p.crate).forEach(p=>{
-   const zone=p.zone==='level0'?'Level 0':p.zone==='poolrooms'?'Level 37':'Level Fun';
    const q=placedPickup(p);
-   L.push(zone+' \u00b7 '+sectorName(q.x,q.y)+(collected.has(p.uid)?' \u00b7 geleert':''));
+   L.push(ZONE_SHORT[p.zone]+' \u00b7 '+sectorName(q.x,q.y)+(collected.has(p.uid)?' \u00b7 geleert':''));
   });
   L.push('','Hinweis: Versorgungspunkte sind begrenzt. Bereits gepl\u00fcnderte Kisten bleiben leer.');
  }
@@ -619,7 +614,7 @@ function drawTerminal(){
   if(termOpen.detail){
    const m=megMessages[termOpen.sel];
    ctx.fillStyle='#c8ffd0';ctx.font='bold 13px monospace';
-   ctx.fillText('VON: '+m.from+' \u00b7 TAG '+String(m.day).padStart(2,'0'),cx,cy+10);
+   ctx.fillText('VON: '+m.from+' \u00b7 TAG '+pad2(m.day),cx,cy+10);
    ctx.fillText('BETREFF: '+m.subject,cx,cy+30);
    ctx.fillStyle='#9ee6a6';ctx.font='12.5px monospace';
    wrapText(m.body,cw).slice(0,16).forEach((l,i)=>ctx.fillText(l,cx,cy+60+i*19));
@@ -632,7 +627,7 @@ function drawTerminal(){
    if(sel){ctx.fillStyle='#1f5a2c';ctx.fillRect(cx-4,y-14,cw+8,20);}
    ctx.fillStyle=m.read?'#6fbf7a':'#e6ffe9';ctx.font=(m.read?'':'bold ')+'12.5px monospace';
    ctx.fillText(
-    (m.read?'  ':'\u25cf ')+'T'+String(m.day).padStart(2,'0')+'  '+m.from.padEnd(10,' ').slice(0,10)+'  '+m.subject,
+    (m.read?'  ':'\u25cf ')+'T'+pad2(m.day)+'  '+m.from.padEnd(10,' ').slice(0,10)+'  '+m.subject,
     cx,y);
   });
   return;
@@ -651,15 +646,13 @@ function drawTerminal(){
 /* STATISTIKSEITE (K) & LESEANSICHT */
 function fmtTime(sec){
  const s=Math.floor(sec),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
- return h+' h '+String(m).padStart(2,'0')+' min'
+ return h+' h '+pad2(m)+' min'
 }
 function drawStatsPage(){
  if(!statsOpen)return;
  const px=110,py=40,pw=580,ph=440;
  drawPanel(px,py,pw,ph,'EINSATZPROTOKOLL \u00b7 STATISTIK','K / Esc: Schlie\u00dfen');
- const lvl=stats.levelsVisited.map(z=>({
-  base:'M.E.G.-Basis',level0:'Level 0',poolrooms:'Level 37',fun:'Level Fun'
- }[z])).join(', ');
+ const lvl=stats.levelsVisited.map(z=>ZONE_SHORT[z]).join(', ');
  const sqDone=SIDE_QUESTS.filter(q=>sideQuests[q.id]&&sideQuests[q.id].done).length;
  const rows=[
   ['Spielzeit',fmtTime(stats.playSeconds)],
@@ -881,28 +874,29 @@ ctx.fillText('[E / Enter / Esc: Bericht schlie\u00dfen]',px+pw-20,py+ph-10);
 ctx.textAlign='left';ctx.lineWidth=1;
 }
 
-/* MINIKARTE / ERKUNDUNGSKARTE (BACTERIA BLEIBT VERBORGEN) */
+/* MINIKARTE (BACTERIA BLEIBT VERBORGEN) */
+// Malt ein Kartenbild mit einem Bildpunkt je Feld. colorAt(x,y) liefert die Farbe als 0xRRGGBB.
+function paintTiles(cv,w,h,colorAt){
+ cv.width=w;cv.height=h;
+ const g=cv.getContext('2d'),img=g.createImageData(w,h),d=img.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const c=colorAt(x,y),i=(y*w+x)*4;
+  d[i]=c>>16&255;d[i+1]=c>>8&255;d[i+2]=c&255;d[i+3]=255;
+ }
+ g.putImageData(img,0,0);
+}
 // Neue Erkundung wird gesammelt in die Minimap uebernommen, statt sie pro Tile neu zu rendern.
+// Die sichtbare Spielwelt bleibt fluessig: das Kartenbild entsteht hoechstens alle MINI_REBUILD_MS neu.
+const MINI_REBUILD_MS=500;
 let miniMapDirty=true,miniMapLastBuild=0;
 const miniCache={key:'',cv:document.createElement('canvas')};
 function miniLayer(w,h,key,colorAt){
- // Sichtbare Spielwelt bleibt fluessig; Karten-Updates werden auf 2x pro Sekunde begrenzt.
- const now=performance.now(),keyChanged=miniCache.key!==key;
- if(keyChanged||(miniMapDirty&&now-miniMapLastBuild>500)){
-  const cv=miniCache.cv;cv.width=w;cv.height=h;
-  const g=cv.getContext('2d'),img=g.createImageData(w,h),d=img.data;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const c=colorAt(x,y),i=(y*w+x)*4;
-   d[i]=c>>16&255;d[i+1]=c>>8&255;d[i+2]=c&255;d[i+3]=255;
-  }
-  g.putImageData(img,0,0);miniCache.key=key;miniMapDirty=false;miniMapLastBuild=now;
+ const now=performance.now();
+ if(miniCache.key!==key||(miniMapDirty&&now-miniMapLastBuild>MINI_REBUILD_MS)){
+  paintTiles(miniCache.cv,w,h,colorAt);
+  miniCache.key=key;miniMapDirty=false;miniMapLastBuild=now;
  }
  return miniCache.cv;
-}
-function blitMini(cv,mx,my,m){
- ctx.imageSmoothingEnabled=false;
- ctx.drawImage(cv,mx,my,cv.width*m,cv.height*m);
- ctx.imageSmoothingEnabled=true;
 }
 // Mit den endlosen Sektoren waechst die Karte;
 // die Minikarte zeigt hoechstens die Startgroesse als Fenster um den Spieler.
@@ -914,73 +908,73 @@ function miniView(w,h,vw,vh){
   cw,ch
  };
 }
-function blitMiniView(cv,v,mx,my,m){
- ctx.imageSmoothingEnabled=false;
- ctx.drawImage(cv,v.ox,v.oy,v.cw,v.ch,mx,my,v.cw*m,v.ch*m);
- ctx.imageSmoothingEnabled=true;
-}
 function inMiniView(v,x,y){return x>=v.ox&&y>=v.oy&&x<v.ox+v.cw&&y<v.oy+v.ch;}
+// Zeichnet Hintergrund und Kartenausschnitt oben rechts, m Bildpunkte je Feld.
+// Liefert den Ausschnitt v und den Bildpunkt ox,oy, an dem Feld 0,0 liegt.
+function drawMiniMap(layer,vw,vh,m,bg){
+ const v=miniView(layer.width,layer.height,vw,vh),mx=800-v.cw*m-10,my=10;
+ ctx.fillStyle=bg;ctx.fillRect(mx-4,my-4,v.cw*m+8,v.ch*m+8);
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(layer,v.ox,v.oy,v.cw,v.ch,mx,my,v.cw*m,v.ch*m);
+ ctx.imageSmoothingEnabled=true;
+ return {v,ox:mx-v.ox*m,oy:my-v.oy*m};
+}
+function miniPlayer(ox,oy,m){
+ ctx.fillStyle='#fff';ctx.fillRect(ox+Math.floor(player.x)*m-1,oy+Math.floor(player.y)*m-1,m+2,m+2);
+}
+// Rahmen um den Teil der Karte, den das Spielbild gerade zeigt.
+function miniCamFrame(ox,oy,m,color,w,h){
+ ctx.strokeStyle=color;ctx.lineWidth=1;
+ ctx.strokeRect(ox+camX/tile*m,oy+camY/tile*m,Math.min(w,20)*m,Math.min(h,13)*m);
+}
 function drawMini(){
-if(worldZone==='fun'){
-const m=3,v=miniView(WF,HF,44,30),mx=800-v.cw*m-10,my=10;
-ctx.fillStyle='rgba(25,12,28,.88)';ctx.fillRect(mx-4,my-4,v.cw*m+8,v.ch*m+8);
-blitMiniView(miniLayer(WF,HF,'fun|'+WF+'x'+HF+'|'+funExpansions,(x,y)=>!exploredFunTiles.has(x+','+y)?0x1a111c:
- (MAP_FUN[y][x]==='#'?0x49354e:0xd9a5d5)),v,mx,my,m);
-ctx.fillStyle='#fff';ctx.fillRect(mx+(Math.floor(player.x)-v.ox)*m-1,my+(Math.floor(player.y)-v.oy)*m-1,m+2,m+2);
-return;
-}
-if(worldZone==='poolrooms'){
-const m=2.8,v=miniView(WP,HP,56,36),mx=800-v.cw*m-10,my=10;
-ctx.fillStyle='rgba(10,24,28,.86)';ctx.fillRect(mx-4,my-4,v.cw*m+8,v.ch*m+8);
-blitMiniView(miniLayer(WP,HP,'pool|'+WP+'x'+HP+'|'+poolExpansions+'|'+poolShiftCount+'|'+worldSeed,(x,y)=>{
- if(!exploredPoolTiles.has(x+','+y))return 0x102226;
- const ch=MAP_POOL[y][x],d=poolDepth[y]?poolDepth[y][x]:0;
- return ch==='#'?0x668990:(ch==='L'?0xf0e9b2:(d===2?0x1d8ca6:(d===1?0x4ac2d6:0xcde8eb)));
-}),v,mx,my,m);
-ctx.fillStyle='#fff';ctx.fillRect(mx+(Math.floor(player.x)-v.ox)*m-1,my+(Math.floor(player.y)-v.oy)*m-1,m+2,m+2);
-ctx.strokeStyle='#9cf6ff';ctx.lineWidth=1;
-ctx.strokeRect(mx+(camX/tile-v.ox)*m,my+(camY/tile-v.oy)*m,Math.min(WP,20)*m,Math.min(HP,13)*m);
-return;
-}
-if(worldZone==='level0'){
-const m=2.3,v=miniView(W0,H0,72,46),mx=800-v.cw*m-10,my=10;
-ctx.fillStyle='rgba(14,16,10,.86)';ctx.fillRect(mx-4,my-4,v.cw*m+8,v.ch*m+8);
-blitMiniView(miniLayer(W0,H0,'l0|'+W0+'x'+H0+'|'+level0Expansions+'|'+worldSeed,(x,y)=>{
- if(!exploredTiles.has(x+','+y))return 0x1b1d14;
- const ch=MAP0[y][x];
- return ch==='#'?0x6b6236:
-  (ch==='R'?0x7ec487:
-  (ch==='P'?0x58d5e5:
-  (ch==='D'?0x9a8250:
-  (isDarkTile(x,y)?0x736c44:0xc9be7d))));
-}),v,mx,my,m);
-const ox=mx-v.ox*m,oy=my-v.oy*m;
-pitfalls.forEach(p=>{
-if(inMiniView(v,p.x,p.y)&&exploredTiles.has(p.x+','+p.y)){ctx.fillStyle='#d96848';ctx.fillRect(ox+p.x*m,oy+p.y*m,m,m);}
-});
-activePickups().forEach(p=>{
-const px=Math.floor(p.x),py=Math.floor(p.y);
-if(inMiniView(v,px,py)&&exploredTiles.has(px+','+py)){ctx.fillStyle='#fff3a8';ctx.fillRect(ox+px*m,oy+py*m,m,m);}
-});
-if(!markusAtBase&&inMiniView(v,Math.floor(markus.x),Math.floor(markus.y))&&
- (markusPing>0||exploredTiles.has(Math.floor(markus.x)+','+Math.floor(markus.y)))){
-const big=markusPing>0&&Math.floor(performance.now()/300)%2===0;
-ctx.fillStyle='#6be0b4';
-ctx.fillRect(ox+Math.floor(markus.x)*m-(big?2:0),oy+Math.floor(markus.y)*m-(big?2:0),m+1+(big?4:0),m+1+(big?4:0));
-}
-// Bacteria wird bewusst NICHT auf der Minimap/Erkundungskarte eingezeichnet
-ctx.fillStyle='#fff';ctx.fillRect(ox+Math.floor(player.x)*m-1,oy+Math.floor(player.y)*m-1,m+2,m+2);
-ctx.strokeStyle='#f0e9b2';ctx.lineWidth=1;
-ctx.strokeRect(ox+camX/tile*m,oy+camY/tile*m,Math.min(W0,20)*m,Math.min(H0,13)*m);
-return;
-}
-const m=3,mx=800-W*m-10,my=10;
-ctx.fillStyle='rgba(10,16,12,.78)';ctx.fillRect(mx-4,my-4,W*m+8,H*m+8);
-blitMini(miniLayer(W,H,'base',(x,y)=>map[y][x]==='#'?(doorAt(x,y)?0x9a6a35:0x4a5143):0x8d9279),mx,my,m);
-activePickups().forEach(p=>{ctx.fillStyle='#f0e9b2';ctx.fillRect(mx+Math.floor(p.x)*m,my+Math.floor(p.y)*m,m,m)});
-people.forEach(p=>{ctx.fillStyle=p.color;ctx.fillRect(mx+Math.floor(p.x)*m,my+Math.floor(p.y)*m,m,m)});
-ctx.fillStyle='#fff';ctx.fillRect(mx+Math.floor(player.x)*m-1,my+Math.floor(player.y)*m-1,m+2,m+2);
-ctx.strokeStyle='#f0e9b2';ctx.lineWidth=1;ctx.strokeRect(mx+camX/tile*m,my+camY/tile*m,20*m,13*m);
+ if(worldZone==='fun'){
+  const m=3,layer=miniLayer(WF,HF,'fun|'+WF+'x'+HF+'|'+funExpansions,(x,y)=>!exploredFunTiles.has(x+','+y)?0x1a111c:
+   (MAP_FUN[y][x]==='#'?0x49354e:0xd9a5d5));
+  const {ox,oy}=drawMiniMap(layer,44,30,m,'rgba(25,12,28,.88)');
+  miniPlayer(ox,oy,m);
+ }else if(worldZone==='poolrooms'){
+  const m=2.8,layer=miniLayer(WP,HP,'pool|'+WP+'x'+HP+'|'+poolExpansions+'|'+poolShiftCount+'|'+worldSeed,(x,y)=>{
+   if(!exploredPoolTiles.has(x+','+y))return 0x102226;
+   const ch=MAP_POOL[y][x],d=poolDepth[y]?poolDepth[y][x]:0;
+   return ch==='#'?0x668990:(ch==='L'?0xf0e9b2:(d===2?0x1d8ca6:(d===1?0x4ac2d6:0xcde8eb)));
+  });
+  const {ox,oy}=drawMiniMap(layer,56,36,m,'rgba(10,24,28,.86)');
+  miniPlayer(ox,oy,m);
+  miniCamFrame(ox,oy,m,'#9cf6ff',WP,HP);
+ }else if(worldZone==='level0'){
+  const m=2.3,layer=miniLayer(W0,H0,'l0|'+W0+'x'+H0+'|'+level0Expansions+'|'+worldSeed,(x,y)=>{
+   if(!exploredTiles.has(x+','+y))return 0x1b1d14;
+   const ch=MAP0[y][x];
+   return ch==='#'?0x6b6236:
+    (ch==='R'?0x7ec487:
+    (ch==='P'?0x58d5e5:
+    (ch==='D'?0x9a8250:
+    (isDarkTile(x,y)?0x736c44:0xc9be7d))));
+  });
+  const {v,ox,oy}=drawMiniMap(layer,72,46,m,'rgba(14,16,10,.86)');
+  const mark=(x,y,color)=>{
+   if(inMiniView(v,x,y)&&exploredTiles.has(x+','+y)){ctx.fillStyle=color;ctx.fillRect(ox+x*m,oy+y*m,m,m);}
+  };
+  pitfalls.forEach(p=>mark(p.x,p.y,'#d96848'));
+  activePickups().forEach(p=>mark(Math.floor(p.x),Math.floor(p.y),'#fff3a8'));
+  const kx=Math.floor(markus.x),ky=Math.floor(markus.y);
+  if(!markusAtBase&&inMiniView(v,kx,ky)&&(markusPing>0||exploredTiles.has(kx+','+ky))){
+   const big=markusPing>0&&Math.floor(performance.now()/300)%2===0;
+   ctx.fillStyle='#6be0b4';
+   ctx.fillRect(ox+kx*m-(big?2:0),oy+ky*m-(big?2:0),m+1+(big?4:0),m+1+(big?4:0));
+  }
+  // Bacteria wird bewusst NICHT auf der Minimap/Erkundungskarte eingezeichnet
+  miniPlayer(ox,oy,m);
+  miniCamFrame(ox,oy,m,'#f0e9b2',W0,H0);
+ }else{
+  const m=3,layer=miniLayer(W,H,'base',(x,y)=>map[y][x]==='#'?(doorAt(x,y)?0x9a6a35:0x4a5143):0x8d9279);
+  const {ox,oy}=drawMiniMap(layer,W,H,m,'rgba(10,16,12,.78)');
+  activePickups().forEach(p=>{ctx.fillStyle='#f0e9b2';ctx.fillRect(ox+Math.floor(p.x)*m,oy+Math.floor(p.y)*m,m,m)});
+  people.forEach(p=>{ctx.fillStyle=p.color;ctx.fillRect(ox+Math.floor(p.x)*m,oy+Math.floor(p.y)*m,m,m)});
+  miniPlayer(ox,oy,m);
+  miniCamFrame(ox,oy,m,'#f0e9b2',W,H);
+ }
 }
 
 /* SEITENLEISTEN-LAYOUT */
@@ -1226,7 +1220,7 @@ layoutSidePanels();
 // Funk-/Logbuchzeilen erscheinen kurz als Einblendung ueber dem Spielbild.
 const msgToast=document.getElementById('msgToast');let msgToastTimer=0;
 new MutationObserver(()=>{
- if(!msgToast||!started||dlg)return;
+ if(!started||dlg)return;
  msgToast.textContent=msg.textContent;msgToast.classList.add('show');
  clearTimeout(msgToastTimer);msgToastTimer=setTimeout(()=>msgToast.classList.remove('show'),5000);
 }).observe(msg,{childList:true,characterData:true,subtree:true});
