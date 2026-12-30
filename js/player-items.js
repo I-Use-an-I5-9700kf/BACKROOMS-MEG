@@ -504,7 +504,7 @@ function sitDown(p){
   if(d<bd){bd=d;best=s;}
  }
  if(!best){msg.textContent='Hier ist gerade kein Platz frei.';playSfx('menu');return;}
- seat={x:best.x,y:best.y,dir:best.dir};player={x:best.x,y:best.y};face=best.dir;keys={};moving=false;walkT=0;
+ seat={x:best.x,y:best.y,dir:best.dir};player={x:best.x,y:best.y};face=best.dir;stopPlayer();
  const m=MEALS.find(q=>q.key===mealTray);
  if(m){eatT=EAT_MS;msg.textContent='Jonas setzt sich und isst sein '+m.name+'\u2026';}
  else msg.textContent='Jonas setzt sich. E oder eine Laufrichtung: aufstehen.';
@@ -907,7 +907,7 @@ function openStorage(p){
  }
  if(def.trash&&!dailyCount('trash_'+def.id))storageContents[def.id]=slotsFromList([],def.cap);
  storageOpen={id:def.id,side:0,sel:0};
- invOpen=false;missionOpen=false;keys={};moving=false;walkT=0;
+ invOpen=false;missionOpen=false;stopPlayer();
  msg.textContent=def.name+' ge\u00f6ffnet ('+def.room+
   '). Enter: \u00fcbertragen \u00b7 Tab: Seite wechseln \u00b7 Esc: schlie\u00dfen.';
  playSfx('door');

@@ -26,6 +26,7 @@ function uiOpen(){
  return !!(dlg||invOpen||missionOpen||reportModalData||canteenOpen||storageOpen||termOpen||statsOpen||
   readerOpen||mapOpen)
 }
+function stopPlayer(){keys={};moving=false;walkT=0;}
 function faceDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
 function faceTo(fx,fy,tx,ty){return faceDir(tx-fx,ty-fy);}
 function headingOfFace(f){return ({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[f]||0;}
@@ -43,7 +44,7 @@ sleepAnim={
  bedX:spot.x,
  bedY:spot.y
 };
-keys={};moving=false;walkT=0;
+stopPlayer();
 playSfx('interact');
 msg.textContent='Jonas legt sich auf \u201e'+spot.name+'\u201c und schl\u00e4ft (+6 Stunden)\u2026';
 }
@@ -53,7 +54,7 @@ sleepAnim={
  timer:1.4,duration:1.4,minutes,nap:true,targetMinutes:worldMinutes+minutes,
  bedName:spot.name,bedX:spot.x,bedY:spot.y
 };
-keys={};moving=false;walkT=0;
+stopPlayer();
 playSfx('interact');
 msg.textContent='Jonas macht auf \u201e'+spot.name+'\u201c einen Power-Nap (+'+minutes+' Minuten)\u2026';
 }
@@ -310,7 +311,7 @@ if(interactKartOrPassage())return;
 const t=target(),vent=ventToHide(t);
 if(vent){
  playerHidden=true;hiddenVent={zone:vent.zone,x:vent.x,y:vent.y,id:vent.id};
- player.x=vent.x;player.y=vent.y;moving=false;walkT=0;keys={};
+ player.x=vent.x;player.y=vent.y;stopPlayer();
  msg.textContent='Du versteckst dich in der L\u00fcftungsklappe. Dr\u00fccke E, um wieder herauszukommen.';
  playSfx('interact');save();return;
 }
@@ -892,7 +893,7 @@ function useWorkbench(){
 function openTerminal(p){
  const unread=unreadCount();
  termOpen={name:p.name,tab:0,sel:0,detail:false,repair:p.name==='Lagemonitor'};
- keys={};moving=false;walkT=0;
+ stopPlayer();
  msg.textContent=p.name+': angemeldet als Jonas. '+unread+' ungelesene Nachricht(en).';
  playSfx('menu');
 }
@@ -930,5 +931,5 @@ function readerPagesFor(lines){
 }
 function openReader(title,lines){
  readerOpen={title,page:0,pages:readerPagesFor(lines)};
- keys={};moving=false;walkT=0;playSfx('menu');
+ stopPlayer();playSfx('menu');
 }

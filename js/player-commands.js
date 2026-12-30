@@ -100,7 +100,7 @@ function openMessages(){
   playSfx('menu');return;
  }
  termOpen={name:'Funkger\u00e4t \u00b7 Nachrichten',tab:0,sel:0,detail:false};
- keys={};moving=false;walkT=0;playSfx('radio');
+ stopPlayer();playSfx('radio');
 }
 
 /* BEFEHLE: VERTEILUNG AN DIE HANDLER */
@@ -168,7 +168,7 @@ if(k==='m'&&!e.repeat&&started&&!mapOpen&&!uiOpen()&&worldZone==='base'){
  playSfx('menu');return;
 }
 if(k==='m'&&!e.repeat&&started&&(!uiOpen()||mapOpen)&&(mapOpen||worldZone!=='base')){
- mapOpen=!mapOpen;keys={};moving=false;walkT=0;playSfx('menu');return;
+ mapOpen=!mapOpen;stopPlayer();playSfx('menu');return;
 }
 if(mapOpen)return;
 if(k==='h'&&!e.repeat){triggerShout();return;}
@@ -179,14 +179,14 @@ if((k==='1'||k==='2'||k==='3')&&started&&!e.repeat&&!sleepAnim&&!uiOpen()){
 }
 if(k==='k'&&started&&!e.repeat&&!sleepAnim&&!dlg){
  invOpen=false;missionOpen=false;reportModalData=null;statsOpen=true;
- keys={};moving=false;walkT=0;playSfx('menu');return;
+ stopPlayer();playSfx('menu');return;
 }
 if((k==='v'||k==='n')&&started&&!e.repeat&&!sleepAnim&&!dlg&&!invOpen&&!missionOpen){openMessages();return;}
 
 if(k==='i'&&started&&!e.repeat&&!sleepAnim){
 missionOpen=false;reportModalData=null;
 invOpen=!invOpen;invGrab=-1;invInspect=false;invDrag=null;playSfx('menu');
-if(invOpen){keys={};moving=false;walkT=0;clampInvSel();}
+if(invOpen){stopPlayer();clampInvSel();}
 return;
 }
 if(k==='j'&&started&&!e.repeat&&!sleepAnim){
@@ -194,7 +194,7 @@ invOpen=false;reportModalData=null;
 missionOpen=!missionOpen;playSfx('menu');
 if(missionOpen){
  missionSel=missionTab===0?activeMissionIdx:0;missionScroll=Math.max(0,missionSel-7);keepMissionVisible();
- keys={};moving=false;walkT=0;
+ stopPlayer();
 }
 return;
 }

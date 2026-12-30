@@ -1145,7 +1145,7 @@ dlg={
  activeText:firstReply,
  shown:firstReply.length
 };
-keys={};moving=false;walkT=0;face=faceTo(player.x,player.y,npc.x,npc.y);
+stopPlayer();face=faceTo(player.x,player.y,npc.x,npc.y);
 playSfx('interact');
 checkMissionProgress();
 }
