@@ -374,12 +374,22 @@ function updateCam(dt){
 let last=performance.now(),menuFrame=false;
 // FPS-Anzeige: Bilder und Simulationsschritte pro Sekunde, alle 0,5 s neu gemittelt.
 let fpsFrames=0,fpsT0=last,fpsTick0=0,fpsShown=0,tpsShown=0;
-function countFps(now){
+// Verpasste Schritte: Zeit, die loop() nicht nachholt. Die Meldung steht 1 s; was solange dazukommt, zaehlt mit.
+let ticksMissed=0,missedUntil=0;
+function countFps(now,lostMs){
+  if(lostMs>0&&!simPaused()){
+    if(now>=missedUntil)ticksMissed=0;
+    ticksMissed+=lostMs/TICK_MS;missedUntil=now+1000;
+  }
+  // Der angefangene Schritt zaehlt anteilig mit, sonst schwankt die Anzeige um einen Schritt je Messung.
+  const ticks=simTick+simAcc/TICK_MS;
+  // In der Pause und bei einem neuen Lauf beginnt die Messung neu.
+  if(simPaused()||ticks<fpsTick0){fpsFrames=0;fpsT0=now;fpsTick0=ticks;return;}
   fpsFrames++;
   if(now-fpsT0<500)return;
   const s=(now-fpsT0)/1000;
-  fpsShown=Math.round(fpsFrames/s);tpsShown=Math.max(0,Math.round((simTick-fpsTick0)/s));
-  fpsFrames=0;fpsT0=now;fpsTick0=simTick;
+  fpsShown=Math.round(fpsFrames/s);tpsShown=Math.round((ticks-fpsTick0)/s);
+  fpsFrames=0;fpsT0=now;fpsTick0=ticks;
 }
 function drawFpsCounter(){
   if(!fpsVisible)return;
@@ -387,12 +397,18 @@ function drawFpsCounter(){
   ctx.save();ctx.font='bold 11px ui-monospace,Consolas,monospace';ctx.textBaseline='middle';
   ctx.fillStyle='rgba(8,13,10,.8)';ctx.fillRect(6,6,ctx.measureText(txt).width+12,18);
   ctx.fillStyle=fpsShown>=55?'#a8d69b':(fpsShown>=30?'#f0d58a':'#f08f7a');ctx.fillText(txt,12,15);
+  if(last<missedUntil){
+    const n=Math.ceil(ticksMissed),missed=n+(n===1?' Tick':' Ticks')+' verpasst';
+    ctx.fillStyle='rgba(176,42,32,.95)';ctx.fillRect(6,26,ctx.measureText(missed).width+12,18);
+    ctx.fillStyle='#fff';ctx.fillText(missed,12,35);
+  }
   ctx.restore();
 }
 function loop(now){
-  const frame=Math.min(100,now-last);last=now;
-  countFps(now);
+  // Hoechstens 100 ms je Bild werden nachgeholt, der Rest der Zeit ist verloren.
+  const gap=now-last,frame=Math.min(100,gap);last=now;
   const a=advanceSim(frame);
+  countFps(now,gap-frame);
   // Spieler und Kamera werden zwischen zwei Schritten gezeichnet, damit 120/144-Hz-Bildschirme fluessig bleiben.
   const simX=player.x,simY=player.y;
   if(prevZone===worldZone&&Math.abs(simX-prevPX)<1.5&&Math.abs(simY-prevPY)<1.5){
